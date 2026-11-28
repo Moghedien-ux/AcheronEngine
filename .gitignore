@@ -1,0 +1,9 @@
+build/
+cmake-build-*/
+.idea/workspace.xml
+.idea/dictionaries/
+.idea/shelf/
+*.bmp
+*.achscene
+*.user
+*.suo
