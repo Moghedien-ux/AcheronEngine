@@ -13,10 +13,21 @@ static const uint LIGHT_DIRECTIONAL = 0;
 static const uint LIGHT_POINT       = 1;
 static const uint LIGHT_SPOT        = 2;
 
-static const uint MAT_FLAG_SKINNED       = 1u;
-static const uint MAT_FLAG_TERRAIN_SPLAT = 2u;
-static const uint MAT_FLAG_WATER         = 4u;
-static const uint MAT_FLAG_FOLIAGE_WIND  = 8u;
+static const uint MAT_FLAG_SKINNED         = 1u;
+static const uint MAT_FLAG_TERRAIN_SPLAT   = 2u;
+static const uint MAT_FLAG_WATER           = 4u;
+static const uint MAT_FLAG_FOLIAGE_WIND    = 8u;
+static const uint MAT_FLAG_INSTANCED       = 16u;
+static const uint MAT_FLAG_SHADING_TOON    = 32u;
+static const uint MAT_FLAG_SHADING_FOLIAGE = 64u;
+static const uint MAT_FLAG_SHADING_UNLIT   = 128u;
+
+struct GpuInstanceData
+{
+    row_major float4x4 world;
+    row_major float4x4 normalMatrix;
+    float4 colorTint;
+};
 
 struct GpuLight
 {
@@ -45,6 +56,9 @@ cbuffer FrameCB : register(b0)
     float4 gShadowParams;           // x: 1/shadowMapSize, y: shadowStrength, z: shadowEnabled, w: normalBias
     float4 gCloudAndWindParams;     // x: cloudCoverage, y: cloudSpeed, z: windStrength, w: waterLevel
     uint4  gLightMeta;              // x: lightCount, y: debugViewMode, z: csmCascadeCount, w: flags (bit0 = hasIBL)
+    float4 gWeatherParams;          // x: snowCoverage (0..1), y: weatherWetness (0..1), z: pomStrength (0..1), w: snowTrailStrength
+    float4 gSnowTrailBounds;        // xy: worldCenterXZ, z: halfExtent (36.0), w: unused
+    float4 gPlayerPosAndRadius;     // xyz: player world pos, w: grass bend radius
 };
 #endif
 
@@ -58,8 +72,10 @@ cbuffer ObjectCB : register(b1)
     float4 gEmissiveAndStrength;    // rgb: emissive color, w: emissive strength
     float4 gUvAndSelection;         // xy: uvTiling, z: isSelected (0..1), w: wireframeTint
     float4 gClearcoatAndUvOffset;   // x: clearcoat, y: clearcoatRoughness, z: uvOffsetX, w: uvOffsetY
-    float4 gSpecialParams;          // x: subsurfaceStrength, y: windWeight, z: waterWaveAmp, w: pad
+    float4 gSpecialParams;          // x: subsurfaceStrength, y: windWeight, z: waterWaveAmp, w: instanceBaseIndex
     uint4  gTextureIndices;         // x: albedoTexIdx, y: normalTexIdx, z: mrTexIdx, w: materialFlags
+    float4 gStyleParams0;           // x: toonSteps, y: toonSmoothness, z: rimStrength, w: foliageTranslucency
+    float4 gStyleParams1;           // rgb: shadowTint (or outlineColor in OutlinePass), w: outlineWidth
 };
 
 // =============================================================================

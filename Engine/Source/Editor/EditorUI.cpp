@@ -3,6 +3,7 @@
 #include <Acheron/Core/Logger.h>
 #include <Acheron/Core/Profiler.h>
 #include <Acheron/RHI/D3D12SwapChain.h>
+#include <Acheron/Scene/RealmTemplate.h>
 #include <commdlg.h>
 #include <algorithm>
 #include <cctype>
@@ -251,7 +252,7 @@ namespace acheron
         // Brand emblem
         ui.drawCircle({ r.x + 15.0f, r.y + r.h * 0.5f }, 5.0f, Theme::accentAmber, Theme::accentCyan.withAlpha(0.7f), 1.0f, 3.0f);
         ui.drawText({ r.x + 26.0f, r.y + 6.0f }, "ACHERON", FontId::Bold, Theme::textPrimary);
-        ui.drawText({ r.x + 100.0f, r.y + 7.0f }, "6.0", FontId::Small, Theme::accentCyan);
+        ui.drawText({ r.x + 100.0f, r.y + 7.0f }, "10.0", FontId::Small, Theme::accentCyan);
 
         static constexpr const char* kMenus[] = { "File", "Edit", "Create", "Tools", "View", "Build", "Help" };
         f32 mx = r.x + 134.0f;
@@ -283,10 +284,10 @@ namespace acheron
             mx += mw + 2.0f;
         }
 
-        // Right-aligned Hardware Telemetry Pill (DX12 SM 6.7 | DXR 1.1 | GPU | FPS)
+        // Right-aligned Hardware Telemetry Pill (DX12 Deferred | DXR 1.1 | FPS | GPU)
         const bool dxrActive = engine.renderer().isDxrSupported() && engine.renderer().settings().raytracingEnabled;
         char statusBuf[192];
-        std::snprintf(statusBuf, sizeof(statusBuf), "DX12 SM 6.7  |  DXR 1.1 %s  |  %.0f FPS (%.2f ms GPU)",
+        std::snprintf(statusBuf, sizeof(statusBuf), "DX12 DEFERRED  |  DXR 1.1 %s  |  %.0f FPS (%.2f ms GPU)",
             dxrActive ? "ON" : "OFF",
             engine.timer().fps(),
             Profiler::instance().lastTotalGpuMs());
@@ -326,10 +327,20 @@ namespace acheron
                 if (openIdx == 0) // File
                 {
                     add("New Empty Realm", "Ctrl+N", [&]() { engine.createNewEmptyScene(); });
-                    add("Load Citadel Highland", "", [&]() { engine.loadPreset(ScenePreset::PbrShowcase); });
-                    add("Load Canyon Valley", "", [&]() { engine.loadPreset(ScenePreset::OutdoorTerrain); });
-                    add("Load Solar Orrery", "", [&]() { engine.loadPreset(ScenePreset::SolarOrrery); });
-                    add("Load Arena Relic Trial", "", [&]() { engine.loadPreset(ScenePreset::ArenaRelicTrial); });
+                    add("Starter: Citadel Highland", "", [&]() { engine.loadPreset(ScenePreset::PbrShowcase); });
+                    add("Starter: Alpine Canyon", "", [&]() { engine.loadPreset(ScenePreset::OutdoorTerrain); });
+                    add("Starter: Material & Lighting Lab", "", [&]() { engine.loadPreset(ScenePreset::SolarOrrery); });
+                    add("Starter: Physics Sandbox", "", [&]() { engine.loadPreset(ScenePreset::PhysicsDemolition); });
+                    sep();
+                    for (const auto& tpl : RealmTemplateRegistry::instance().listAll())
+                    {
+                        const u32 pid = tpl.presetId;
+                        add(tpl.displayName.c_str(), "", [&engine, pid]() { engine.loadPreset(static_cast<ScenePreset>(pid)); });
+                    }
+                    add("Sample: Siberian Abyss Cavern", "", [&]() { engine.loadPreset(ScenePreset::SiberianAbyss); });
+                    add("Sample: Glacial Tomb Expedition", "", [&]() { engine.loadPreset(ScenePreset::GlacialTomb); });
+                    add("Sample: Eclipse Ritual Survival", "", [&]() { engine.loadPreset(ScenePreset::EclipseRitual); });
+                    add("Sample: Aether Storm Arena", "", [&]() { engine.loadPreset(ScenePreset::StormRoyale); });
                     sep();
                     add("Open Realm (.achscene)...", "", [&]() {
                         const auto p = openFileDialog(engine.window().handle(), "Acheron Realm (*.achscene)\0*.achscene\0All Files\0*.*\0", "Open Realm");
@@ -407,12 +418,87 @@ namespace acheron
                         engine.pushUndoSnapshot();
                         engine.setSelectedEntity(engine.scene().spawnPrimitive(engine.assets(), "Sphere", "Sphere", "BrushedSteel", sp, Vec3::one(), ecs::BodyType::Dynamic, 2.0f, ecs::ColliderShape::Sphere));
                     });
+                    add("Blossom Tree", "", [&, sp]() {
+                        engine.pushUndoSnapshot();
+                        const Vec3 gp{ sp.x, engine.scene().sampleGroundHeight(sp.x, sp.z), sp.z };
+                        engine.setSelectedEntity(engine.scene().spawnWorldProp(engine.assets(), "Blossom_Tree", "BlossomTree", gp));
+                    });
+                    add("Shrine Lantern", "", [&, sp]() {
+                        engine.pushUndoSnapshot();
+                        const Vec3 gp{ sp.x, engine.scene().sampleGroundHeight(sp.x, sp.z), sp.z };
+                        engine.setSelectedEntity(engine.scene().spawnWorldProp(engine.assets(), "Stone_Lantern", "StoneLantern", gp));
+                    });
                     add("Point Light", "", [&, sp]() {
                         engine.pushUndoSnapshot();
                         const auto e = engine.scene().createEntity("PointLight");
                         engine.scene().registry().get<ecs::TransformComponent>(e).position = sp;
                         auto& l = engine.scene().registry().emplace<ecs::LightComponent>(e);
                         l.type = ecs::LightType::Point; l.color = { 1.0f, 0.85f, 0.55f }; l.intensity = 18.0f; l.range = 16.0f;
+                        engine.scene().updateWorldTransforms();
+                        engine.setSelectedEntity(e);
+                    });
+                    add("Projected PBR Decal", "", [&, sp]() {
+                        engine.pushUndoSnapshot();
+                        const auto e = engine.scene().createEntity("Decal_Runes");
+                        auto& tr = engine.scene().registry().get<ecs::TransformComponent>(e);
+                        tr.position = { sp.x, engine.scene().sampleGroundHeight(sp.x, sp.z) + 0.1f, sp.z };
+                        tr.scale = { 4.2f, 2.0f, 4.2f };
+                        engine.scene().registry().emplace<ecs::DecalComponent>(e);
+                        engine.scene().updateWorldTransforms();
+                        engine.setSelectedEntity(e);
+                    });
+                    add("Trigger Volume", "", [&, sp]() {
+                        engine.pushUndoSnapshot();
+                        const auto e = engine.scene().createEntity("Trigger_Zone");
+                        engine.scene().registry().get<ecs::TransformComponent>(e).position = sp;
+                        engine.scene().registry().emplace<ecs::TriggerVolumeComponent>(e);
+                        engine.scene().updateWorldTransforms();
+                        engine.setSelectedEntity(e);
+                    });
+                    add("Destructible Crate", "", [&, sp]() {
+                        engine.pushUndoSnapshot();
+                        const Vec3 gp{ sp.x, engine.scene().sampleGroundHeight(sp.x, sp.z) + 0.55f, sp.z };
+                        const auto e = engine.scene().spawnPrimitive(engine.assets(), "Destructible_Crate", "Cube", "CarvedLimestone", gp, { 1.2f, 1.1f, 1.2f }, ecs::BodyType::Static, 80.0f);
+                        engine.scene().registry().emplace<ecs::DestructibleComponent>(e);
+                        engine.scene().updateWorldTransforms();
+                        engine.setSelectedEntity(e);
+                    });
+                    add("Ritual Generator (QTE)", "", [&, sp]() {
+                        engine.pushUndoSnapshot();
+                        const Vec3 gp{ sp.x, engine.scene().sampleGroundHeight(sp.x, sp.z), sp.z };
+                        const auto e = engine.scene().spawnWorldProp(engine.assets(), "Ritual_Generator", "RunicObelisk", gp);
+                        engine.scene().registry().emplace<ecs::ObjectiveComponent>(e);
+                        engine.scene().updateWorldTransforms();
+                        engine.setSelectedEntity(e);
+                    });
+                    add("Grapple Anchor", "", [&, sp]() {
+                        engine.pushUndoSnapshot();
+                        const auto e = engine.scene().spawnPrimitive(engine.assets(), "Grapple_Anchor", "Torus", "BrushedGold", sp + Vec3{ 0, 2.5f, 0 }, { 0.65f, 0.65f, 0.65f }, ecs::BodyType::Static, 20.0f);
+                        engine.scene().registry().emplace<ecs::GrappleAnchorComponent>(e);
+                        engine.scene().updateWorldTransforms();
+                        engine.setSelectedEntity(e);
+                    });
+                    add("Refractive Glacial Ice", "", [&, sp]() {
+                        engine.pushUndoSnapshot();
+                        const Vec3 gp{ sp.x, engine.scene().sampleGroundHeight(sp.x, sp.z), sp.z };
+                        const auto e = engine.scene().spawnPrimitive(engine.assets(), "Glacial_Ice_Cluster", "AetherCrystalCluster", "GlacialIceCrystal", gp, { 1.25f, 1.45f, 1.25f }, ecs::BodyType::Static, 100.0f);
+                        if (auto* mr = engine.scene().registry().tryGet<ecs::MeshRendererComponent>(e)) mr->useMeshSubmeshMaterials = false;
+                        engine.scene().updateWorldTransforms();
+                        engine.setSelectedEntity(e);
+                    });
+                    add("Climbable Crag Wall", "", [&, sp]() {
+                        engine.pushUndoSnapshot();
+                        const Vec3 gp{ sp.x, engine.scene().sampleGroundHeight(sp.x, sp.z) + 2.6f, sp.z };
+                        const auto e = engine.scene().spawnPrimitive(engine.assets(), "IceAxe_Crag_Wall", "Cube", "CavernDarkStone", gp, { 3.2f, 5.2f, 0.8f }, ecs::BodyType::Static, 500.0f);
+                        engine.scene().registry().emplace<ecs::ClimbableSurfaceComponent>(e);
+                        engine.scene().updateWorldTransforms();
+                        engine.setSelectedEntity(e);
+                    });
+                    add("Rope-Arrow Winch", "", [&, sp]() {
+                        engine.pushUndoSnapshot();
+                        const Vec3 gp{ sp.x, engine.scene().sampleGroundHeight(sp.x, sp.z) + 1.2f, sp.z };
+                        const auto e = engine.scene().spawnPrimitive(engine.assets(), "RopeArrow_Winch", "Cylinder", "BrushedGold", gp, { 0.65f, 1.4f, 0.65f }, ecs::BodyType::Static, 60.0f);
+                        engine.scene().registry().emplace<ecs::RopeTetherComponent>(e);
                         engine.scene().updateWorldTransforms();
                         engine.setSelectedEntity(e);
                     });
@@ -968,23 +1054,23 @@ namespace acheron
             }
             bx += 114.0f;
 
-            // Shading / G-Buffer / DXR Debug View Selector
+            // Shading / G-Buffer / DXR / Volumetric Debug View Selector
             static const std::vector<std::string> kShadingModes = {
                 "Lit + DXR 1.1", "Wireframe", "Albedo", "World Normals", "Roughness",
-                "Metallic", "CSM Cascades", "Screen GTAO", "DXR RT Shadows", "DXR RT AO", "DXR Sky Bounce"
+                "Metallic", "Shadows", "CSM Cascades", "Screen GTAO",
+                "DXR RT Shadows", "DXR RT AO", "DXR Sky Bounce", "Volumetric Fog", "DXR Reflections"
             };
             i32 shIdx = engine.renderer().settings().wireframeMode ? 1 : static_cast<i32>(engine.renderer().settings().debugViewMode);
-            if (shIdx == 0 && engine.renderer().settings().wireframeMode) shIdx = 1;
-            else if (!engine.renderer().settings().wireframeMode && shIdx >= 1) shIdx += 1;
+            if (!engine.renderer().settings().wireframeMode && shIdx >= 1) shIdx += 1;
             if (shIdx >= static_cast<i32>(kShadingModes.size())) shIdx = 0;
 
-            if (ui.comboBox("vp_shading", { bx, by, 140.0f, 22.0f }, "", kShadingModes, shIdx))
+            if (ui.comboBox("vp_shading", { bx, by, 146.0f, 22.0f }, "", kShadingModes, shIdx))
             {
                 if (shIdx == 0) { engine.renderer().settings().wireframeMode = false; engine.renderer().settings().debugViewMode = DebugViewMode::Lit; }
                 else if (shIdx == 1) { engine.renderer().settings().wireframeMode = true; engine.renderer().settings().debugViewMode = DebugViewMode::Lit; }
                 else { engine.renderer().settings().wireframeMode = false; engine.renderer().settings().debugViewMode = static_cast<DebugViewMode>(shIdx - 1); }
             }
-            bx += 146.0f;
+            bx += 152.0f;
 
             // Live Tool / Scene Badge
             const char* modeLbl = (engine.toolMode() == EditorToolMode::LandscapeSculpt)
@@ -1086,7 +1172,9 @@ namespace acheron
     }
 
     // =========================================================================
-    // Play Mode Glassmorphic HUD
+    // General-Purpose Play Mode HUD Host
+    // Delegates custom game UI cleanly to RealmDirective::onDrawGameHud(...) so
+    // AcheronCore stays 100% genre-agnostic while games/samples own their HUD!
     // =========================================================================
     void EditorUI::drawPlayModeHud(Engine& engine, ui::Rect vp)
     {
@@ -1094,40 +1182,62 @@ namespace acheron
         auto& ui = *m_ui;
         ui.setLayer(DrawLayer::Overlay);
 
-        const auto* dir = engine.scene().directive();
-        const std::string obj = (dir && !dir->hudState().objectiveText.empty()) ? dir->hudState().objectiveText : "Explore the Citadel Realm";
-        const f32 desiredW = (std::max)(480.0f, ui.fonts().measureText(FontId::Small, obj).x + 44.0f);
-        const f32 cardW = std::clamp(desiredW, 460.0f, (std::max)(460.0f, vp.w - 32.0f));
-        const Rect topCard{ vp.x + (vp.w - cardW) * 0.5f, vp.y + 12.0f, cardW, 56.0f };
-        ui.drawRect(topCard, Theme::bgPanel.withAlpha(0.86f), 8.0f, Theme::accentEmerald.withAlpha(0.75f), 1.0f, 10.0f);
+        auto* dir = engine.scene().directive();
+        if (dir && dir->onDrawGameHud(engine, ui, vp))
+        {
+            ui.setLayer(DrawLayer::Base);
+            return;
+        }
 
-        char titleBuf[128];
-        std::snprintf(titleBuf, sizeof(titleBuf), "%s  |  SCORE: %d",
-            (dir && !dir->hudState().directiveTitle.empty()) ? dir->hudState().directiveTitle.c_str() : "PLAY MODE",
-            dir ? dir->hudState().score : 0);
+        // Minimal neutral engine fallback HUD for blank/custom games without a custom HUD override
+        const std::string obj = (dir && !dir->hudState().objectiveText.empty()) ? dir->hudState().objectiveText : "Explore the World";
+        const f32 desiredW = (std::max)(420.0f, ui.fonts().measureText(FontId::Small, obj).x + 44.0f);
+        const f32 cardW = std::clamp(desiredW, 420.0f, (std::max)(420.0f, vp.w - 32.0f));
+        const Rect topCard{ vp.x + (vp.w - cardW) * 0.5f, vp.y + 12.0f, cardW, 54.0f };
+        ui.drawRect(topCard, Theme::bgPanel.withAlpha(0.84f), 8.0f, Theme::accentCyan.withAlpha(0.65f), 1.0f, 10.0f);
+
+        char titleBuf[160];
+        if (dir && dir->hudState().showScore)
+            std::snprintf(titleBuf, sizeof(titleBuf), "%s  |  SCORE: %d", dir->hudState().directiveTitle.c_str(), dir->hudState().score);
+        else
+            std::snprintf(titleBuf, sizeof(titleBuf), "%s", (dir && !dir->hudState().directiveTitle.empty()) ? dir->hudState().directiveTitle.c_str() : "PLAY MODE");
         ui.drawTextAligned({ topCard.x + 12.0f, topCard.y + 6.0f, topCard.w - 24.0f, 22.0f },
             titleBuf, FontId::Bold, Theme::accentCyan, TextAlign::Center, 0.0f);
 
         ui.pushClipRect(topCard.inset(8.0f, 4.0f));
-        ui.drawTextAligned({ topCard.x + 12.0f, topCard.y + 30.0f, topCard.w - 24.0f, 20.0f },
+        ui.drawTextAligned({ topCard.x + 12.0f, topCard.y + 29.0f, topCard.w - 24.0f, 20.0f },
             obj, FontId::Small, Theme::textSecondary, TextAlign::Center, 0.0f);
         ui.popClipRect();
 
-        // Banner notification toast
         if (dir && dir->hudState().bannerTimer > 0.0f && !dir->hudState().bannerText.empty())
         {
-            const f32 bw = (std::min)(520.0f, vp.w - 40.0f);
+            const f32 txtW = ui.fonts().measureText(FontId::Bold, dir->hudState().bannerText).x;
+            const f32 bw = std::clamp(txtW + 44.0f, 320.0f, (std::max)(320.0f, vp.w - 40.0f));
             const Rect banR{ vp.x + (vp.w - bw) * 0.5f, topCard.bottom() + 10.0f, bw, 34.0f };
             ui.drawRect(banR, Theme::accentAmberDk.withAlpha(0.92f), 7.0f, Theme::accentAmber, 1.5f, 10.0f);
             ui.drawTextAligned(banR, dir->hudState().bannerText, FontId::Bold, Color::hex(0xFFFFFF), TextAlign::Center, 0.0f);
         }
 
-        // Bottom Controls Bar
-        const f32 barW = (std::min)(560.0f, vp.w - 32.0f);
-        const Rect ctrlR{ vp.x + (vp.w - barW) * 0.5f, vp.bottom() - 36.0f, barW, 26.0f };
+        if (const ecs::EntityId playerId = engine.scene().findPrimaryAvatar(); playerId.isValid())
+        {
+            if (const auto* vc = engine.scene().registry().tryGet<ecs::VesselComponent>(playerId); vc && vc->instance)
+            {
+                if (const auto* avatar = dynamic_cast<const Avatar*>(vc->instance.get()); avatar && avatar->hasNearbyInteractable())
+                {
+                    const std::string& prompt = avatar->activeInteractPrompt();
+                    const f32 pw = std::clamp(ui.fonts().measureText(FontId::Bold, prompt).x + 40.0f, 220.0f, 460.0f);
+                    const Rect pRect{ vp.x + (vp.w - pw) * 0.5f, vp.bottom() - 88.0f, pw, 34.0f };
+                    ui.drawRect(pRect, Theme::bgPanel.withAlpha(0.90f), 8.0f, Theme::accentAmber, 1.5f, 10.0f);
+                    ui.drawTextAligned(pRect, prompt, FontId::Bold, Color::hex(0xFFFFFF), TextAlign::Center, 0.0f);
+                }
+            }
+        }
+
+        const f32 barW = (std::min)(540.0f, vp.w - 32.0f);
+        const Rect ctrlR{ vp.x + (vp.w - barW) * 0.5f, vp.bottom() - 34.0f, barW, 24.0f };
         ui.drawRect(ctrlR, Theme::bgPanelDeep.withAlpha(0.82f), 6.0f, Theme::borderStrong, 1.0f);
         ui.drawTextAligned(ctrlR,
-            "WASD Move  |  Shift Sprint  |  Space Jump  |  LMB Swing  |  F Dash  |  TAB Camera  |  ESC Stop",
+            "WASD Move | Shift Sprint | Space Jump | C Crouch | RMB Look | V Cam | ESC Stop",
             FontId::Small, Theme::textSecondary, TextAlign::Center, 0.0f);
 
         ui.setLayer(DrawLayer::Base);
@@ -1145,12 +1255,12 @@ namespace acheron
         {
             ui.deferPopupDraw([this]() {
                 auto& u = *m_ui;
-                const Rect modal{ (u.screenWidth() - 520.0f) * 0.5f, (u.screenHeight() - 340.0f) * 0.5f, 520.0f, 340.0f };
+                const Rect modal{ (u.screenWidth() - 540.0f) * 0.5f, (u.screenHeight() - 360.0f) * 0.5f, 540.0f, 360.0f };
                 u.drawRect({ 0, 0, u.screenWidth(), u.screenHeight() }, Color::rgba(0, 0, 0, 0.55f));
                 u.registerPanelRect(modal);
                 u.drawRect(modal, Theme::bgPanel, 8.0f, Theme::accentCyan, 1.5f, 16.0f);
 
-                u.drawText({ modal.x + 18.0f, modal.y + 14.0f }, "Acheron Studio 6.0 — Controls & Hotkeys", FontId::Bold, Theme::accentCyan);
+                u.drawText({ modal.x + 18.0f, modal.y + 14.0f }, "Acheron Studio 10.0 — Controls & Hotkeys", FontId::Bold, Theme::accentCyan);
                 u.drawLine({ modal.x + 14.0f, modal.y + 40.0f }, { modal.right() - 14.0f, modal.y + 40.0f }, 1.0f, Theme::borderSubtle);
 
                 static constexpr const char* kLines[] = {
@@ -1158,12 +1268,12 @@ namespace acheron
                     "Alt + LMB Drag   : Orbit Studio Camera around Focus",
                     "W / E / R        : Move / Rotate / Scale Transform Gizmo",
                     "F / End          : Focus Camera on Selected / Snap Selected to Terrain",
-                    "Ctrl+1..4 / 1..4 : Save / Recall Camera Bookmarks",
-                    "Ctrl+Z / Ctrl+Y  : Undo / Redo Scene Action",
-                    "Ctrl+D / Del     : Duplicate / Delete Selected Entity",
-                    "G                : Launch Kinetic Physics Orb",
+                    "Ctrl+1..4 / 1..4 : Save / Recall Camera Bookmarks (Edit Mode)",
                     "F5 / F11 / F12   : Live Reload HLSL / Clean Viewport / Screenshot",
-                    "Play Mode        : WASD Move, Shift Sprint, Space Jump, LMB Attack, F Dash, ESC Stop"
+                    "Play: WASD/Shift : Move, Sprint, Jump (Space), Crouch (C), Look (RMB)",
+                    "Play: 1-4        : Sample Party Switcher / Loadout (in Sample Realms)",
+                    "Play: E / Q / L  : Sample Skills, Interactables & Dynamic Lights",
+                    "Play: V / ESC    : Toggle Camera View / Return to Studio Edit Mode"
                 };
                 f32 ly = modal.y + 52.0f;
                 for (const char* ln : kLines)

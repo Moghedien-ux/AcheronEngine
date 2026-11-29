@@ -161,6 +161,28 @@ namespace acheron
                 for (const auto& wp : nav->waypoints) out << " " << wp.x << " " << wp.y << " " << wp.z;
                 out << "\n";
             }
+            if (const auto* hair = reg.tryGet<ecs::HairStrandComponent>(e))
+            {
+                out << "  HAIRSTAND " << (hair->enabled ? 1 : 0) << " " << hair->strandCount << " "
+                    << hair->segmentsPerStrand << " " << hair->strandLength << " " << hair->baseWidth << " "
+                    << hair->damping << " " << hair->windScale << " "
+                    << hair->rootColor.x << " " << hair->rootColor.y << " " << hair->rootColor.z << " "
+                    << hair->tipColor.x << " " << hair->tipColor.y << " " << hair->tipColor.z << " "
+                    << (hair->attachBoneName.empty() ? "Head" : hair->attachBoneName) << "\n";
+            }
+            if (const auto* cl = reg.tryGet<ecs::ClimbableSurfaceComponent>(e))
+            {
+                out << "  CLIMBABLE " << (cl->enabled ? 1 : 0) << " "
+                    << cl->halfExtents.x << " " << cl->halfExtents.y << " " << cl->halfExtents.z << " "
+                    << cl->wallNormal.x << " " << cl->wallNormal.y << " " << cl->wallNormal.z << " "
+                    << cl->climbSpeed << " " << (cl->requiresIceAxe ? 1 : 0) << "\n";
+            }
+            if (const auto* rp = reg.tryGet<ecs::RopeTetherComponent>(e))
+            {
+                out << "  ROPETETHER " << (rp->enabled ? 1 : 0) << " " << (rp->tethered ? 1 : 0) << " "
+                    << rp->restLength << " " << rp->stiffness << " "
+                    << (rp->targetEntityName.empty() ? "-" : rp->targetEntityName) << "\n";
+            }
         }
         return out.str();
     }
@@ -411,6 +433,35 @@ namespace acheron
                         nav.waypoints.push_back(wp);
                     }
                     reg.emplace<ecs::NavAgentComponent>(current, std::move(nav));
+                }
+                else if (key == "HAIRSTAND")
+                {
+                    int en = 1;
+                    ecs::HairStrandComponent hair;
+                    ls >> en >> hair.strandCount >> hair.segmentsPerStrand >> hair.strandLength >> hair.baseWidth
+                       >> hair.damping >> hair.windScale
+                       >> hair.rootColor.x >> hair.rootColor.y >> hair.rootColor.z
+                       >> hair.tipColor.x >> hair.tipColor.y >> hair.tipColor.z >> hair.attachBoneName;
+                    hair.enabled = (en != 0);
+                    reg.emplace<ecs::HairStrandComponent>(current, std::move(hair));
+                }
+                else if (key == "CLIMBABLE")
+                {
+                    int en = 1, axe = 0;
+                    ecs::ClimbableSurfaceComponent cl;
+                    ls >> en >> cl.halfExtents.x >> cl.halfExtents.y >> cl.halfExtents.z
+                       >> cl.wallNormal.x >> cl.wallNormal.y >> cl.wallNormal.z >> cl.climbSpeed >> axe;
+                    cl.enabled = (en != 0); cl.requiresIceAxe = (axe != 0);
+                    reg.emplace<ecs::ClimbableSurfaceComponent>(current, std::move(cl));
+                }
+                else if (key == "ROPETETHER")
+                {
+                    int en = 1, teth = 0; std::string tgt;
+                    ecs::RopeTetherComponent rp;
+                    ls >> en >> teth >> rp.restLength >> rp.stiffness >> tgt;
+                    rp.enabled = (en != 0); rp.tethered = (teth != 0);
+                    rp.targetEntityName = (tgt == "-") ? "" : tgt;
+                    reg.emplace<ecs::RopeTetherComponent>(current, std::move(rp));
                 }
             }
         }

@@ -125,6 +125,11 @@ namespace acheron
         registerMesh(WorldMeshFactory::createRelicArtifact());
         registerMesh(WorldMeshFactory::createWaterSurface(120.0f, 120.0f, 72));
         registerMesh(WorldMeshFactory::createGrassTuft());
+        registerMesh(WorldMeshFactory::createBlossomTree(108));
+        registerMesh(WorldMeshFactory::createFloweringShrub(204));
+        registerMesh(WorldMeshFactory::createStoneLantern());
+        registerMesh(WorldMeshFactory::createTerracedCliff(10.0f, 6.5f, 6.0f, 512));
+        registerMesh(WorldMeshFactory::createStoneStairs(8, 2.8f, 0.24f, 0.44f));
 
         // Register Sculpted 23-Bone Valkyrie Sentinel Hero + 7 Skeletal Clips
         auto sentinel = HumanoidRigFactory::createSentinelCharacter();
@@ -562,6 +567,98 @@ namespace acheron
         makeMat("EmissiveCyan",   { 0.15f, 0.88f, 1.00f, 1.0f }, 0.0f,  0.20f, "White", "FlatNormal", "White", { 1, 1 }, { 0.18f, 0.88f, 1.0f }, 5.5f);
         makeMat("EmissiveAmber",  { 1.00f, 0.58f, 0.12f, 1.0f }, 0.0f,  0.20f, "White", "FlatNormal", "White", { 1, 1 }, { 1.00f, 0.48f, 0.10f }, 6.0f);
         makeMat("EmissiveSolar",  { 1.00f, 0.84f, 0.35f, 1.0f }, 0.0f,  0.30f, "White", "FlatNormal", "White", { 1, 1 }, { 1.00f, 0.72f, 0.22f }, 9.0f);
+
+        // Acheron 9.0/10.0 Versatile Materials: Photorealistic Refractive/SSS + Stylized Cel/Painterly/Botanical!
+        {
+            auto& ice = makeMat("GlacialIceCrystal", { 0.14f, 0.58f, 0.90f, 1.0f }, 0.0f, 0.06f, "White", "FlatNormal", "White", { 1, 1 }, { 0.10f, 0.62f, 0.92f }, 0.16f, 0.90f, 0.05f);
+            ice.isRefractive = true;
+            ice.shadingModel = ShadingModel::Refractive;
+
+            auto& glass = makeMat("ArchitecturalGlass", { 0.84f, 0.94f, 0.98f, 1.0f }, 0.0f, 0.04f, "White", "FlatNormal", "White", { 1, 1 }, { 0, 0, 0 }, 0.0f, 0.95f, 0.04f);
+            glass.isRefractive = true;
+            glass.shadingModel = ShadingModel::Refractive;
+
+            auto& skin = makeMat("HeroSkinSSS", { 0.86f, 0.66f, 0.54f, 1.0f }, 0.0f, 0.40f, "White", "FlatNormal", "White", { 1, 1 }, { 0, 0, 0 }, 0.0f, 0.0f, 0.22f);
+            skin.subsurfaceStrength = 0.92f;
+            skin.shadingModel       = ShadingModel::Subsurface;
+
+            makeMat("CavernDarkStone", { 0.11f, 0.13f, 0.17f, 1.0f }, 0.06f, 0.46f, "Basalt_Albedo", "Basalt_Normal", "White", { 4, 4 }, { 0, 0, 0 }, 0.0f, 0.20f, 0.22f);
+
+            // Stylized Cel / Painterly / Botanical Starter Materials (proving per-material style versatility!)
+            auto& stHero = makeMat("StylizedHeroSuit", { 0.048f, 0.044f, 0.058f, 1.0f }, 0.18f, 0.36f, "White", "FlatNormal", "White", { 1, 1 }, { 0.0f, 0.0f, 0.0f }, 0.0f);
+            stHero.shadingModel   = ShadingModel::StylizedToon;
+            stHero.toonSteps      = 3.0f;
+            stHero.toonSmoothness = 0.06f;
+            stHero.shadowTint     = { 0.25f, 0.14f, 0.24f };
+            stHero.rimColor       = { 1.00f, 0.78f, 0.36f };
+            stHero.rimStrength    = 0.34f;
+            stHero.outlineWidth   = 1.45f;
+            stHero.outlineColor   = { 0.015f, 0.010f, 0.020f };
+
+            auto& sakura = makeMat("SakuraBlossomFoliage", { 0.98f, 0.62f, 0.78f, 1.0f }, 0.0f, 0.56f, "White", "FlatNormal", "White", { 2, 2 });
+            sakura.shadingModel        = ShadingModel::Foliage;
+            sakura.foliageTranslucency = 1.20f;
+            sakura.windStrength        = 0.48f;
+            sakura.shadowTint          = { 0.64f, 0.38f, 0.62f };
+            sakura.rimColor            = { 1.00f, 0.88f, 0.94f };
+            sakura.rimStrength         = 0.45f;
+            sakura.doubleSided         = true;
+
+            auto& cliff = makeMat("PainterlyOchreCliff", { 0.82f, 0.68f, 0.42f, 1.0f }, 0.0f, 0.82f, "AlpineStone_Albedo", "AlpineStone_Normal", "White", { 3, 2 });
+            cliff.shadingModel   = ShadingModel::StylizedToon;
+            cliff.toonSteps      = 4.0f;
+            cliff.toonSmoothness = 0.24f;
+            cliff.shadowTint     = { 0.42f, 0.44f, 0.32f };
+            cliff.rimColor       = { 1.00f, 0.92f, 0.72f };
+            cliff.rimStrength    = 0.16f;
+
+            auto& meadow = makeMat("PainterlyEmeraldGrass", { 0.34f, 0.68f, 0.22f, 1.0f }, 0.0f, 0.86f, "White", "FlatNormal", "White", { 4, 4 });
+            meadow.shadingModel   = ShadingModel::StylizedToon;
+            meadow.toonSteps      = 4.0f;
+            meadow.toonSmoothness = 0.32f;
+            meadow.shadowTint     = { 0.18f, 0.42f, 0.26f };
+
+            auto& emShrub = makeMat("StylizedEmeraldShrub", { 0.20f, 0.52f, 0.14f, 1.0f }, 0.0f, 0.66f, "White", "FlatNormal", "White", { 2, 2 });
+            emShrub.shadingModel        = ShadingModel::Foliage;
+            emShrub.foliageTranslucency = 0.82f;
+            emShrub.windStrength        = 0.42f;
+            emShrub.shadowTint          = { 0.12f, 0.34f, 0.16f };
+            emShrub.doubleSided         = true;
+
+            auto& shrub = makeMat("GoldenShrubFoliage", { 0.98f, 0.84f, 0.22f, 1.0f }, 0.0f, 0.55f, "White", "FlatNormal", "White", { 2, 2 });
+            shrub.shadingModel        = ShadingModel::Foliage;
+            shrub.foliageTranslucency = 1.05f;
+            shrub.windStrength        = 0.48f;
+            shrub.shadowTint          = { 0.55f, 0.52f, 0.14f };
+            shrub.doubleSided         = true;
+
+            auto& vermilion = makeMat("VermilionLanternWood", { 0.78f, 0.20f, 0.15f, 1.0f }, 0.04f, 0.45f, "Bark_Albedo", "Bark_Normal", "White", { 1, 1 });
+            vermilion.shadingModel   = ShadingModel::StylizedToon;
+            vermilion.toonSteps      = 3.0f;
+            vermilion.toonSmoothness = 0.10f;
+            vermilion.shadowTint     = { 0.38f, 0.12f, 0.16f };
+            vermilion.outlineWidth   = 0.65f;
+            vermilion.outlineColor   = { 0.16f, 0.06f, 0.05f };
+
+            auto& steps = makeMat("MossyStoneSteps", { 0.52f, 0.58f, 0.50f, 1.0f }, 0.0f, 0.78f, "AlpineStone_Albedo", "AlpineStone_Normal", "White", { 2, 2 });
+            steps.shadingModel   = ShadingModel::StylizedToon;
+            steps.toonSteps      = 4.0f;
+            steps.toonSmoothness = 0.22f;
+            steps.shadowTint     = { 0.26f, 0.36f, 0.36f };
+
+            auto& darkCliff = makeMat("DarkCavernOverhang", { 0.24f, 0.36f, 0.30f, 1.0f }, 0.0f, 0.86f, "AlpineStone_Albedo", "AlpineStone_Normal", "White", { 3, 2 });
+            darkCliff.shadingModel   = ShadingModel::StylizedToon;
+            darkCliff.toonSteps      = 4.0f;
+            darkCliff.toonSmoothness = 0.26f;
+            darkCliff.shadowTint     = { 0.12f, 0.24f, 0.22f };
+
+            auto& sakuraBark = makeMat("StylizedWarmBark", { 0.42f, 0.30f, 0.18f, 1.0f }, 0.0f, 0.82f, "Bark_Albedo", "Bark_Normal", "White", { 2, 3 });
+            sakuraBark.shadingModel   = ShadingModel::StylizedToon;
+            sakuraBark.toonSteps      = 4.0f;
+            sakuraBark.toonSmoothness = 0.18f;
+            sakuraBark.shadowTint     = { 0.22f, 0.16f, 0.14f };
+            sakuraBark.outlineWidth   = 0.45f;
+        }
     }
 
     MeshHandle AssetManager::registerMesh(std::unique_ptr<Mesh> mesh)

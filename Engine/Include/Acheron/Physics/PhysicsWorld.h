@@ -45,6 +45,21 @@ namespace acheron
             const Ray& ray,
             ecs::EntityId ignoreEntity = ecs::kNullEntity);
 
+        [[nodiscard]] static RaycastHit sphereCast(
+            const Scene& scene,
+            const AssetManager& assets,
+            const Vec3& origin,
+            const Vec3& direction,
+            f32 radius,
+            f32 maxDistance,
+            ecs::EntityId ignoreEntity = ecs::kNullEntity);
+
+        [[nodiscard]] static std::vector<ecs::EntityId> overlapSphere(
+            const Scene& scene,
+            const Vec3& center,
+            f32 radius,
+            ecs::EntityId ignoreEntity = ecs::kNullEntity);
+
         [[nodiscard]] const PhysicsStats& stats() const noexcept { return m_stats; }
 
     private:

@@ -11,12 +11,19 @@
 
 namespace acheron
 {
+    class Engine;
     class Scene;
     class AssetManager;
     class PhysicsWorld;
     class AudioEngine;
     class Input;
     class DebugRenderer;
+
+    namespace ui
+    {
+        class AcheronUI;
+        struct Rect;
+    }
 
     namespace ecs
     {
@@ -92,11 +99,22 @@ namespace acheron
         void onSpawn(GameplayContext& ctx) override;
         void onTick(GameplayContext& ctx, f32 dt) override;
 
-        [[nodiscard]] RenderCameraData computeCameraData(const Scene& scene, Extent2u viewport) const;
+        [[nodiscard]] RenderCameraData computeCameraData(const Scene& scene, Extent2u viewport, const AssetManager* assets = nullptr) const;
         [[nodiscard]] bool isGrounded() const noexcept { return m_grounded; }
+        [[nodiscard]] bool isAiming() const noexcept { return m_aiming; }
+        [[nodiscard]] bool isCrouching() const noexcept { return m_crouching; }
+        [[nodiscard]] bool isMantling() const noexcept { return m_mantling; }
+        [[nodiscard]] bool isGrappling() const noexcept { return m_grappling; }
+        [[nodiscard]] bool isClimbing() const noexcept { return m_climbing; }
+        [[nodiscard]] bool isSwimming() const noexcept { return m_swimming; }
+        [[nodiscard]] bool hasNearbyInteractable() const noexcept { return !m_activeInteractPrompt.empty(); }
+        [[nodiscard]] const std::string& activeInteractPrompt() const noexcept { return m_activeInteractPrompt; }
         [[nodiscard]] f32 horizontalSpeed() const noexcept { return m_planarSpeed; }
         [[nodiscard]] f32 viewYaw() const noexcept { return m_camYaw; }
         [[nodiscard]] Vec3 lookDirection() const noexcept;
+
+        void addCameraTrauma(f32 amount) noexcept { m_cameraTrauma = (std::min)(1.0f, m_cameraTrauma + amount); }
+        static void triggerEnemyRagdoll(Scene& scene, ecs::EntityId target, const Vec3& impulseDir);
 
         f32 walkSpeed{ 6.2f };
         f32 sprintSpeed{ 11.0f };
@@ -104,10 +122,17 @@ namespace acheron
         f32 cameraDistance{ 6.8f };
         f32 cameraHeight{ 2.15f };
         bool firstPerson{ false };
+        // Opt-in flag for sample action/expedition mechanics; FALSE by default so base Avatar stays 100% genre-agnostic!
+        bool enableSampleActionKit{ false };
 
     protected:
         virtual void onJump(GameplayContext& ctx);
         virtual void onPrimaryAction(GameplayContext& ctx);
+        bool tryLedgeMantle(GameplayContext& ctx, const Vec3& fwdDir);
+        bool tryVaultOrBarricade(GameplayContext& ctx, bool pressSpace, bool pressInteract);
+        bool tryGrappleAnchor(GameplayContext& ctx);
+        bool tryLatchClimbWall(GameplayContext& ctx);
+        void fireHitscanWeapon(GameplayContext& ctx, i32 pellets, f32 spreadRad, f32 damagePerPellet, f32 range, const Vec4& tracerColor);
 
         f32 m_camYaw{ 0.0f };
         f32 m_camPitch{ -0.22f };
@@ -117,6 +142,30 @@ namespace acheron
         f32 m_coyoteTimer{ 0.0f };
         bool m_grounded{ true };
         i32 m_jumpsRemaining{ 1 };
+
+        // Acheron 7.0 / 8.0 Multi-Genre Third-Person Mechanics (Aim, Mantle, Grapple, Vault)
+        bool m_aiming{ false };
+        f32  m_aimBlend{ 0.0f };
+        bool m_crouching{ false };
+        f32  m_crouchBlend{ 0.0f };
+        bool m_mantling{ false };
+        f32  m_mantleProgress{ 0.0f };
+        Vec3 m_mantleStart{ 0.0f };
+        Vec3 m_mantleTarget{ 0.0f };
+        bool m_grappling{ false };
+        f32  m_grappleProgress{ 0.0f };
+        Vec3 m_grappleStart{ 0.0f };
+        Vec3 m_grappleTarget{ 0.0f };
+        Vec3 m_grappleAnchorPos{ 0.0f };
+        bool m_climbing{ false };
+        ecs::EntityId m_climbWallEntity{ ecs::kNullEntity };
+        bool m_swimming{ false };
+        f32  m_dodgeTimer{ 0.0f };
+        Vec3 m_dodgeDir{ 0.0f, 0.0f, 1.0f };
+        f32  m_cameraTrauma{ 0.0f };
+        f32  m_shakeClock{ 0.0f };
+        f32  m_strideDist{ 0.0f };
+        std::string m_activeInteractPrompt;
     };
 
     struct RealmHudState
@@ -151,6 +200,9 @@ namespace acheron
         virtual void onRealmTick(GameplayContext& ctx, f32 dt);
         virtual void onRealmEnd(GameplayContext& ctx) { (void)ctx; }
         virtual void onScoreAdded(GameplayContext& ctx, i32 delta);
+
+        // Extensible per-game Play-Mode HUD hook (games/samples draw their own custom HUD via AcheronUI; return true to own full HUD)
+        virtual bool onDrawGameHud(Engine& engine, ui::AcheronUI& ui, ui::Rect viewport);
 
         [[nodiscard]] const RealmHudState& hudState() const noexcept { return m_hud; }
         void postBanner(const std::string& text, f32 duration = 2.8f);
@@ -197,7 +249,7 @@ namespace acheron
         DemolitionDirective() { autoPossessAvatar = false; timeLimitSeconds = 60.0f; targetScore = 1000; }
         static void reflectProperties(TypeBuilder<DemolitionDirective>& b)
         {
-            b.desc("Free-camera demolition challenge: fire kinetic spheres (G) to topple structures!");
+            b.desc("Free-camera physics sandbox directive: fire kinetic spheres (G) to test rigid-body structures.");
         }
         void onRealmBegin(GameplayContext& ctx) override;
     };

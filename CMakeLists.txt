@@ -1,13 +1,13 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(AcheronEngine VERSION 6.0.0 LANGUAGES CXX)
+project(AcheronEngine VERSION 10.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(NOT WIN32)
-    message(FATAL_ERROR "Acheron Engine 6.0 targets Windows with DirectX 12.")
+    message(FATAL_ERROR "Acheron Engine 10.0 targets Windows with DirectX 12.")
 endif()
 
 # -----------------------------------------------------------------------------
@@ -46,9 +46,13 @@ set(ACHERON_ENGINE_SOURCES
     Engine/Source/Scripting/ConduitGraph.cpp
     Engine/Source/Scripting/AcheronScript.cpp
     Engine/Source/World/Landscape.cpp
+    Engine/Source/World/WorldPartition.cpp
+    Engine/Source/Network/NetworkManager.cpp
     Engine/Source/AI/Navigation.cpp
     Engine/Source/Gameplay/Reflection.cpp
     Engine/Source/Gameplay/GameplayFramework.cpp
+    Engine/Source/Gameplay/BuildSystem.cpp
+    Engine/Source/Gameplay/SaveGameManager.cpp
     Engine/Source/Physics/PhysicsWorld.cpp
     Engine/Source/Scene/Scene.cpp
     Engine/Source/Scene/SceneSerializer.cpp
@@ -72,10 +76,12 @@ file(GLOB_RECURSE ACHERON_SHADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/*.hlsli"
 )
 
-# User-derived C++ Gameplay Classes (automatically picks up files forged by Class Forge!)
+# User-derived C++ Gameplay Classes & Sample Game Modules (strictly outside AcheronCore!)
 file(GLOB_RECURSE ACHERON_USER_GAME_CLASSES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Sandbox/GameClasses/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Sandbox/GameClasses/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Sandbox/Samples/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Sandbox/Samples/*.h"
 )
 
 add_library(AcheronCore STATIC
@@ -102,6 +108,7 @@ target_link_libraries(AcheronCore PUBLIC
     dxguid
     windowscodecs
     xaudio2
+    ws2_32
     comdlg32
     shell32
     ole32

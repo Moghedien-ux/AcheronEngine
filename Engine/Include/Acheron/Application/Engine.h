@@ -10,6 +10,7 @@
 #include <Acheron/Editor/EditorUI.h>
 #include <Acheron/Editor/Gizmo.h>
 #include <Acheron/Gameplay/GameplayFramework.h>
+#include <Acheron/Network/NetworkManager.h>
 #include <Acheron/Physics/PhysicsWorld.h>
 #include <Acheron/Platform/Input.h>
 #include <Acheron/Platform/Window.h>
@@ -21,6 +22,7 @@
 #include <Acheron/Scene/Scene.h>
 #include <Acheron/Shaders/PrismGraph.h>
 #include <Acheron/World/Landscape.h>
+#include <Acheron/World/WorldPartition.h>
 #include <array>
 #include <atomic>
 #include <deque>
@@ -83,6 +85,8 @@ namespace acheron
         std::string initialScenePath;
         i32 initialBottomTab{ 0 };
         i32 initialDebugView{ 0 };
+        bool enableBokehDof{ false };
+        f32 renderScale{ 1.0f };
     };
 
     class Engine final : NonCopyable
@@ -144,6 +148,8 @@ namespace acheron
         [[nodiscard]] EditorCamera& camera() noexcept { return m_camera; }
         [[nodiscard]] TransformGizmo& gizmo() noexcept { return m_gizmo; }
         [[nodiscard]] JobSystem& jobs() noexcept { return m_jobSystem; }
+        [[nodiscard]] WorldPartitionSystem& worldPartition() noexcept { return m_worldPartition; }
+        [[nodiscard]] NetworkManager& network() noexcept { return m_network; }
 
         [[nodiscard]] ecs::EntityId selectedEntity() const noexcept { return m_selectedEntity; }
         void setSelectedEntity(ecs::EntityId id) noexcept { m_selectedEntity = id; }
@@ -189,6 +195,8 @@ namespace acheron
         DebugRenderer m_debugRenderer;
         EditorCamera m_camera;
         TransformGizmo m_gizmo;
+        WorldPartitionSystem m_worldPartition;
+        NetworkManager m_network;
         std::array<CameraBookmark, 4> m_bookmarks{};
 
         ecs::EntityId m_selectedEntity{ ecs::kNullEntity };

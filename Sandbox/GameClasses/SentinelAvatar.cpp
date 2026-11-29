@@ -1,6 +1,7 @@
 #include "SentinelAvatar.h"
 #include <Acheron/Audio/AudioEngine.h>
 #include <Acheron/ECS/Components.h>
+#include <Acheron/Physics/PhysicsWorld.h>
 #include <Acheron/Platform/Input.h>
 #include <Acheron/Renderer/DebugRenderer.h>
 #include <Acheron/Scene/Scene.h>
@@ -19,6 +20,7 @@ namespace game
     // =========================================================================
     void SentinelAvatar::onSpawn(acheron::GameplayContext& ctx)
     {
+        enableSampleActionKit = true; // Opt-in to the Action/Expedition sample kit inside this sample Avatar subclass
         acheron::Avatar::onSpawn(ctx);
         m_jumpsRemaining = allowDoubleJump ? 2 : 1;
         m_dashTimer  = 0.0f;
@@ -44,8 +46,8 @@ namespace game
 
         if (ctx.input && !ctx.inputCapturedByUi)
         {
-            // E key: Kinetic forward air-dash with Ember shockwave VFX!
-            if (ctx.input->isKeyPressed('E') && m_dashTimer <= 0.0f)
+            // E key: Kinetic forward air-dash when NOT interacting with a nearby lever/brazier/relic!
+            if (ctx.input->isKeyPressed('E') && !hasNearbyInteractable() && m_dashTimer <= 0.0f)
             {
                 m_dashTimer  = dashCooldown;
                 m_dashActive = 0.20f;
@@ -57,7 +59,7 @@ namespace game
                 }
             }
 
-            // F key: Melee Greatsword Slash Combo + Kinetic Shockwave Impulse!
+            // F key: Melee Greatsword Slash Combo + Combat Damage + Kinetic Shockwave Impulse!
             if (ctx.input->isKeyPressed('F'))
             {
                 if (auto* anim = ctx.scene->registry().tryGet<ecs::AnimatorComponent>(m_entity))
@@ -65,12 +67,45 @@ namespace game
                     anim->stateMachine.attackTimer = 0.56f;
                     anim->playClip("Attack", 0.06f);
                 }
-                if (ctx.audio) ctx.audio->playEffect(SoundEffect::ProjectileFire, 0.45f, 0.9f);
+                addCameraTrauma(0.22f);
                 if (const auto* tr = getTransform(ctx); tr && ctx.scene)
                 {
                     const Vec3 fwd{ std::sin(m_facingYaw), 0.0f, std::cos(m_facingYaw) };
                     const Vec3 slashPos = tr->worldPosition + Vec3{ 0, 1.15f, 0 } + fwd * 1.45f;
+                    if (ctx.audio) ctx.audio->playEffect3D(SoundEffect::SwordSlash, slashPos, 0.65f, 24.0f, 1.0f);
                     EmberVFXSystem::triggerWorldBurst(*ctx.scene, slashPos, EmberPreset::ArcaneSparks, 28);
+
+                    // Damage any hostile combat entities inside the sword swing arc!
+                    const auto hits = PhysicsWorld::overlapSphere(*ctx.scene, slashPos, 2.35f, m_entity);
+                    for (const auto target : hits)
+                    {
+                        if (auto* dest = ctx.scene->registry().tryGet<ecs::DestructibleComponent>(target); dest && !dest->shattered && ctx.assets)
+                        {
+                            if (dest->applyDamage(45.0f))
+                            {
+                                ctx.scene->shatterDestructible(target, fwd, *ctx.assets, &ctx);
+                            }
+                        }
+                        if (auto* stats = ctx.scene->registry().tryGet<ecs::CombatStatsComponent>(target); stats && stats->isHostile)
+                        {
+                            const f32 dmg = stats->applyDamage(35.0f);
+                            if (dmg > 0.0f)
+                            {
+                                addCameraTrauma(0.32f);
+                                if (ctx.audio) ctx.audio->playEffect3D(SoundEffect::EnemyHit, slashPos, 0.85f, 30.0f, 0.95f);
+                                if (!stats->isAlive())
+                                {
+                                    triggerEnemyRagdoll(*ctx.scene, target, fwd);
+                                    if (ctx.addScore) ctx.addScore(150);
+                                    if (ctx.postBanner) ctx.postBanner("Guardian Slain! (+150)");
+                                }
+                                else if (ctx.postBanner)
+                                {
+                                    ctx.postBanner("Greatsword Hit! Enemy HP: " + std::to_string(static_cast<i32>(stats->hp)) + "/" + std::to_string(static_cast<i32>(stats->maxHp)));
+                                }
+                            }
+                        }
+                    }
 
                     // Apply kinetic slash impulse to nearby dynamic rigid bodies
                     ctx.scene->registry().each<ecs::TransformComponent, ecs::RigidBodyComponent>(
@@ -85,13 +120,29 @@ namespace game
                 }
             }
 
-            // H key: Celebratory EmoteWave animation!
+            // H key: Use Medkit if injured & carrying Medkits, otherwise Celebratory EmoteWave!
             if (ctx.input->isKeyPressed('H') && m_grounded)
             {
-                if (auto* anim = ctx.scene->registry().tryGet<ecs::AnimatorComponent>(m_entity))
+                bool healed = false;
+                if (ctx.scene)
                 {
-                    anim->stateMachine.emoteTimer = 1.6f;
-                    anim->playClip("EmoteWave", 0.16f);
+                    auto* stats = ctx.scene->registry().tryGet<ecs::CombatStatsComponent>(m_entity);
+                    auto* inv   = ctx.scene->registry().tryGet<ecs::InventoryComponent>(m_entity);
+                    if (stats && inv && stats->hp < stats->maxHp - 1.0f && inv->consumeItem("Medkit", 1))
+                    {
+                        stats->heal(45.0f);
+                        healed = true;
+                        if (ctx.audio) ctx.audio->playEffect(SoundEffect::RelicChime, 0.6f, 1.1f);
+                        if (ctx.postBanner) ctx.postBanner("Used Medkit! HP: " + std::to_string(static_cast<i32>(stats->hp)) + "/" + std::to_string(static_cast<i32>(stats->maxHp)));
+                    }
+                }
+                if (!healed)
+                {
+                    if (auto* anim = ctx.scene->registry().tryGet<ecs::AnimatorComponent>(m_entity))
+                    {
+                        anim->stateMachine.emoteTimer = 1.6f;
+                        anim->playClip("EmoteWave", 0.16f);
+                    }
                 }
             }
         }

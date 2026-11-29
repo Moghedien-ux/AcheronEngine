@@ -1,6 +1,12 @@
 #include <Acheron/Scene/Scene.h>
+#include <Acheron/Scene/RealmTemplate.h>
+#include <Acheron/Audio/AudioEngine.h>
 #include <Acheron/Core/Logger.h>
+#include <Acheron/Gameplay/SaveGameManager.h>
 #include <Acheron/Physics/PhysicsWorld.h>
+#include <Acheron/Platform/Input.h>
+#include <Acheron/Renderer/DebugRenderer.h>
+#include <Acheron/VFX/EmberVFX.h>
 #include <algorithm>
 #include <cmath>
 
@@ -134,6 +140,36 @@ namespace acheron
             m_registry.emplace<ecs::ConduitComponent>(dst, *cd);
         if (const auto* nav = m_registry.tryGet<ecs::NavAgentComponent>(source))
             m_registry.emplace<ecs::NavAgentComponent>(dst, *nav);
+        if (const auto* dc = m_registry.tryGet<ecs::DecalComponent>(source))
+            m_registry.emplace<ecs::DecalComponent>(dst, *dc);
+        if (const auto* tv = m_registry.tryGet<ecs::TriggerVolumeComponent>(source))
+            m_registry.emplace<ecs::TriggerVolumeComponent>(dst, *tv);
+        if (const auto* ic = m_registry.tryGet<ecs::InteractableComponent>(source))
+            m_registry.emplace<ecs::InteractableComponent>(dst, *ic);
+        if (const auto* cs = m_registry.tryGet<ecs::CombatStatsComponent>(source))
+            m_registry.emplace<ecs::CombatStatsComponent>(dst, *cs);
+        if (const auto* inv = m_registry.tryGet<ecs::InventoryComponent>(source))
+            m_registry.emplace<ecs::InventoryComponent>(dst, *inv);
+        if (const auto* dest = m_registry.tryGet<ecs::DestructibleComponent>(source))
+            m_registry.emplace<ecs::DestructibleComponent>(dst, *dest);
+        if (const auto* grp = m_registry.tryGet<ecs::GrappleAnchorComponent>(source))
+            m_registry.emplace<ecs::GrappleAnchorComponent>(dst, *grp);
+        if (const auto* vlt = m_registry.tryGet<ecs::VaultableComponent>(source))
+            m_registry.emplace<ecs::VaultableComponent>(dst, *vlt);
+        if (const auto* obj = m_registry.tryGet<ecs::ObjectiveComponent>(source))
+            m_registry.emplace<ecs::ObjectiveComponent>(dst, *obj);
+        if (const auto* wpn = m_registry.tryGet<ecs::WeaponLoadoutComponent>(source))
+            m_registry.emplace<ecs::WeaponLoadoutComponent>(dst, *wpn);
+        if (const auto* net = m_registry.tryGet<ecs::NetworkIdentityComponent>(source))
+            m_registry.emplace<ecs::NetworkIdentityComponent>(dst, *net);
+        if (const auto* wsc = m_registry.tryGet<ecs::WorldStreamCellComponent>(source))
+            m_registry.emplace<ecs::WorldStreamCellComponent>(dst, *wsc);
+        if (const auto* hs = m_registry.tryGet<ecs::HairStrandComponent>(source))
+            m_registry.emplace<ecs::HairStrandComponent>(dst, *hs);
+        if (const auto* cs = m_registry.tryGet<ecs::ClimbableSurfaceComponent>(source))
+            m_registry.emplace<ecs::ClimbableSurfaceComponent>(dst, *cs);
+        if (const auto* rt = m_registry.tryGet<ecs::RopeTetherComponent>(source))
+            m_registry.emplace<ecs::RopeTetherComponent>(dst, *rt);
 
         updateWorldTransforms();
         return dst;
@@ -272,22 +308,141 @@ namespace acheron
             });
     }
 
-    void Scene::updateNavAgents(f32 deltaTime)
+    void Scene::updateNavAgents(f32 deltaTime, GameplayContext* ctx)
     {
         if (!m_navGrid.baked) m_navGrid.bake(*this);
+
+        // Resolve primary player Avatar (if active in gameplay) for AI Sight Cone & Combat
+        const ecs::EntityId playerId = findPrimaryAvatar();
+        const ecs::TransformComponent* playerTr = playerId.isValid() ? m_registry.tryGet<ecs::TransformComponent>(playerId) : nullptr;
+        auto* playerStats = playerId.isValid() ? m_registry.tryGet<ecs::CombatStatsComponent>(playerId) : nullptr;
+        Avatar* playerAvatar = nullptr;
+        if (playerId.isValid())
+        {
+            if (auto* vc = m_registry.tryGet<ecs::VesselComponent>(playerId))
+                playerAvatar = dynamic_cast<Avatar*>(vc->instance.get());
+        }
 
         m_registry.each<ecs::TransformComponent, ecs::NavAgentComponent>(
             [&](ecs::EntityId e, ecs::TransformComponent& tr, ecs::NavAgentComponent& nav) {
                 const auto* tag = m_registry.tryGet<ecs::TagComponent>(e);
-                if ((tag && !tag->active) || !nav.enabled || nav.waypoints.empty()) return;
+                if ((tag && !tag->active) || !nav.enabled) return;
+
+                if (auto* cs = m_registry.tryGet<ecs::CombatStatsComponent>(e))
+                {
+                    if (cs->invulnTimer > 0.0f)   cs->invulnTimer   = (std::max)(0.0f, cs->invulnTimer - deltaTime);
+                    if (cs->hitFlashTimer > 0.0f) cs->hitFlashTimer = (std::max)(0.0f, cs->hitFlashTimer - deltaTime);
+                    if (!cs->isAlive()) return;
+                }
+
+                nav.attackCooldown = (std::max)(0.0f, nav.attackCooldown - deltaTime);
+                nav.alertTimer     = (std::max)(0.0f, nav.alertTimer - deltaTime);
+
+                // AI Perception: Sight Cone + Stealth Crouch Range Reduction + Patrol/Investigate/Chase/Attack!
+                Vec3 goal = tr.position;
+                bool hasGoal = false;
+                f32 activeSpeed = nav.moveSpeed;
+
+                if (nav.hostileToAvatar && ctx && playerTr && (!playerStats || playerStats->isAlive()))
+                {
+                    Vec3 toPlayer = playerTr->worldPosition - tr.position;
+                    toPlayer.y = 0.0f;
+                    const f32 pDist = toPlayer.length();
+                    const f32 effSight = (playerAvatar && playerAvatar->isCrouching()) ? (nav.sightRange * 0.55f) : nav.sightRange;
+                    bool seesPlayer = false;
+                    if (pDist < effSight && pDist > 1e-4f)
+                    {
+                        const Vec3 dirToP = toPlayer / pDist;
+                        const Vec3 fwd = tr.forward();
+                        const f32 cosHalf = std::cos(nav.sightHalfAngleDeg * kDegToRad);
+                        if (Vec3::dot(fwd, dirToP) >= cosHalf || pDist < 3.6f)
+                        {
+                            seesPlayer = true;
+                        }
+                    }
+
+                    if (seesPlayer)
+                    {
+                        if (nav.aiState == ecs::AiState::Patrol && ctx->postBanner)
+                        {
+                            ctx->postBanner("Guardian Alerted! Prepare for Combat!");
+                        }
+                        nav.lastSeenTargetPos = playerTr->worldPosition;
+                        nav.alertTimer = 5.5f;
+                        nav.aiState = (pDist <= nav.attackRange) ? ecs::AiState::Attack : ecs::AiState::Chase;
+                    }
+                    else if (nav.aiState == ecs::AiState::Chase || nav.aiState == ecs::AiState::Attack)
+                    {
+                        nav.aiState = (nav.alertTimer > 0.0f) ? ecs::AiState::Investigate : ecs::AiState::Patrol;
+                    }
+                    else if (nav.aiState == ecs::AiState::Investigate && nav.alertTimer <= 0.0f)
+                    {
+                        nav.aiState = ecs::AiState::Patrol;
+                    }
+
+                    if (nav.aiState == ecs::AiState::Attack)
+                    {
+                        if (pDist > 1e-4f)
+                        {
+                            const f32 yaw = std::atan2(toPlayer.x, toPlayer.z);
+                            tr.rotation = Quat::slerp(tr.rotation, Quat::fromAxisAngle(Vec3::unitY(), yaw), std::clamp(deltaTime * nav.turnSpeed * 1.5f, 0.0f, 1.0f));
+                        }
+                        if (auto* anim = m_registry.tryGet<ecs::AnimatorComponent>(e))
+                        {
+                            anim->playClip(nav.attackClip, 0.12f);
+                        }
+                        if (nav.attackCooldown <= 0.0f)
+                        {
+                            nav.attackCooldown = 1.65f;
+                            if (playerStats && pDist <= nav.attackRange + 0.8f)
+                            {
+                                const f32 dmg = playerStats->applyDamage(nav.attackDamage);
+                                if (dmg > 0.0f)
+                                {
+                                    if (playerAvatar) playerAvatar->addCameraTrauma(0.55f);
+                                    if (ctx->audio) ctx->audio->playEffect3D(SoundEffect::CollisionHeavy, tr.position, 0.85f, 28.0f, 0.85f);
+                                    EmberVFXSystem::triggerWorldBurst(*this, playerTr->worldPosition + Vec3{ 0, 1.0f, 0 }, EmberPreset::DashShockwave, 20);
+                                    if (!playerStats->isAlive())
+                                    {
+                                        playerStats->hp = playerStats->maxHp;
+                                        if (ctx->postBanner) ctx->postBanner("Defeated! Restored at Sanctuary Entry.");
+                                    }
+                                    else if (ctx->postBanner)
+                                    {
+                                        ctx->postBanner("Guardian Slam! HP: " + std::to_string(static_cast<i32>(playerStats->hp)) + "/" + std::to_string(static_cast<i32>(playerStats->maxHp)));
+                                    }
+                                }
+                            }
+                        }
+                        return;
+                    }
+                    else if (nav.aiState == ecs::AiState::Chase)
+                    {
+                        goal = playerTr->worldPosition;
+                        hasGoal = true;
+                        activeSpeed = nav.moveSpeed * 1.38f;
+                    }
+                    else if (nav.aiState == ecs::AiState::Investigate)
+                    {
+                        goal = nav.lastSeenTargetPos;
+                        hasGoal = true;
+                        activeSpeed = nav.moveSpeed * 0.95f;
+                    }
+                }
+
+                if (!hasGoal)
+                {
+                    if (nav.waypoints.empty()) return;
+                    goal = nav.waypoints[nav.currentWaypoint % nav.waypoints.size()];
+                    hasGoal = true;
+                }
 
                 nav.repathTimer -= deltaTime;
-                const Vec3 goal = nav.waypoints[nav.currentWaypoint % nav.waypoints.size()];
                 if (nav.activePath.empty() || nav.repathTimer <= 0.0f)
                 {
                     nav.activePath  = m_navGrid.findPath(tr.position, goal);
                     nav.pathIndex   = 0;
-                    nav.repathTimer = 1.6f;
+                    nav.repathTimer = (nav.aiState == ecs::AiState::Chase) ? 0.45f : 1.6f;
                 }
 
                 if (nav.pathIndex < nav.activePath.size())
@@ -300,9 +455,9 @@ namespace acheron
                     if (dist <= nav.stoppingDist)
                     {
                         ++nav.pathIndex;
-                        if (nav.pathIndex >= nav.activePath.size())
+                        if (nav.pathIndex >= nav.activePath.size() && nav.aiState == ecs::AiState::Patrol)
                         {
-                            if (nav.loopWaypoints)
+                            if (nav.loopWaypoints && !nav.waypoints.empty())
                             {
                                 nav.currentWaypoint = (nav.currentWaypoint + 1) % nav.waypoints.size();
                                 nav.repathTimer = 0.0f;
@@ -312,7 +467,7 @@ namespace acheron
                     else
                     {
                         const Vec3 dir = diff / dist;
-                        tr.position += dir * (nav.moveSpeed * deltaTime);
+                        tr.position += dir * (activeSpeed * deltaTime);
                         tr.position.y = sampleGroundHeight(tr.position.x, tr.position.z);
 
                         const f32 desiredYaw = std::atan2(dir.x, dir.z);
@@ -331,6 +486,514 @@ namespace acheron
                     {
                         anim->playClip(nav.idleClip, 0.25f);
                     }
+                }
+            });
+    }
+
+    void Scene::updateTriggersAndInteractables(GameplayContext& ctx, f32 deltaTime)
+    {
+        // Smoothly slide any opening tomb gates / stone doors upward!
+        m_registry.each<ecs::TagComponent, ecs::TransformComponent>(
+            [&](ecs::EntityId, ecs::TagComponent& tag, ecs::TransformComponent& tr) {
+                if (tag.tag == "DoorOpening")
+                {
+                    tr.position.y += 2.2f * deltaTime;
+                    if (tr.position.y >= 6.4f)
+                    {
+                        tr.position.y = 6.4f;
+                        tag.tag = "DoorOpen";
+                    }
+                }
+            });
+
+        const ecs::EntityId playerId = findPrimaryAvatar();
+        if (!playerId.isValid()) return;
+        const auto* pTr = m_registry.tryGet<ecs::TransformComponent>(playerId);
+        if (!pTr) return;
+        const Vec3 pPos = pTr->worldPosition;
+
+        // 1. Trigger Volumes (Enter / Stay / One-Shot)
+        m_registry.each<ecs::TransformComponent, ecs::TriggerVolumeComponent>(
+            [&](ecs::EntityId e, const ecs::TransformComponent& tr, ecs::TriggerVolumeComponent& tv) {
+                const auto* tag = m_registry.tryGet<ecs::TagComponent>(e);
+                if ((tag && !tag->active) || !tv.enabled) return;
+
+                const Vec3 d = pPos - tr.worldPosition;
+                const bool inside = std::abs(d.x) <= tv.halfExtents.x &&
+                                    std::abs(d.y) <= tv.halfExtents.y &&
+                                    std::abs(d.z) <= tv.halfExtents.z;
+
+                const bool entered = inside && !tv.playerInside;
+                tv.playerInside = inside;
+
+                if (inside && tv.action == ecs::TriggerActionKind::DamageHazard)
+                {
+                    if (auto* cs = m_registry.tryGet<ecs::CombatStatsComponent>(playerId))
+                        cs->applyDamage(tv.damagePerSecond * deltaTime);
+                }
+
+                if (entered && (!tv.oneShot || !tv.triggered))
+                {
+                    tv.triggered = true;
+                    switch (tv.action)
+                    {
+                        case ecs::TriggerActionKind::PostBanner:
+                            if (ctx.postBanner && !tv.bannerMessage.empty()) ctx.postBanner(tv.bannerMessage);
+                            if (ctx.audio) ctx.audio->playEffect(SoundEffect::RelicChime, 0.48f, 1.0f);
+                            break;
+                        case ecs::TriggerActionKind::OpenDoor:
+                            if (const auto dId = findEntityByName(tv.targetName); dId.isValid())
+                            {
+                                if (auto* dt = m_registry.tryGet<ecs::TagComponent>(dId)) dt->tag = "DoorOpening";
+                                if (ctx.audio) ctx.audio->playEffect3D(SoundEffect::LeverPull, tr.worldPosition, 0.85f, 34.0f, 0.85f);
+                                if (ctx.postBanner) ctx.postBanner(tv.bannerMessage);
+                            }
+                            break;
+                        case ecs::TriggerActionKind::PlayCutscene:
+                            if (const auto cId = findEntityByName(tv.targetName); cId.isValid())
+                            {
+                                if (auto* mt = m_registry.tryGet<ecs::MotionTrackComponent>(cId))
+                                {
+                                    mt->currentTime = 0.0f;
+                                    mt->playing = true;
+                                    mt->previewCamera = true;
+                                }
+                                if (ctx.postBanner) ctx.postBanner(tv.bannerMessage);
+                            }
+                            break;
+                        case ecs::TriggerActionKind::Checkpoint:
+                            (void)SaveGameManager::saveToFile("Content/Saves/checkpoint.achsave", *this, 0);
+                            if (ctx.postBanner) ctx.postBanner("Checkpoint Saved!");
+                            if (ctx.audio) ctx.audio->playEffect(SoundEffect::RelicChime, 0.55f, 1.2f);
+                            break;
+                        default: break;
+                    }
+                }
+            });
+
+        // 2. [E] World Interactables (Levers, Braziers, Relics, Supply Crates, Checkpoints)
+        if (ctx.input && !ctx.inputCapturedByUi && ctx.input->isKeyPressed('E'))
+        {
+            ecs::EntityId bestId = ecs::kNullEntity;
+            f32 bestDistSq = 1e9f;
+            m_registry.each<ecs::TransformComponent, ecs::InteractableComponent>(
+                [&](ecs::EntityId e, const ecs::TransformComponent& tr, const ecs::InteractableComponent& ic) {
+                    const auto* tag = m_registry.tryGet<ecs::TagComponent>(e);
+                    if ((tag && !tag->active) || (ic.used && !ic.repeatable)) return;
+                    const f32 dSq = (tr.worldPosition - pPos).lengthSq();
+                    if (dSq <= ic.interactRadius * ic.interactRadius && dSq < bestDistSq)
+                    {
+                        bestDistSq = dSq;
+                        bestId = e;
+                    }
+                });
+
+            if (bestId.isValid())
+            {
+                auto& ic = m_registry.get<ecs::InteractableComponent>(bestId);
+                auto& itr = m_registry.get<ecs::TransformComponent>(bestId);
+                ic.used = true;
+
+                switch (ic.action)
+                {
+                    case ecs::InteractActionKind::Examine:
+                        if (ctx.postBanner) ctx.postBanner(ic.examineMessage);
+                        if (ctx.audio) ctx.audio->playEffect(SoundEffect::UiClick, 0.55f, 1.0f);
+                        break;
+                    case ecs::InteractActionKind::ToggleDoor:
+                        itr.rotation = (Quat::fromAxisAngle(Vec3::unitX(), 42.0f * kDegToRad) * itr.rotation).normalized();
+                        if (const auto dId = findEntityByName(ic.targetEntityName); dId.isValid())
+                        {
+                            if (auto* dt = m_registry.tryGet<ecs::TagComponent>(dId)) dt->tag = "DoorOpening";
+                        }
+                        EmberVFXSystem::triggerWorldBurst(*this, itr.worldPosition + Vec3{ 0, 1.0f, 0 }, EmberPreset::ArcaneSparks, 32);
+                        if (ctx.audio) ctx.audio->playEffect3D(SoundEffect::LeverPull, itr.worldPosition, 0.85f, 34.0f, 0.9f);
+                        if (ctx.addScore) ctx.addScore(150);
+                        if (ctx.postBanner) ctx.postBanner("Ancient Lever Pulled â€” The Tomb Gate Unseals! (+150)");
+                        break;
+                    case ecs::InteractActionKind::LightBrazier:
+                        if (auto* em = m_registry.tryGet<ecs::EmberEmitterComponent>(bestId)) em->settings.enabled = true;
+                        if (auto* lg = m_registry.tryGet<ecs::LightComponent>(bestId)) lg->enabled = true;
+                        if (!ic.targetEntityName.empty())
+                        {
+                            if (const auto tId = findEntityByName(ic.targetEntityName); tId.isValid())
+                            {
+                                if (auto* em = m_registry.tryGet<ecs::EmberEmitterComponent>(tId)) em->settings.enabled = true;
+                                if (auto* lg = m_registry.tryGet<ecs::LightComponent>(tId)) lg->enabled = true;
+                            }
+                        }
+                        EmberVFXSystem::triggerWorldBurst(*this, itr.worldPosition + Vec3{ 0, 1.4f, 0 }, EmberPreset::Campfire, 28);
+                        if (ctx.audio) ctx.audio->playEffect3D(SoundEffect::LeverPull, itr.worldPosition, 0.72f, 28.0f, 1.15f);
+                        if (ctx.addScore) ctx.addScore(100);
+                        if (ctx.postBanner) ctx.postBanner("Sacred Brazier Ignited! (+100)");
+                        break;
+                    case ecs::InteractActionKind::CollectItem:
+                        if (auto* inv = m_registry.tryGet<ecs::InventoryComponent>(playerId))
+                        {
+                            inv->addItem(ic.rewardItem, ic.rewardCount);
+                            if (ic.rewardItem == "Arrows") inv->addItem("Wood", 2);
+                        }
+                        if (auto* mr = m_registry.tryGet<ecs::MeshRendererComponent>(bestId)) mr->visible = false;
+                        EmberVFXSystem::triggerWorldBurst(*this, itr.worldPosition + Vec3{ 0, 0.6f, 0 }, EmberPreset::ArcaneSparks, 30);
+                        if (ctx.audio) ctx.audio->playEffect3D(SoundEffect::RelicChime, itr.worldPosition, 0.80f, 24.0f, 1.08f);
+                        if (ctx.addScore) ctx.addScore(150);
+                        if (ctx.postBanner)
+                        {
+                            ctx.postBanner("Collected +" + std::to_string(ic.rewardCount) + " " + ic.rewardItem + "! (+150)");
+                        }
+                        break;
+                    case ecs::InteractActionKind::TriggerCutscene:
+                        if (const auto cId = findEntityByName(ic.targetEntityName); cId.isValid())
+                        {
+                            if (auto* mt = m_registry.tryGet<ecs::MotionTrackComponent>(cId))
+                            {
+                                mt->currentTime = 0.0f;
+                                mt->playing = true;
+                                mt->previewCamera = true;
+                            }
+                        }
+                        if (ctx.postBanner) ctx.postBanner("Cinematic Sequence Activated");
+                        break;
+                    case ecs::InteractActionKind::SaveCheckpoint:
+                        (void)SaveGameManager::saveToFile("Content/Saves/quicksave.achsave", *this, 0);
+                        if (auto* cs = m_registry.tryGet<ecs::CombatStatsComponent>(playerId)) cs->heal(cs->maxHp);
+                        if (ctx.audio) ctx.audio->playEffect3D(SoundEffect::RelicChime, itr.worldPosition, 0.7f, 22.0f, 1.0f);
+                        if (ctx.postBanner) ctx.postBanner("Basecamp Rested â€” Full HP & Game Saved! (F9 to Load)");
+                        break;
+                }
+            }
+        }
+    }
+
+    void Scene::updateMultiGenreSystems(GameplayContext& ctx, f32 deltaTime)
+    {
+        const ecs::EntityId playerId = findPrimaryAvatar();
+        const auto* pTr = playerId.isValid() ? m_registry.tryGet<ecs::TransformComponent>(playerId) : nullptr;
+        auto* pStats    = playerId.isValid() ? m_registry.tryGet<ecs::CombatStatsComponent>(playerId) : nullptr;
+        auto* pWpn      = playerId.isValid() ? m_registry.tryGet<ecs::WeaponLoadoutComponent>(playerId) : nullptr;
+        Avatar* avatar  = nullptr;
+        if (playerId.isValid())
+        {
+            if (auto* vc = m_registry.tryGet<ecs::VesselComponent>(playerId))
+                avatar = dynamic_cast<Avatar*>(vc->instance.get());
+        }
+
+        // 1. Sync Volumetric Player Flashlight SpotLight (casts real 3D volumetric shaft through fog!)
+        if (pTr && pWpn)
+        {
+            auto flId = findEntityByName("Player_Flashlight");
+            if (!flId.isValid() && pWpn->flashlightOn)
+            {
+                flId = spawnLight("Player_Flashlight", ecs::LightType::Spot,
+                    pTr->worldPosition + Vec3{ 0.0f, 1.55f, 0.0f }, { 0.94f, 0.97f, 1.0f }, 68.0f, 38.0f);
+                if (auto* lc = m_registry.tryGet<ecs::LightComponent>(flId))
+                {
+                    lc->innerConeDeg = 14.0f;
+                    lc->outerConeDeg = 28.0f;
+                }
+            }
+            if (flId.isValid())
+            {
+                if (auto* lc = m_registry.tryGet<ecs::LightComponent>(flId))
+                {
+                    lc->enabled = pWpn->flashlightOn;
+                }
+                if (auto* ftr = m_registry.tryGet<ecs::TransformComponent>(flId))
+                {
+                    const Vec3 dir = avatar ? avatar->lookDirection() : pTr->forward();
+                    const Vec3 right = Vec3::cross(Vec3::unitY(), dir).normalized();
+                    ftr->position = pTr->worldPosition + Vec3{ 0.0f, 1.48f, 0.0f } + right * 0.24f + dir * 0.35f;
+                    const f32 yaw   = std::atan2(dir.x, dir.z);
+                    const f32 pitch = -std::asin(std::clamp(dir.y, -0.98f, 0.98f));
+                    ftr->rotation   = (Quat::fromAxisAngle(Vec3::unitY(), yaw) * Quat::fromAxisAngle(Vec3::unitX(), pitch)).normalized();
+                }
+            }
+        }
+
+        // 2. Sync Stalking Hunter Red Stain SpotLight (projects eerie crimson cone onto ground ahead of Hunter!)
+        if (const auto stainId = findEntityByName("Hunter_RedStain"); stainId.isValid())
+        {
+            if (const auto hunterId = findEntityByName("Eclipse_Hunter_Golem"); hunterId.isValid())
+            {
+                const auto* hTr = m_registry.tryGet<ecs::TransformComponent>(hunterId);
+                const auto* hCs = m_registry.tryGet<ecs::CombatStatsComponent>(hunterId);
+                if (auto* str = m_registry.tryGet<ecs::TransformComponent>(stainId); str && hTr)
+                {
+                    const Vec3 hFwd = hTr->forward();
+                    str->position = hTr->worldPosition + Vec3{ 0.0f, 2.15f, 0.0f } + hFwd * 0.65f;
+                    str->rotation = (hTr->worldRotation * Quat::fromEulerDegrees({ 32.0f, 0.0f, 0.0f })).normalized();
+                }
+                if (auto* slc = m_registry.tryGet<ecs::LightComponent>(stainId); slc && hCs)
+                {
+                    slc->enabled = hCs->isAlive();
+                }
+            }
+        }
+
+        // 3. Horror Skill-Check QTE Objectives (Hold [E] to repair, press [Space] inside sweet-spot!)
+        if (pTr)
+        {
+            const Vec3 pPos = pTr->worldPosition;
+            const bool holdE      = ctx.input && !ctx.inputCapturedByUi && ctx.input->isKeyDown('E');
+            const bool pressSpace = ctx.input && !ctx.inputCapturedByUi && ctx.input->isKeyPressed(VK_SPACE);
+
+            u32 totalObjectives = 0;
+            u32 doneObjectives  = 0;
+            bool justFinishedOne = false;
+
+            m_registry.each<ecs::TransformComponent, ecs::ObjectiveComponent>(
+                [&](ecs::EntityId e, const ecs::TransformComponent& otr, ecs::ObjectiveComponent& obj) {
+                    const auto* tag = m_registry.tryGet<ecs::TagComponent>(e);
+                    if (tag && !tag->active) return;
+
+                    ++totalObjectives;
+                    if (obj.completed)
+                    {
+                        obj.playerWorking    = false;
+                        obj.skillCheckActive = false;
+                        ++doneObjectives;
+                        return;
+                    }
+
+                    const f32 dSq = (otr.worldPosition - pPos).lengthSq();
+                    const bool inRange = dSq <= (obj.interactRadius * obj.interactRadius);
+
+                    if (inRange && holdE)
+                    {
+                        obj.playerWorking = true;
+                        obj.progress = (std::min)(1.0f, obj.progress + obj.repairRate * deltaTime);
+
+                        if (!obj.skillCheckActive && obj.progress < 0.92f)
+                        {
+                            obj.skillCheckCooldown -= deltaTime;
+                            if (obj.skillCheckCooldown <= 0.0f)
+                            {
+                                obj.skillCheckActive    = true;
+                                obj.skillCheckAngle     = 0.0f;
+                                const f32 pseudoRand    = std::fmod(ctx.elapsedTime * 0.6180339f + static_cast<f32>(e.index) * 0.27f, 1.0f);
+                                obj.skillCheckZoneStart = 0.42f + pseudoRand * 0.26f;
+                                obj.skillCheckGreatEnd  = obj.skillCheckZoneStart + 0.06f;
+                                obj.skillCheckZoneEnd   = obj.skillCheckZoneStart + 0.18f;
+                                if (ctx.audio) ctx.audio->playEffect(SoundEffect::UiClick, 0.72f, 1.55f);
+                            }
+                        }
+                        else if (obj.skillCheckActive)
+                        {
+                            obj.skillCheckAngle += deltaTime * 0.92f;
+                            auto failCheck = [&]() {
+                                obj.skillCheckActive   = false;
+                                obj.skillCheckCooldown = 3.0f;
+                                obj.progress = (std::max)(0.0f, obj.progress - 0.08f);
+                                EmberVFXSystem::triggerWorldBurst(*this, otr.worldPosition + Vec3{ 0.0f, 1.4f, 0.0f }, EmberPreset::Campfire, 34);
+                                if (ctx.audio) ctx.audio->playEffect3D(SoundEffect::CollisionHeavy, otr.worldPosition, 0.95f, 48.0f, 0.85f);
+                                if (ctx.postBanner) ctx.postBanner("SKILL-CHECK FAILED! Generator Backfired â€” Hunter Alerted!");
+                                // Alert all hostile Hunters straight to the sabotaged generator!
+                                m_registry.each<ecs::NavAgentComponent>([&](ecs::EntityId, ecs::NavAgentComponent& nav) {
+                                    if (nav.hostileToAvatar && nav.enabled)
+                                    {
+                                        nav.lastSeenTargetPos = otr.worldPosition;
+                                        nav.alertTimer        = 11.0f;
+                                        nav.aiState           = ecs::AiState::Chase;
+                                    }
+                                });
+                            };
+
+                            if (pressSpace)
+                            {
+                                if (obj.skillCheckAngle >= obj.skillCheckZoneStart && obj.skillCheckAngle <= obj.skillCheckGreatEnd)
+                                {
+                                    obj.progress = (std::min)(1.0f, obj.progress + 0.12f);
+                                    obj.skillCheckActive   = false;
+                                    obj.skillCheckCooldown = 3.4f;
+                                    EmberVFXSystem::triggerWorldBurst(*this, otr.worldPosition + Vec3{ 0.0f, 1.4f, 0.0f }, EmberPreset::ArcaneSparks, 24);
+                                    if (ctx.audio) ctx.audio->playEffect(SoundEffect::RelicChime, 0.75f, 1.35f);
+                                    if (ctx.addScore) ctx.addScore(60);
+                                    if (ctx.postBanner) ctx.postBanner("GREAT SKILL CHECK! (+12% Progress, +60)");
+                                }
+                                else if (obj.skillCheckAngle >= obj.skillCheckZoneStart && obj.skillCheckAngle <= obj.skillCheckZoneEnd)
+                                {
+                                    obj.progress = (std::min)(1.0f, obj.progress + 0.04f);
+                                    obj.skillCheckActive   = false;
+                                    obj.skillCheckCooldown = 3.2f;
+                                    if (ctx.audio) ctx.audio->playEffect(SoundEffect::RelicChime, 0.55f, 1.05f);
+                                    if (ctx.addScore) ctx.addScore(25);
+                                    if (ctx.postBanner) ctx.postBanner("Good Skill Check! (+4% Progress)");
+                                }
+                                else
+                                {
+                                    failCheck();
+                                }
+                            }
+                            else if (obj.skillCheckAngle >= 1.0f)
+                            {
+                                failCheck();
+                            }
+                        }
+
+                        if (obj.progress >= 1.0f && !obj.completed)
+                        {
+                            obj.completed        = true;
+                            obj.playerWorking    = false;
+                            obj.skillCheckActive = false;
+                            ++doneObjectives;
+                            justFinishedOne = true;
+
+                            if (!obj.lightEntityName.empty())
+                            {
+                                if (const auto lId = findEntityByName(obj.lightEntityName); lId.isValid())
+                                {
+                                    if (auto* lc = m_registry.tryGet<ecs::LightComponent>(lId))
+                                    {
+                                        lc->enabled   = true;
+                                        lc->color     = { 0.22f, 0.96f, 0.72f };
+                                        lc->intensity = 42.0f;
+                                        lc->range     = 22.0f;
+                                    }
+                                }
+                            }
+                            EmberVFXSystem::triggerWorldBurst(*this, otr.worldPosition + Vec3{ 0.0f, 1.8f, 0.0f }, EmberPreset::ArcaneSparks, 44);
+                            if (ctx.audio) ctx.audio->playEffect3D(SoundEffect::RelicChime, otr.worldPosition, 0.90f, 40.0f, 1.1f);
+                            if (ctx.addScore) ctx.addScore(250);
+                            if (ctx.postBanner) ctx.postBanner(obj.title + " RESTORED! (+250)");
+                        }
+                    }
+                    else
+                    {
+                        obj.playerWorking    = false;
+                        obj.skillCheckActive = false;
+                    }
+                });
+
+            if (justFinishedOne && totalObjectives > 0 && doneObjectives == totalObjectives)
+            {
+                if (const auto gateId = findEntityByName("Eclipse_Exit_Gate"); gateId.isValid())
+                {
+                    if (auto* gt = m_registry.tryGet<ecs::TagComponent>(gateId)) gt->tag = "DoorOpening";
+                }
+                if (ctx.postBanner) ctx.postBanner("ALL RITUAL GENERATORS RESTORED â€” EXIT GATE UNSEALED!");
+            }
+        }
+
+        // 4. Terror Radius Dynamic Heartbeat (Active in Survival Horror realms with Objectives!)
+        m_nearestHunterDist = 999.0f;
+        f32 terror = 0.0f;
+        u32 sceneObjectiveCount = 0;
+        m_registry.each<ecs::ObjectiveComponent>([&](ecs::EntityId, const ecs::ObjectiveComponent&) { ++sceneObjectiveCount; });
+
+        if (pTr && sceneObjectiveCount > 0)
+        {
+            m_registry.each<ecs::TransformComponent, ecs::NavAgentComponent>(
+                [&](ecs::EntityId e, const ecs::TransformComponent& ntr, const ecs::NavAgentComponent& nav) {
+                    if (!nav.enabled || !nav.hostileToAvatar) return;
+                    if (const auto* cs = m_registry.tryGet<ecs::CombatStatsComponent>(e); cs && !cs->isAlive()) return;
+                    const f32 dx = ntr.worldPosition.x - pTr->worldPosition.x;
+                    const f32 dz = ntr.worldPosition.z - pTr->worldPosition.z;
+                    const f32 d  = std::sqrt(dx * dx + dz * dz);
+                    if (d < m_nearestHunterDist) m_nearestHunterDist = d;
+                });
+
+            constexpr f32 kTerrorRadius = 18.0f;
+            if (m_nearestHunterDist < kTerrorRadius)
+            {
+                const f32 prox  = 1.0f - (m_nearestHunterDist / kTerrorRadius);
+                const f32 hz    = 1.1f + prox * 1.45f;
+                const f32 phase = std::fmod(ctx.elapsedTime * hz, 1.0f);
+                const f32 beat1 = std::exp(-((phase - 0.14f) * (phase - 0.14f)) / 0.0025f);
+                const f32 beat2 = 0.72f * std::exp(-((phase - 0.30f) * (phase - 0.30f)) / 0.0032f);
+                terror = std::clamp(prox * (0.28f + 0.72f * (std::max)(beat1, beat2)), 0.0f, 1.0f);
+            }
+        }
+
+        // 5. Shrinking 3D Plasma Storm Safe Zone (Battle Royale Ring!)
+        if (m_stormZone.active)
+        {
+            if (m_stormZone.currentRadius > m_stormZone.targetRadius)
+            {
+                m_stormZone.currentRadius = (std::max)(
+                    m_stormZone.targetRadius,
+                    m_stormZone.currentRadius - m_stormZone.shrinkSpeed * deltaTime);
+            }
+            else if (m_stormZone.phase < 3)
+            {
+                ++m_stormZone.phase;
+                m_stormZone.targetRadius = (std::max)(4.5f, m_stormZone.targetRadius * 0.58f);
+                if (ctx.postBanner)
+                {
+                    ctx.postBanner("STORM PHASE " + std::to_string(m_stormZone.phase) + " â€” Safe Zone Shrinking!");
+                }
+            }
+
+            if (pTr)
+            {
+                const f32 dx = pTr->worldPosition.x - m_stormZone.center.x;
+                const f32 dz = pTr->worldPosition.z - m_stormZone.center.z;
+                const f32 distFromCenter = std::sqrt(dx * dx + dz * dz);
+                if (distFromCenter > m_stormZone.currentRadius)
+                {
+                    terror = (std::max)(terror, 0.70f + 0.25f * std::sin(ctx.elapsedTime * 7.5f));
+                    if (pStats && pStats->isAlive())
+                    {
+                        // Bypass invulnTimer for continuous storm ticks
+                        pStats->hp = (std::max)(0.0f, pStats->hp - m_stormZone.damagePerSecond * deltaTime);
+                        pStats->hitFlashTimer = 0.15f;
+                    }
+                }
+            }
+        }
+
+        m_terrorPulse = std::clamp(terror, 0.0f, 1.0f);
+
+        // 6. Physics Rope-Arrow Tethers (Live 3D Rope Cable + Spring Pull on Linked Counterweight / Gate!)
+        m_registry.each<ecs::TransformComponent, ecs::RopeTetherComponent>(
+            [&](ecs::EntityId, ecs::TransformComponent& rtr, ecs::RopeTetherComponent& rt) {
+                if (!rt.enabled || !rt.tethered) return;
+                const Vec3 p0 = rtr.worldPosition;
+                const Vec3 p1 = rt.anchorWorldPos;
+                if (ctx.debug)
+                {
+                    // Draw taut glowing braided rope segments with slight catenary sag!
+                    Vec3 prev = p0;
+                    for (int s = 1; s <= 8; ++s)
+                    {
+                        const f32 u = static_cast<f32>(s) / 8.0f;
+                        Vec3 pt = Vec3::lerp(p0, p1, u);
+                        pt.y -= std::sin(u * kPi) * (1.0f - rt.pullProgress) * 0.28f;
+                        ctx.debug->drawLine(prev, pt, { 0.88f, 0.72f, 0.42f, 1.0f }, false);
+                        prev = pt;
+                    }
+                }
+                if (rt.pullProgress < 1.0f)
+                {
+                    rt.pullProgress = (std::min)(1.0f, rt.pullProgress + deltaTime * 0.48f);
+                    // Pull target gate or dynamic rigidbody via spring tension!
+                    if (!rt.targetEntityName.empty())
+                    {
+                        if (const auto tid = findEntityByName(rt.targetEntityName); tid.isValid())
+                        {
+                            if (auto* tRb = m_registry.tryGet<ecs::RigidBodyComponent>(tid); tRb && tRb->type == ecs::BodyType::Dynamic)
+                            {
+                                const Vec3 tPos = m_registry.get<ecs::TransformComponent>(tid).worldPosition;
+                                const Vec3 diff = p1 - tPos;
+                                const f32 dist = diff.length();
+                                if (dist > rt.restLength)
+                                {
+                                    tRb->applyForce((diff / dist) * ((dist - rt.restLength) * rt.stiffness));
+                                }
+                            }
+                            else
+                            {
+                                if (auto* tTr = m_registry.tryGet<ecs::TransformComponent>(tid))
+                                {
+                                    tTr->position.y += deltaTime * 1.9f;
+                                }
+                                if (auto* tTag = m_registry.tryGet<ecs::TagComponent>(tid))
+                                {
+                                    tTag->tag = (rt.pullProgress >= 0.99f) ? "DoorOpen" : "DoorOpening";
+                                }
+                            }
+                        }
+                    }
+                    rtr.rotation = (Quat::fromAxisAngle(Vec3::unitZ(), deltaTime * 2.5f) * rtr.rotation).normalized();
                 }
             });
     }
@@ -403,6 +1066,67 @@ namespace acheron
                         applyFootIK(thighR, shinR, footR,  0.115f);
                     }
                 }
+            }
+
+            // Secondary Spring-Bone Cloth / Cape Physics (driven by character inertia + mountain wind!)
+            if (anim.enableClothSpring && deltaTime > 0.0f)
+            {
+                const i32 cUp  = skel->findBone("CapeUpper");
+                const i32 cMid = skel->findBone("CapeMid");
+                const i32 cLow = skel->findBone("CapeLower");
+                if (cUp >= 0)
+                {
+                    if (const auto* tr = m_registry.tryGet<ecs::TransformComponent>(e))
+                    {
+                        if (!anim.prevWorldValid)
+                        {
+                            anim.prevWorldPos   = tr->worldPosition;
+                            anim.prevWorldValid = true;
+                        }
+                        const Vec3 instVel = (tr->worldPosition - anim.prevWorldPos) / (std::max)(deltaTime, 1e-4f);
+                        anim.prevWorldPos  = tr->worldPosition;
+                        anim.smoothedVel   = Vec3::lerp(anim.smoothedVel, instVel, std::clamp(deltaTime * 8.0f, 0.0f, 1.0f));
+
+                        const f32 fwdSpd   = (std::max)(0.0f, Vec3::dot(anim.smoothedVel, tr->forward()));
+                        const f32 sideSpd  = Vec3::dot(anim.smoothedVel, tr->right());
+                        const f32 fallLift = std::clamp(-anim.smoothedVel.y * 0.07f, 0.0f, 0.45f);
+                        const f32 windGust = m_environment.windStrength * (0.14f + 0.11f * std::sin(anim.time * 4.2f + tr->worldPosition.x * 0.6f));
+                        const f32 targetAngle = std::clamp(fwdSpd * 0.055f + windGust + fallLift, 0.0f, 0.95f);
+
+                        // Critically-damped spring pendulum update
+                        const f32 springAccel = (targetAngle - anim.capeSwingAngle) * 32.0f - anim.capeSwingVel * 6.8f;
+                        anim.capeSwingVel   += springAccel * deltaTime;
+                        anim.capeSwingAngle  = std::clamp(anim.capeSwingAngle + anim.capeSwingVel * deltaTime, -0.12f, 1.05f);
+
+                        const f32 swayRoll = std::clamp(-sideSpd * 0.045f, -0.35f, 0.35f)
+                                           + m_environment.windStrength * 0.07f * std::sin(anim.time * 5.6f);
+
+                        auto applyClothBone = [&](i32 idx, f32 pitchScale, f32 rollScale) {
+                            if (idx < 0 || static_cast<usize>(idx) >= activePose->size()) return;
+                            const Quat deltaQ = (Quat::fromAxisAngle(Vec3::unitX(), anim.capeSwingAngle * pitchScale) *
+                                                 Quat::fromAxisAngle(Vec3::unitZ(), swayRoll * rollScale)).normalized();
+                            (*activePose)[static_cast<usize>(idx)].rotation = ((*activePose)[static_cast<usize>(idx)].rotation * deltaQ).normalized();
+                        };
+                        applyClothBone(cUp,  0.55f, 0.45f);
+                        applyClothBone(cMid, 0.80f, 0.85f);
+                        applyClothBone(cLow, 1.05f, 1.20f);
+                    }
+                }
+            }
+
+            // Procedural Upper-Body Aim-Offset (Acheron 8.0: pitch spine/head/aim-shoulder dynamically with camera aim!)
+            if (std::abs(anim.aimPitchOffset) > 1e-3f)
+            {
+                const f32 pitch = std::clamp(anim.aimPitchOffset, -0.75f, 0.75f);
+                auto applyPitch = [&](const char* boneName, f32 weight) {
+                    const i32 idx = skel->findBone(boneName);
+                    if (idx < 0 || static_cast<usize>(idx) >= activePose->size()) return;
+                    const Quat q = Quat::fromAxisAngle(Vec3::unitX(), -pitch * weight);
+                    (*activePose)[static_cast<usize>(idx)].rotation = ((*activePose)[static_cast<usize>(idx)].rotation * q).normalized();
+                };
+                applyPitch("Chest",     0.42f);
+                applyPitch("Head",      0.52f);
+                applyPitch("ShoulderR", 0.35f);
             }
 
             MotionEvaluator::computeSkinningPalette(*skel, *activePose, anim.skinMatrices, &anim.boneModelPositions);
@@ -486,6 +1210,96 @@ namespace acheron
         m_registry.clear();
         m_landscape.clear();
         m_navGrid.baked = false;
+        m_stormZone = StormZoneState{};
+        m_terrorPulse = 0.0f;
+        m_nearestHunterDist = 999.0f;
+    }
+
+    bool Scene::shatterDestructible(ecs::EntityId target, const Vec3& hitDir, AssetManager& assets, GameplayContext* ctx)
+    {
+        if (!m_registry.isAlive(target)) return false;
+        auto* dest = m_registry.tryGet<ecs::DestructibleComponent>(target);
+        auto* tr   = m_registry.tryGet<ecs::TransformComponent>(target);
+        if (!dest || !tr) return false;
+
+        dest->hp = 0.0f;
+        dest->shattered = true;
+
+        const Vec3 origin = tr->worldPosition;
+        const Vec3 scale  = tr->worldScale;
+        const Vec3 baseDir = (hitDir.lengthSq() > 1e-5f) ? hitDir.normalized() : Vec3{ 0.0f, 1.0f, 0.0f };
+
+        // Hide original intact mesh & disable its solid physics collider
+        if (auto* mr = m_registry.tryGet<ecs::MeshRendererComponent>(target)) mr->visible = false;
+        if (auto* col = m_registry.tryGet<ecs::ColliderComponent>(target)) col->isTrigger = true;
+        if (auto* tag = m_registry.tryGet<ecs::TagComponent>(target)) tag->active = false;
+
+        // Pick closest debris material matching harvest resource
+        std::string debrisMat = "ObsidianBasalt";
+        if (dest->harvestResource == "Wood")       debrisMat = "CarvedLimestone";
+        else if (dest->harvestResource == "Metal") debrisMat = "BrushedTitanium";
+        else if (dest->harvestResource == "Stone") debrisMat = "ObsidianBasalt";
+
+        const u32 count = std::clamp<u32>(dest->debrisCount, 2u, 14u);
+        for (u32 i = 0; i < count; ++i)
+        {
+            const f32 ang = (static_cast<f32>(i) / static_cast<f32>(count)) * kTwoPi + 0.35f;
+            const Vec3 radial{ std::cos(ang), 0.35f + 0.15f * static_cast<f32>(i % 3), std::sin(ang) };
+            const Vec3 spawnPos = origin + Vec3{
+                radial.x * (std::min)(0.75f, scale.x * 0.35f),
+                0.35f + 0.18f * static_cast<f32>(i % 3),
+                radial.z * (std::min)(0.75f, scale.z * 0.35f)
+            };
+            const f32 chunkSz = 0.22f + 0.08f * static_cast<f32>(i % 3);
+            const auto chunk = spawnPrimitive(
+                assets,
+                "Debris_" + std::to_string(target.index) + "_" + std::to_string(i),
+                "Cube",
+                debrisMat,
+                spawnPos,
+                { chunkSz, chunkSz * 0.72f, chunkSz * 1.15f },
+                ecs::BodyType::Dynamic,
+                1.4f,
+                ecs::ColliderShape::Box);
+
+            if (auto* cmr = m_registry.tryGet<ecs::MeshRendererComponent>(chunk))
+            {
+                cmr->colorTint = Vec4(dest->debrisColor, 1.0f);
+            }
+            if (auto* crb = m_registry.tryGet<ecs::RigidBodyComponent>(chunk))
+            {
+                const Vec3 impulseDir = (radial * 0.65f + baseDir * 0.75f + Vec3{ 0.0f, 0.7f, 0.0f }).normalized();
+                crb->applyImpulse(impulseDir * (4.8f + 1.1f * static_cast<f32>(i % 4)) * crb->mass);
+                crb->angularVelocity = Vec3{
+                    (i % 2 == 0 ? 1.0f : -1.0f) * 5.2f,
+                    3.8f * static_cast<f32>((i % 3) - 1),
+                    -4.5f
+                };
+            }
+        }
+
+        EmberVFXSystem::triggerWorldBurst(*this, origin + Vec3{ 0.0f, 0.7f, 0.0f }, EmberPreset::ArcaneSparks, 24);
+        if (ctx)
+        {
+            if (ctx->audio) ctx->audio->playEffect3D(SoundEffect::CollisionHeavy, origin, 0.85f, 34.0f, 0.92f);
+
+            // Grant harvested building materials to the primary player avatar
+            if (const auto playerId = findPrimaryAvatar(); playerId.isValid() && dest->harvestYield > 0 && !dest->harvestResource.empty())
+            {
+                if (auto* inv = m_registry.tryGet<ecs::InventoryComponent>(playerId))
+                {
+                    inv->addItem(dest->harvestResource, dest->harvestYield);
+                }
+                if (ctx->postBanner)
+                {
+                    ctx->postBanner("Shattered! Harvested +" + std::to_string(dest->harvestYield) + " " + dest->harvestResource);
+                }
+            }
+            if (ctx->addScore) ctx->addScore(35);
+        }
+
+        updateWorldTransforms();
+        return true;
     }
 
     std::vector<ecs::EntityId> Scene::rootEntities() const
@@ -633,6 +1447,31 @@ namespace acheron
             vc.instantiate(avatarClassName, e);
             m_registry.emplace<ecs::VesselComponent>(e, std::move(vc));
         }
+
+        // Equip playable character with Acheron 7.0 Combat Stats & Survival Inventory
+        if (auto* tag = m_registry.tryGet<ecs::TagComponent>(e)) tag->tag = "Player";
+        m_registry.emplace<ecs::CombatStatsComponent>(e, ecs::CombatStatsComponent{
+            .hp = 100.0f, .maxHp = 100.0f, .stamina = 100.0f, .maxStamina = 100.0f, .armor = 0.12f, .isHostile = false
+        });
+        ecs::InventoryComponent inv;
+        inv.addItem("Arrows", 10);
+        inv.addItem("Wood", 8);
+        inv.addItem("Stone", 4);
+        inv.addItem("Medkit", 2);
+        inv.addItem("Relic", 0);
+        m_registry.emplace<ecs::InventoryComponent>(e, std::move(inv));
+
+        // Equip Acheron 8.0/9.0 Multi-Genre Weapon Loadout, Tactical Building, GPU Strand Hair & Network Identity
+        m_registry.emplace<ecs::WeaponLoadoutComponent>(e, ecs::WeaponLoadoutComponent{});
+        m_registry.emplace<ecs::HairStrandComponent>(e, ecs::HairStrandComponent{
+            .enabled = true, .strandCount = 384, .segmentsPerStrand = 8, .strandLength = 0.44f,
+            .baseWidth = 0.011f, .damping = 0.94f, .windScale = 1.0f,
+            .rootColor = { 0.14f, 0.07f, 0.04f }, .tipColor = { 0.36f, 0.18f, 0.09f }, .attachBoneName = "Head"
+        });
+        m_registry.emplace<ecs::NetworkIdentityComponent>(e, ecs::NetworkIdentityComponent{
+            .netId = 1u + e.index, .isLocalOwned = true, .replicateTransform = true, .replicateVitals = true
+        });
+
         return e;
     }
 
@@ -708,10 +1547,21 @@ namespace acheron
         clear();
         m_environment = EnvironmentSettings{};
 
+        // Delegate to externally registered Game / Sample Realm Templates first (keeps AcheronCore modular!)
+        if (const auto* tpl = RealmTemplateRegistry::instance().findByPresetId(static_cast<u32>(preset)); tpl && tpl->buildFn)
+        {
+            tpl->buildFn(*this, assets);
+            updateAnimations(0.0f, assets, false);
+            updateWorldTransforms();
+            ACH_LOG_INFO("Scene", "Loaded registered sample template '{}' ({} entities, Directive: {}).",
+                m_name, m_registry.entityCount(), m_directiveClassName);
+            return;
+        }
+
         if (preset == ScenePreset::PbrShowcase)
         {
             // =================================================================
-            // PRESET 0: CITADEL HIGHLAND VALLEY — Flagship AAA Open-World Showcase
+            // PRESET 0: CITADEL HIGHLAND VALLEY â€” Flagship AAA Open-World Showcase
             // =================================================================
             m_name = "Citadel Highland Valley";
             setDirectiveClass("FreeRoamDirective");
@@ -735,6 +1585,7 @@ namespace acheron
             m_landscape.rebuildAndUpload(assets, "CitadelLandscape");
             {
                 auto terr = createEntity("Citadel_Landscape");
+                if (auto* t = m_registry.tryGet<ecs::TagComponent>(terr)) t->tag = "Landscape";
                 ecs::MeshRendererComponent mr;
                 mr.mesh     = assets.findMesh("CitadelLandscape");
                 mr.material = assets.findMaterial("TerrainBiome");
@@ -1027,6 +1878,7 @@ namespace acheron
             m_landscape.generateAlpinePeaks(2026);
             m_landscape.rebuildAndUpload(assets, "CitadelLandscape");
             auto terr = createEntity("Alpine_Landscape");
+            if (auto* t = m_registry.tryGet<ecs::TagComponent>(terr)) t->tag = "Landscape";
             ecs::MeshRendererComponent mr;
             mr.mesh = assets.findMesh("CitadelLandscape"); mr.material = assets.findMaterial("TerrainBiome");
             mr.meshName = "CitadelLandscape"; mr.materialName = "TerrainBiome";
@@ -1073,6 +1925,1119 @@ namespace acheron
                 auto sp = spawnPrimitive(assets, gallery[i].first, "Sphere", gallery[i].second, { x, 1.65f, 4.5f }, { 1.35f, 1.35f, 1.35f }, ecs::BodyType::Kinematic, 5.0f, ecs::ColliderShape::Sphere);
                 m_registry.emplace<ecs::BehaviorComponent>(sp, ecs::BehaviorComponent{ .type = ecs::BehaviorType::HoverBob, .speed = 1.6f, .amplitude = 0.14f, .phase = i * 0.8f });
             }
+        }
+        else if (preset == ScenePreset::GlacialTomb)
+        {
+            // =================================================================
+            // PRESET 5: GLACIAL TOMB OF ACHERON â€” Acheron 7.0 AAA Showcase Realm
+            // Snow Accumulation, Deformable Snow Trails, 3D Volumetric Sunbeams & Braziers,
+            // Projected Runic/Frost/Ochre Decals, DXR 1.1 Glossy Reflections, Interactive
+            // Ancient Lever & Sliding Tomb Gate, Climbable Ruins, Stealth/Bow/Sword Combat & Saves!
+            // =================================================================
+            m_name = "Glacial Tomb of Acheron";
+            setDirectiveClass("GlacialExpeditionDirective");
+            m_environment.sunAzimuthDeg          = 46.0f;
+            m_environment.sunElevationDeg        = 21.0f; // Crisp low-angle arctic sunbeams piercing the temple arch!
+            m_environment.sunColor               = { 1.00f, 0.88f, 0.72f };
+            m_environment.sunIntensity           = 4.6f;
+            m_environment.skyZenith              = { 0.05f, 0.16f, 0.42f };
+            m_environment.skyHorizon             = { 0.62f, 0.76f, 0.90f };
+            m_environment.groundBounce           = { 0.24f, 0.30f, 0.38f };
+            m_environment.ambientIblStrength     = 0.78f;
+            m_environment.fogStart               = 28.0f;
+            m_environment.fogDensity             = 0.009f;
+            m_environment.cloudCoverage          = 0.56f;
+            m_environment.cloudSpeed             = 1.15f;
+            m_environment.windStrength           = 1.35f;
+            m_environment.waterLevel             = -1.45f;
+            // Acheron 7.0 Dynamic Weather & Volumetric Parameters
+            m_environment.snowCoverage           = 0.78f;
+            m_environment.weatherWetness         = 0.24f;
+            m_environment.pomStrength            = 0.75f;
+            m_environment.snowTrailEnabled       = true;
+            m_environment.snowTrailDepth         = 0.24f;
+            m_environment.volumetricFogDensity   = 0.019f;
+            m_environment.volumetricAnisotropy   = 0.72f;
+            m_environment.volumetricHeightFalloff = 0.095f;
+            m_environment.volumetricMaxDistance  = 88.0f;
+            m_environment.enableGpuGrass         = true;
+
+            // 1. Sculpted Glacial Valley Terrain
+            m_landscape.generateCitadelValley(7077);
+            m_landscape.rebuildAndUpload(assets, "CitadelLandscape");
+            {
+                auto terr = createEntity("Glacial_Valley_Terrain");
+                if (auto* t = m_registry.tryGet<ecs::TagComponent>(terr)) t->tag = "Landscape";
+                ecs::MeshRendererComponent mr;
+                mr.mesh     = assets.findMesh("CitadelLandscape");
+                mr.material = assets.findMaterial("TerrainBiome");
+                mr.meshName = "CitadelLandscape";
+                mr.materialName = "TerrainBiome";
+                mr.useMeshSubmeshMaterials = true;
+                mr.castShadows = false;
+                m_registry.emplace<ecs::MeshRendererComponent>(terr, mr);
+            }
+
+            // 2. Glacial Mirror Water Pool (Showcases DXR 1.1 Glossy Specular Reflections!)
+            {
+                auto water = createEntity("Glacial_Mirror_Pool");
+                m_registry.get<ecs::TransformComponent>(water).position = { 17.5f, m_environment.waterLevel, 10.5f };
+                m_registry.get<ecs::TransformComponent>(water).scale    = { 0.44f, 1.0f, 0.46f };
+                ecs::MeshRendererComponent mr;
+                mr.mesh = assets.findMesh("WaterSurface");
+                mr.material = assets.findMaterial("AlpineWater");
+                mr.meshName = "WaterSurface";
+                mr.materialName = "AlpineWater";
+                mr.useMeshSubmeshMaterials = true;
+                mr.castShadows = false;
+                m_registry.emplace<ecs::MeshRendererComponent>(water, mr);
+            }
+
+            // 3. Playable Explorer Hero with Flowing Physics Cape, Bow Quiver & Combat Stats
+            {
+                const Vec3 heroPos{ 0.0f, sampleGroundHeight(0.0f, -4.2f), -4.2f };
+                auto hero = spawnCharacter(assets, "Player_Sentinel", heroPos, "SentinelAvatar", "Idle");
+                m_registry.get<ecs::TransformComponent>(hero).rotation = Quat::fromEulerDegrees({ 0.0f, 0.0f, 0.0f });
+            }
+
+            // 4. Ruined Glacial Tomb Sanctuary Archway, Colonnade & Sealed Stone Tomb Gate!
+            spawnWorldProp(assets, "Tomb_Sanctuary_Arch", "RuinedArch",
+                { 0.0f, sampleGroundHeight(0.0f, 6.2f), 6.2f }, { 1.30f, 1.30f, 1.30f }, 0.0f, true, { 0.65f, 3.2f, 0.65f });
+
+            // Sliding Stone Tomb Gate sealing the inner vault (opens via [E] Ancient Lever or Arrow shot!)
+            {
+                const f32 gy = sampleGroundHeight(0.0f, 6.2f);
+                auto gate = spawnPrimitive(assets, "Tomb_Gate", "Cube", "ObsidianBasalt",
+                    { 0.0f, gy + 2.15f, 6.2f }, { 4.2f, 4.3f, 0.65f }, ecs::BodyType::Static, 5000.0f);
+                if (auto* t = m_registry.tryGet<ecs::TagComponent>(gate)) t->tag = "DoorClosed";
+            }
+
+            // Interactive [E] Ancient Lever right beside the archway
+            {
+                const Vec3 lPos{ -3.2f, sampleGroundHeight(-3.2f, 3.4f) + 0.75f, 3.4f };
+                auto lever = spawnPrimitive(assets, "Ancient_Lever", "Cylinder", "BrushedGold",
+                    lPos, { 0.22f, 1.25f, 0.22f }, ecs::BodyType::Static, 100.0f);
+                m_registry.get<ecs::TransformComponent>(lever).rotation = Quat::fromEulerDegrees({ -22.0f, 0.0f, 0.0f });
+                m_registry.emplace<ecs::InteractableComponent>(lever, ecs::InteractableComponent{
+                    .promptText       = "[E] Pull Ancient Lever (Unseal Tomb Gate)",
+                    .interactRadius   = 3.6f,
+                    .action           = ecs::InteractActionKind::ToggleDoor,
+                    .targetEntityName = "Tomb_Gate",
+                    .repeatable       = false
+                });
+                spawnLight("Lever_Guide_Light", ecs::LightType::Point, lPos + Vec3{ 0, 0.9f, 0 }, { 0.28f, 0.90f, 1.0f }, 12.0f, 8.0f);
+            }
+
+            // Flanking Ancient Columns & Runic Obelisks
+            const Vec3 colPts[6] = {
+                { -6.4f, 0.0f, -5.2f }, {  6.4f, 0.0f, -5.2f },
+                { -8.2f, 0.0f,  0.8f }, {  8.2f, 0.0f,  0.8f },
+                { -6.8f, 0.0f,  6.4f }, {  6.8f, 0.0f,  6.4f }
+            };
+            for (int i = 0; i < 6; ++i)
+            {
+                const f32 y = sampleGroundHeight(colPts[i].x, colPts[i].z);
+                spawnWorldProp(assets, "Glacial_Column_" + std::to_string(i + 1), "AncientColumn",
+                    { colPts[i].x, y, colPts[i].z }, { 1.08f, 1.15f, 1.08f }, i * 24.0f, true, { 0.7f, 3.3f, 0.7f });
+            }
+            spawnWorldProp(assets, "Frost_Obelisk_West", "RunicObelisk", { -10.8f, sampleGroundHeight(-10.8f, 8.5f), 8.5f }, { 1.22f, 1.22f, 1.22f },  25.0f, true, { 0.9f, 2.8f, 0.9f });
+            spawnWorldProp(assets, "Frost_Obelisk_East", "RunicObelisk", {  10.8f, sampleGroundHeight( 10.8f, 8.5f), 8.5f }, { 1.22f, 1.22f, 1.22f }, -25.0f, true, { 0.9f, 2.8f, 0.9f });
+
+            // 5. Projected 3D Box PBR Decals (Runes, Frost, Scorch & Ochre Expedition Markings!)
+            auto addDecal = [&](const std::string& name, ecs::DecalKind kind, const Vec3& pos, const Vec3& scale,
+                                const Vec4& col, const Vec3& emCol, f32 emStr) {
+                auto d = createEntity(name);
+                auto& tr = m_registry.get<ecs::TransformComponent>(d);
+                tr.position = pos;
+                tr.scale    = scale;
+                m_registry.emplace<ecs::DecalComponent>(d, ecs::DecalComponent{
+                    .kind = kind, .color = col, .emissiveColor = emCol, .emissiveStrength = emStr, .enabled = true
+                });
+            };
+            addDecal("Decal_SanctuaryRunes", ecs::DecalKind::AncientRunes,
+                { 0.0f, sampleGroundHeight(0.0f, 1.2f) + 0.1f, 1.2f }, { 5.8f, 2.2f, 5.8f },
+                { 0.35f, 0.92f, 1.0f, 0.92f }, { 0.20f, 0.88f, 1.0f }, 2.6f);
+            addDecal("Decal_FrostPatchCenter", ecs::DecalKind::FrostPatch,
+                { 2.6f, sampleGroundHeight(2.6f, -1.8f) + 0.1f, -1.8f }, { 4.8f, 1.8f, 4.8f },
+                { 0.86f, 0.95f, 1.0f, 0.82f }, { 0.0f, 0.0f, 0.0f }, 0.0f);
+            addDecal("Decal_BrazierScorchW", ecs::DecalKind::ScorchMark,
+                { -3.8f, sampleGroundHeight(-3.8f, 4.8f) + 0.1f, 4.8f }, { 2.8f, 1.6f, 2.8f },
+                { 0.12f, 0.08f, 0.06f, 0.85f }, { 0.0f, 0.0f, 0.0f }, 0.0f);
+            addDecal("Decal_BrazierScorchE", ecs::DecalKind::ScorchMark,
+                {  3.8f, sampleGroundHeight( 3.8f, 4.8f) + 0.1f, 4.8f }, { 2.8f, 1.6f, 2.8f },
+                { 0.12f, 0.08f, 0.06f, 0.85f }, { 0.0f, 0.0f, 0.0f }, 0.0f);
+            addDecal("Decal_ExpeditionOchre", ecs::DecalKind::OchreGlyph,
+                { 5.4f, sampleGroundHeight(5.4f, -1.5f) + 1.0f, -1.5f }, { 2.6f, 2.6f, 2.6f },
+                { 0.92f, 0.62f, 0.18f, 0.90f }, { 0.85f, 0.45f, 0.10f }, 0.6f);
+
+            // 6. Blazing Braziers (Volumetric Halos + DXR Local Torch Shadows) + Interactive Basecamp Checkpoint!
+            const Vec3 brPos[4] = {
+                { -3.8f, 0.0f,  4.8f }, {  3.8f, 0.0f,  4.8f },
+                { -4.4f, 0.0f, -5.8f }, {  4.4f, 0.0f, -5.8f }
+            };
+            for (int i = 0; i < 4; ++i)
+            {
+                const Vec3 p{ brPos[i].x, sampleGroundHeight(brPos[i].x, brPos[i].z), brPos[i].z };
+                auto br = spawnWorldProp(assets, "Tomb_Brazier_" + std::to_string(i + 1), "BrazierStand", p, Vec3::one(), i * 40.0f, true, { 0.6f, 0.8f, 0.6f });
+                ecs::EmberEmitterComponent fire;
+                fire.settings = EmberEmitterSettings::fromPreset(EmberPreset::Campfire);
+                fire.settings.localOffset = { 0.0f, 1.36f, 0.0f };
+                m_registry.emplace<ecs::EmberEmitterComponent>(br, std::move(fire));
+
+                auto bl = spawnLight("Tomb_BrazierLight_" + std::to_string(i + 1), ecs::LightType::Point,
+                    p + Vec3{ 0.0f, 2.15f, 0.0f }, { 1.00f, 0.56f, 0.18f }, 30.0f, 16.0f);
+                ecs::ScriptComponent flickSc;
+                flickSc.scriptPath = "Content/Scripts/BrazierFlicker.achs";
+                m_registry.emplace<ecs::ScriptComponent>(bl, std::move(flickSc));
+
+                if (i == 2)
+                {
+                    m_registry.emplace<ecs::InteractableComponent>(br, ecs::InteractableComponent{
+                        .promptText     = "[E] Rest at Basecamp & Save Checkpoint",
+                        .interactRadius = 3.8f,
+                        .action         = ecs::InteractActionKind::SaveCheckpoint,
+                        .repeatable     = true
+                    });
+                }
+            }
+
+            // 7. Interactive Unlit Sacred Brazier (Ignite via [E] or Bow Arrow!)
+            {
+                const Vec3 ubPos{ 3.5f, sampleGroundHeight(3.5f, 1.8f), 1.8f };
+                auto ub = spawnWorldProp(assets, "Unlit_Sacred_Brazier", "BrazierStand", ubPos, { 1.1f, 1.1f, 1.1f }, 15.0f, true, { 0.6f, 0.8f, 0.6f });
+                ecs::EmberEmitterComponent fire;
+                fire.settings = EmberEmitterSettings::fromPreset(EmberPreset::Campfire);
+                fire.settings.localOffset = { 0.0f, 1.4f, 0.0f };
+                fire.settings.enabled = false;
+                m_registry.emplace<ecs::EmberEmitterComponent>(ub, std::move(fire));
+                m_registry.emplace<ecs::LightComponent>(ub, ecs::LightComponent{
+                    .type = ecs::LightType::Point, .color = { 1.0f, 0.62f, 0.22f }, .intensity = 28.0f, .range = 15.0f, .enabled = false
+                });
+                m_registry.emplace<ecs::InteractableComponent>(ub, ecs::InteractableComponent{
+                    .promptText     = "[E] Ignite Sacred Brazier",
+                    .interactRadius = 3.6f,
+                    .action         = ecs::InteractActionKind::LightBrazier,
+                    .repeatable     = false
+                });
+            }
+
+            // 8. Climbable Stepped Stone Ledge Platforms + Grapple Vantage Anchor + Destructible Barricades!
+            {
+                const f32 baseY = sampleGroundHeight(5.4f, -1.5f);
+                spawnPrimitive(assets, "Climb_Ledge_1", "Cube", "ObsidianBasalt",
+                    { 5.4f, baseY + 0.72f, -1.5f }, { 2.8f, 1.44f, 2.4f }, ecs::BodyType::Static, 2000.0f);
+                spawnPrimitive(assets, "Climb_Ledge_2", "Cube", "ObsidianBasalt",
+                    { 7.2f, baseY + 1.45f, -1.5f }, { 2.6f, 2.90f, 2.6f }, ecs::BodyType::Static, 2500.0f);
+
+                // Glowing Aether Grapple Anchor mounted above the upper cliff vantage!
+                auto gAnc = spawnPrimitive(assets, "Grapple_High_Vantage", "Torus", "BrushedGold",
+                    { 7.2f, baseY + 3.25f, -1.5f }, { 0.65f, 0.65f, 0.65f }, ecs::BodyType::Static, 20.0f);
+                m_registry.emplace<ecs::GrappleAnchorComponent>(gAnc, ecs::GrappleAnchorComponent{
+                    .maxRange = 18.0f, .isZipline = false, .promptText = "[E] Grapple Ascend to High Cliff", .enabled = true
+                });
+                spawnLight("Grapple_Beacon_Light", ecs::LightType::Point, { 7.2f, baseY + 3.65f, -1.5f }, { 0.24f, 0.92f, 1.0f }, 12.0f, 8.0f);
+
+                // Two Destructible Wooden Barricade Crates (smash with Pickaxe/Sword/Bow into physics debris!)
+                const Vec3 cratePts[2] = { { -4.2f, 0.0f, -1.2f }, { 4.1f, 0.0f, 0.6f } };
+                for (int ci = 0; ci < 2; ++ci)
+                {
+                    const f32 cy = sampleGroundHeight(cratePts[ci].x, cratePts[ci].z) + 0.55f;
+                    auto bc = spawnPrimitive(assets, "Destructible_Barricade_" + std::to_string(ci + 1),
+                        "Cube", "CarvedLimestone", { cratePts[ci].x, cy, cratePts[ci].z }, { 1.35f, 1.10f, 1.15f }, ecs::BodyType::Static, 80.0f);
+                    if (auto* mr = m_registry.tryGet<ecs::MeshRendererComponent>(bc))
+                        mr->colorTint = { 0.64f, 0.44f, 0.25f, 1.0f };
+                    m_registry.emplace<ecs::DestructibleComponent>(bc, ecs::DestructibleComponent{
+                        .hp = 60.0f, .maxHp = 60.0f, .harvestResource = "Wood", .harvestYield = 5, .debrisCount = 6,
+                        .debrisColor = { 0.64f, 0.44f, 0.25f }
+                    });
+                }
+            }
+
+            // 9. Collectible Glacial Aether Relic (behind the Sealed Gate!) & Expedition Supply Crate
+            {
+                const Vec3 rPos{ 0.0f, sampleGroundHeight(0.0f, 11.2f) + 1.65f, 11.2f };
+                auto relic = spawnWorldProp(assets, "Glacial_Aether_Relic", "RelicArtifact", rPos, { 1.55f, 1.55f, 1.55f }, 0.0f, false);
+                m_registry.emplace<ecs::LightComponent>(relic, ecs::LightComponent{
+                    .type = ecs::LightType::Point, .color = { 0.22f, 0.92f, 1.0f }, .intensity = 34.0f, .range = 20.0f
+                });
+                ecs::EmberEmitterComponent sp;
+                sp.settings = EmberEmitterSettings::fromPreset(EmberPreset::ArcaneSparks);
+                sp.settings.emitRate = 26.0f;
+                m_registry.emplace<ecs::EmberEmitterComponent>(relic, std::move(sp));
+                m_registry.emplace<ecs::BehaviorComponent>(relic, ecs::BehaviorComponent{
+                    .type = ecs::BehaviorType::HoverBob, .speed = 2.0f, .amplitude = 0.25f
+                });
+                m_registry.emplace<ecs::InteractableComponent>(relic, ecs::InteractableComponent{
+                    .promptText     = "[E] Claim Glacial Aether Relic",
+                    .interactRadius = 3.8f,
+                    .action         = ecs::InteractActionKind::CollectItem,
+                    .rewardItem     = "Relic",
+                    .rewardCount    = 1,
+                    .repeatable     = false
+                });
+            }
+            {
+                const Vec3 cPos{ -2.4f, sampleGroundHeight(-2.4f, -2.5f) + 0.45f, -2.5f };
+                auto crate = spawnPrimitive(assets, "Expedition_Supply_Crate", "Cube", "BrushedGold",
+                    cPos, { 0.95f, 0.85f, 0.95f }, ecs::BodyType::Static, 50.0f);
+                m_registry.emplace<ecs::InteractableComponent>(crate, ecs::InteractableComponent{
+                    .promptText     = "[E] Loot Supply Crate (+4 Arrows & +2 Wood)",
+                    .interactRadius = 3.4f,
+                    .action         = ecs::InteractActionKind::CollectItem,
+                    .rewardItem     = "Arrows",
+                    .rewardCount    = 4,
+                    .repeatable     = false
+                });
+            }
+
+            // 10. Hostile Patrolling Tomb Guardian Golem (AI Sight Cone + Patrol/Chase/Slam + 120 HP Combat!)
+            {
+                const Vec3 gPos{ -6.2f, sampleGroundHeight(-6.2f, 2.2f), 2.2f };
+                std::vector<Vec3> patrol = {
+                    { -6.2f, 0.0f,  2.2f },
+                    { -5.8f, 0.0f,  9.2f },
+                    {  5.8f, 0.0f,  9.2f },
+                    {  6.2f, 0.0f,  2.2f }
+                };
+                auto golem = spawnGolem(assets, "Tomb_Guardian_Golem", gPos, patrol);
+                m_registry.get<ecs::TransformComponent>(golem).rotation = Quat::fromEulerDegrees({ 0.0f, 135.0f, 0.0f });
+                if (auto* nav = m_registry.tryGet<ecs::NavAgentComponent>(golem))
+                {
+                    nav->hostileToAvatar   = true;
+                    nav->sightRange        = 13.5f;
+                    nav->sightHalfAngleDeg = 60.0f;
+                    nav->attackRange       = 2.6f;
+                    nav->attackDamage      = 18.0f;
+                }
+                m_registry.emplace<ecs::CombatStatsComponent>(golem, ecs::CombatStatsComponent{
+                    .hp = 120.0f, .maxHp = 120.0f, .stamina = 100.0f, .maxStamina = 100.0f, .armor = 0.15f, .isHostile = true
+                });
+            }
+
+            // 11. Sanctuary Discovery Trigger Volume & Cinematic Flythrough Camera Track
+            {
+                auto trig = createEntity("Trigger_SanctuaryEntry");
+                m_registry.get<ecs::TransformComponent>(trig).position = { 0.0f, sampleGroundHeight(0, 0.8f) + 1.5f, 0.8f };
+                m_registry.emplace<ecs::TriggerVolumeComponent>(trig, ecs::TriggerVolumeComponent{
+                    .halfExtents   = { 4.2f, 2.5f, 2.2f },
+                    .action        = ecs::TriggerActionKind::PostBanner,
+                    .bannerMessage = "DISCOVERED: THE GLACIAL TOMB OF ACHERON â€” Unseal the Gate!",
+                    .oneShot       = true
+                });
+
+                auto cine = createEntity("Tomb_Flythrough_Cam");
+                m_registry.get<ecs::TransformComponent>(cine).position = { -11.0f, 6.0f, -10.0f };
+                ecs::MotionTrackComponent mt;
+                mt.duration = 8.0f; mt.playing = false; mt.looping = false; mt.animateCamera = true;
+                mt.keyframes = {
+                    MotionKeyframe{ .time = 0.0f, .position = { -11.0f, 6.0f, -10.0f }, .rotationDeg = { -14, 38, 0 }, .cameraFov = 58.0f },
+                    MotionKeyframe{ .time = 4.0f, .position = {   0.0f, 4.8f,  -4.5f }, .rotationDeg = {  -6,  0, 0 }, .cameraFov = 52.0f },
+                    MotionKeyframe{ .time = 8.0f, .position = {  10.0f, 6.2f,   2.0f }, .rotationDeg = { -16,-55, 0 }, .cameraFov = 56.0f }
+                };
+                m_registry.emplace<ecs::MotionTrackComponent>(cine, std::move(mt));
+            }
+
+            // 12. Snow-Capped Alpine Pine Forest, Refractive Glacial Ice Crystals & Sculpted Boulders
+            auto gCryW = spawnWorldProp(assets, "Glacial_Crystal_W", "AetherCrystalCluster", { -9.0f, sampleGroundHeight(-9.0f, -2.5f), -2.5f }, { 1.35f, 1.45f, 1.35f }, 30.0f, true, { 0.8f, 1.2f, 0.8f });
+            auto gCryE = spawnWorldProp(assets, "Glacial_Crystal_E", "AetherCrystalCluster", {  9.2f, sampleGroundHeight( 9.2f,  3.2f),  3.2f }, { 1.45f, 1.55f, 1.45f }, -35.0f, true, { 0.8f, 1.2f, 0.8f });
+            for (const auto cid : { gCryW, gCryE })
+            {
+                if (auto* mr = m_registry.tryGet<ecs::MeshRendererComponent>(cid))
+                {
+                    mr->material = assets.findMaterial("GlacialIceCrystal");
+                    mr->materialName = "GlacialIceCrystal";
+                    mr->useMeshSubmeshMaterials = false;
+                }
+            }
+
+            struct PineSpec { f32 x, z, sc, yaw; };
+            const PineSpec pines[] = {
+                { -14.5f,  4.5f, 1.35f,  15.0f }, { -17.0f, 13.0f, 1.45f,  80.0f },
+                { -10.5f, 17.5f, 1.28f, 135.0f }, {  -4.5f, 20.0f, 1.40f,  55.0f },
+                {   5.5f, 19.5f, 1.32f, 205.0f }, {  13.5f, 16.5f, 1.25f, 115.0f },
+                { -15.5f, -8.0f, 1.30f, 165.0f }, {  14.5f, -9.0f, 1.38f,  42.0f },
+                { -21.0f, -1.0f, 1.50f,  92.0f }, {  20.5f, -2.5f, 1.40f, 240.0f }
+            };
+            for (int i = 0; i < 10; ++i)
+            {
+                const f32 y = sampleGroundHeight(pines[i].x, pines[i].z) - 0.15f;
+                if (y < m_environment.waterLevel + 0.3f) continue;
+                spawnWorldProp(assets, "Frost_Pine_" + std::to_string(i + 1), "PineTree",
+                    { pines[i].x, y, pines[i].z }, { pines[i].sc, pines[i].sc, pines[i].sc }, pines[i].yaw, true, { 0.45f, 2.6f, 0.45f });
+            }
+
+            const Vec3 rockPts[] = {
+                { -12.5f, 0, -0.8f }, { 11.8f, 0, 6.2f }, { -8.8f, 0, 12.8f }, { 5.2f, 0, 14.0f }, { -10.8f, 0, -9.2f }
+            };
+            for (int i = 0; i < 5; ++i)
+            {
+                const f32 y = sampleGroundHeight(rockPts[i].x, rockPts[i].z) - 0.25f;
+                const f32 sc = 0.95f + (i % 3) * 0.35f;
+                spawnWorldProp(assets, "Glacial_Boulder_" + std::to_string(i + 1), "SculptedBoulder",
+                    { rockPts[i].x, y, rockPts[i].z }, { sc, sc * 0.85f, sc }, i * 62.0f, true, { sc * 0.9f, sc * 0.65f, sc * 0.9f });
+            }
+
+            // Drifting Frost Sparkle Motes through the Sanctuary!
+            {
+                auto motes = createEntity("Arctic_Frost_Motes");
+                m_registry.get<ecs::TransformComponent>(motes).position = { 0.0f, 3.6f, 2.0f };
+                ecs::EmberEmitterComponent em;
+                em.settings = EmberEmitterSettings::fromPreset(EmberPreset::GoldenMotes);
+                em.settings.colorStart = { 0.78f, 0.92f, 1.0f, 0.65f };
+                em.settings.colorEnd   = { 0.62f, 0.86f, 1.0f, 0.0f };
+                em.settings.emitRate   = 32.0f;
+                m_registry.emplace<ecs::EmberEmitterComponent>(motes, std::move(em));
+            }
+
+            updateWorldTransforms();
+            m_navGrid.bake(*this);
+        }
+        else if (preset == ScenePreset::EclipseRitual)
+        {
+            // =========================================================================
+            // Acheron 8.0 Showcase: ECLIPSE RITUAL GROUNDS (Asymmetric Survival Horror)
+            // Moonlit wet foggy forest, Volumetric Flashlight SpotLight, 3 Ritual
+            // Generators with timed Skill-Check QTEs, Vaultable Ruin Windows,
+            // Droppable Stun Barricades, BloodScratch Deferred Decals & Stalking Hunter
+            // with projected Crimson Red Stain & Terror Radius Heartbeat!
+            // =========================================================================
+            m_name = "Eclipse Ritual Grounds";
+            setDirectiveClass("EclipseRitualDirective");
+
+            m_environment.sunAzimuthDeg          = 218.0f;
+            m_environment.sunElevationDeg        = 17.0f;
+            m_environment.sunColor               = { 0.48f, 0.66f, 1.00f };
+            m_environment.sunIntensity           = 2.05f;
+            m_environment.skyZenith              = { 0.012f, 0.022f, 0.062f };
+            m_environment.skyHorizon             = { 0.085f, 0.130f, 0.230f };
+            m_environment.groundBounce           = { 0.04f, 0.05f, 0.07f };
+            m_environment.ambientIblStrength     = 0.48f;
+            m_environment.fogStart               = 12.0f;
+            m_environment.fogDensity             = 0.014f;
+            m_environment.volumetricFogDensity   = 0.036f;
+            m_environment.volumetricHeightFalloff = 0.14f;
+            m_environment.volumetricAnisotropy   = 0.74f;
+            m_environment.volumetricMaxDistance  = 78.0f;
+            m_environment.snowCoverage           = 0.0f;
+            m_environment.weatherWetness         = 0.52f; // Wet moonlit ground puddles reflecting DXR 1.1!
+            m_environment.pomStrength            = 0.68f;
+            m_environment.snowTrailEnabled       = false;
+            m_environment.enableGpuGrass         = true;
+            m_environment.cloudCoverage          = 0.68f;
+            m_environment.windStrength           = 1.25f;
+            m_environment.waterLevel             = -1.55f;
+
+            // 1. Nocturnal Sculpted Forest Clearing Terrain & Dark Reflective Bog Pool
+            m_landscape.generateCitadelValley(8088);
+            m_landscape.rebuildAndUpload(assets, "CitadelLandscape");
+            {
+                auto terr = createEntity("Eclipse_Forest_Terrain");
+                if (auto* t = m_registry.tryGet<ecs::TagComponent>(terr)) t->tag = "Landscape";
+                ecs::MeshRendererComponent mr;
+                mr.mesh = assets.findMesh("CitadelLandscape");
+                mr.material = assets.findMaterial("TerrainBiome");
+                mr.meshName = "CitadelLandscape";
+                mr.materialName = "TerrainBiome";
+                mr.useMeshSubmeshMaterials = true;
+                mr.castShadows = false;
+                m_registry.emplace<ecs::MeshRendererComponent>(terr, mr);
+
+                auto water = createEntity("Moonlit_Bog_Pool");
+                m_registry.get<ecs::TransformComponent>(water).position = { 17.0f, m_environment.waterLevel, 10.0f };
+                m_registry.get<ecs::TransformComponent>(water).scale    = { 0.44f, 1.0f, 0.46f };
+                ecs::MeshRendererComponent wmr;
+                wmr.mesh = assets.findMesh("WaterSurface");
+                wmr.material = assets.findMaterial("AlpineWater");
+                wmr.meshName = "WaterSurface";
+                wmr.materialName = "AlpineWater";
+                wmr.useMeshSubmeshMaterials = true;
+                wmr.castShadows = false;
+                m_registry.emplace<ecs::MeshRendererComponent>(water, wmr);
+            }
+
+            // 2. Playable Survivor with Volumetric Flashlight ON by default!
+            {
+                const Vec3 sPos{ 0.0f, sampleGroundHeight(0.0f, -5.2f), -5.2f };
+                auto surv = spawnCharacter(assets, "Player_Survivor", sPos, "SentinelAvatar", "Idle");
+                if (auto* wpn = m_registry.tryGet<ecs::WeaponLoadoutComponent>(surv))
+                {
+                    wpn->activeWeapon = ecs::WeaponKind::Pickaxe;
+                    wpn->flashlightOn = true;
+                }
+                // Pre-spawn Volumetric Flashlight SpotLight aligned down the clearing for dramatic Frame-1 beams!
+                auto fl = spawnLight("Player_Flashlight", ecs::LightType::Spot,
+                    sPos + Vec3{ 0.25f, 1.52f, 0.45f }, { 0.94f, 0.97f, 1.0f }, 74.0f, 40.0f);
+                if (auto* lc = m_registry.tryGet<ecs::LightComponent>(fl))
+                {
+                    lc->innerConeDeg = 14.0f;
+                    lc->outerConeDeg = 28.0f;
+                }
+                m_registry.get<ecs::TransformComponent>(fl).rotation = Quat::fromEulerDegrees({ 6.0f, 0.0f, 0.0f });
+            }
+
+            // 3. Three Interactive Ritual Generators (Hold [E] + [Space] Skill-Check QTE!)
+            struct GenSpec { const char* name; const char* lightName; f32 x, z; f32 initialProg; };
+            const GenSpec gens[3] = {
+                { "Ritual_Generator_Alpha", "GenLight_Alpha", -3.4f,  0.6f, 0.28f },
+                { "Ritual_Generator_Beta",  "GenLight_Beta",   7.2f,  3.8f, 0.00f },
+                { "Ritual_Generator_Gamma", "GenLight_Gamma", -6.8f,  8.8f, 0.00f }
+            };
+            for (int i = 0; i < 3; ++i)
+            {
+                const Vec3 gp{ gens[i].x, sampleGroundHeight(gens[i].x, gens[i].z), gens[i].z };
+                auto g = spawnWorldProp(assets, gens[i].name, "RunicObelisk", gp, { 1.05f, 0.92f, 1.05f }, i * 45.0f, true, { 0.85f, 1.6f, 0.85f });
+                m_registry.emplace<ecs::ObjectiveComponent>(g, ecs::ObjectiveComponent{
+                    .title = gens[i].name,
+                    .progress = gens[i].initialProg,
+                    .repairRate = 0.16f,
+                    .interactRadius = 3.8f,
+                    .lightEntityName = gens[i].lightName
+                });
+                ecs::EmberEmitterComponent sp;
+                sp.settings = EmberEmitterSettings::fromPreset(EmberPreset::ArcaneSparks);
+                sp.settings.localOffset = { 0.0f, 1.85f, 0.0f };
+                sp.settings.colorStart  = { 1.0f, 0.62f, 0.18f, 0.90f };
+                sp.settings.colorEnd    = { 1.0f, 0.22f, 0.06f, 0.0f };
+                sp.settings.emitRate    = 20.0f;
+                m_registry.emplace<ecs::EmberEmitterComponent>(g, std::move(sp));
+
+                spawnLight(gens[i].lightName, ecs::LightType::Point, gp + Vec3{ 0.0f, 2.5f, 0.0f },
+                    { 1.0f, 0.52f, 0.16f }, 24.0f, 14.0f);
+            }
+
+            // 4. Sealed Eclipse Exit Gate & Flanking Ruined Colonnade
+            {
+                const f32 gy = sampleGroundHeight(0.0f, 13.0f);
+                spawnWorldProp(assets, "Eclipse_Exit_Arch", "RuinedArch", { 0.0f, gy, 13.0f }, { 1.35f, 1.35f, 1.35f }, 0.0f, true, { 0.65f, 3.2f, 0.65f });
+                auto gate = spawnPrimitive(assets, "Eclipse_Exit_Gate", "Cube", "ObsidianBasalt",
+                    { 0.0f, gy + 2.2f, 13.0f }, { 4.3f, 4.4f, 0.6f }, ecs::BodyType::Static, 5000.0f);
+                if (auto* gt = m_registry.tryGet<ecs::TagComponent>(gate)) gt->tag = "DoorClosed";
+                spawnLight("Exit_Gate_OmenLight", ecs::LightType::Point, { 0.0f, gy + 4.4f, 11.8f }, { 0.92f, 0.18f, 0.22f }, 26.0f, 16.0f);
+            }
+
+            // 5. Vaultable Low Ruin Window & Droppable Stun Timber Barricade Pallet!
+            {
+                const f32 vy = sampleGroundHeight(3.2f, -1.0f);
+                auto wall = spawnPrimitive(assets, "Vault_Ruin_Window", "Cube", "CarvedLimestone",
+                    { 3.2f, vy + 0.58f, -1.0f }, { 3.2f, 1.15f, 0.55f }, ecs::BodyType::Static, 1000.0f);
+                m_registry.emplace<ecs::VaultableComponent>(wall, ecs::VaultableComponent{
+                    .isBarricade = false, .dropped = false, .vaultHeight = 1.15f, .interactRadius = 3.0f,
+                    .promptText = "[Space] Vault Low Ruin Wall"
+                });
+
+                const f32 by = sampleGroundHeight(-4.6f, 4.2f);
+                auto pallet = spawnPrimitive(assets, "Timber_Stun_Barricade", "Cube", "CarvedLimestone",
+                    { -4.6f, by + 1.15f, 4.2f }, { 2.2f, 2.1f, 0.28f }, ecs::BodyType::Static, 400.0f);
+                m_registry.get<ecs::TransformComponent>(pallet).rotation = Quat::fromEulerDegrees({ -14.0f, 22.0f, 0.0f });
+                if (auto* mr = m_registry.tryGet<ecs::MeshRendererComponent>(pallet))
+                    mr->colorTint = { 0.62f, 0.40f, 0.22f, 1.0f };
+                m_registry.emplace<ecs::VaultableComponent>(pallet, ecs::VaultableComponent{
+                    .isBarricade = true, .dropped = false, .vaultHeight = 1.05f, .interactRadius = 3.2f,
+                    .promptText = "[E] Drop Barricade Pallet"
+                });
+            }
+
+            // 6. Stalking Eclipse Hunter Golem + Projected Crimson Red Stain SpotLight!
+            {
+                const Vec3 hPos{ 3.8f, sampleGroundHeight(3.8f, 5.6f), 5.6f };
+                std::vector<Vec3> patrol = {
+                    {  3.8f, 0.0f,  5.6f },
+                    { -4.8f, 0.0f,  6.2f },
+                    { -5.2f, 0.0f, -1.2f },
+                    {  5.4f, 0.0f,  1.2f }
+                };
+                auto hunter = spawnGolem(assets, "Eclipse_Hunter_Golem", hPos, patrol);
+                m_registry.get<ecs::TransformComponent>(hunter).rotation = Quat::fromEulerDegrees({ 0.0f, 205.0f, 0.0f });
+                if (auto* nav = m_registry.tryGet<ecs::NavAgentComponent>(hunter))
+                {
+                    nav->hostileToAvatar   = true;
+                    nav->moveSpeed         = 3.85f;
+                    nav->sightRange        = 17.5f;
+                    nav->sightHalfAngleDeg = 68.0f;
+                    nav->attackRange       = 2.65f;
+                    nav->attackDamage      = 34.0f;
+                }
+                m_registry.emplace<ecs::CombatStatsComponent>(hunter, ecs::CombatStatsComponent{
+                    .hp = 260.0f, .maxHp = 260.0f, .stamina = 100.0f, .maxStamina = 100.0f, .armor = 0.25f, .isHostile = true
+                });
+                m_registry.emplace<ecs::NetworkIdentityComponent>(hunter, ecs::NetworkIdentityComponent{
+                    .netId = 200u, .isLocalOwned = true, .replicateTransform = true, .replicateVitals = true
+                });
+
+                // Iconic Crimson Red Stain SpotLight projected forward onto the wet forest ground!
+                auto stain = spawnLight("Hunter_RedStain", ecs::LightType::Spot,
+                    hPos + Vec3{ -0.4f, 2.2f, -0.7f }, { 1.0f, 0.07f, 0.05f }, 110.0f, 20.0f);
+                if (auto* lc = m_registry.tryGet<ecs::LightComponent>(stain))
+                {
+                    lc->innerConeDeg = 16.0f;
+                    lc->outerConeDeg = 38.0f;
+                }
+                m_registry.get<ecs::TransformComponent>(stain).rotation = Quat::fromEulerDegrees({ 32.0f, 205.0f, 0.0f });
+            }
+
+            // 7. Deferred BloodScratch & AncientRunes Horror Decals across the wet clearing!
+            auto addHorrorDecal = [&](const std::string& name, ecs::DecalKind kind, const Vec3& pos, const Vec3& scale,
+                                      const Vec4& col, const Vec3& emCol, f32 emStr) {
+                auto d = createEntity(name);
+                auto& tr = m_registry.get<ecs::TransformComponent>(d);
+                tr.position = pos;
+                tr.scale    = scale;
+                m_registry.emplace<ecs::DecalComponent>(d, ecs::DecalComponent{
+                    .kind = kind, .color = col, .emissiveColor = emCol, .emissiveStrength = emStr, .enabled = true
+                });
+            };
+            addHorrorDecal("Decal_BloodScratch_1", ecs::DecalKind::BloodScratch,
+                { -1.2f, sampleGroundHeight(-1.2f, -1.6f) + 0.1f, -1.6f }, { 3.4f, 1.8f, 3.4f },
+                { 0.72f, 0.04f, 0.04f, 0.92f }, { 0.45f, 0.02f, 0.02f }, 0.35f);
+            addHorrorDecal("Decal_BloodScratch_2", ecs::DecalKind::BloodScratch,
+                {  2.4f, sampleGroundHeight( 2.4f,  3.2f) + 0.1f,  3.2f }, { 3.8f, 1.8f, 3.8f },
+                { 0.68f, 0.03f, 0.03f, 0.90f }, { 0.40f, 0.02f, 0.02f }, 0.30f);
+            addHorrorDecal("Decal_EclipseCircle", ecs::DecalKind::AncientRunes,
+                { -3.4f, sampleGroundHeight(-3.4f,  0.6f) + 0.1f,  0.6f }, { 4.8f, 1.8f, 4.8f },
+                { 1.0f, 0.32f, 0.14f, 0.88f }, { 1.0f, 0.28f, 0.08f }, 2.2f);
+
+            // 8. Moody Moonlit Columns, Pines, Boulders & Eerie Mist Motes
+            const Vec3 colPts[4] = { { -7.5f, 0, -2.5f }, { 7.5f, 0, -2.5f }, { -6.5f, 0, 12.2f }, { 6.5f, 0, 12.2f } };
+            for (int i = 0; i < 4; ++i)
+            {
+                spawnWorldProp(assets, "Eclipse_Column_" + std::to_string(i + 1), "AncientColumn",
+                    { colPts[i].x, sampleGroundHeight(colPts[i].x, colPts[i].z), colPts[i].z }, { 1.1f, 1.2f, 1.1f }, i * 35.0f, true, { 0.7f, 3.2f, 0.7f });
+            }
+            struct TreePt { f32 x, z, sc, yaw; };
+            const TreePt trees[] = {
+                { -11.5f, -6.0f, 1.55f, 20 }, {  11.5f, -6.5f, 1.48f, 75 },
+                { -13.0f,  2.5f, 1.62f, 130 }, {  13.2f,  2.0f, 1.58f, 210 },
+                { -11.0f, 11.0f, 1.52f, 45 }, {  11.2f, 11.5f, 1.60f, 165 },
+                {  -4.5f, 17.5f, 1.45f, 95 }, {   5.0f, 17.2f, 1.50f, 250 },
+                { -16.5f, -1.0f, 1.70f, 11 }, {  16.5f, -1.5f, 1.65f, 312 }
+            };
+            for (int i = 0; i < 10; ++i)
+            {
+                const f32 ty = sampleGroundHeight(trees[i].x, trees[i].z) - 0.15f;
+                if (ty < m_environment.waterLevel + 0.3f) continue;
+                spawnWorldProp(assets, "Shadow_Pine_" + std::to_string(i + 1), "PineTree",
+                    { trees[i].x, ty, trees[i].z }, { trees[i].sc, trees[i].sc, trees[i].sc }, trees[i].yaw, true, { 0.5f, 2.8f, 0.5f });
+            }
+            const Vec3 rocks[] = { { -9.2f, 0, 5.2f }, { 9.4f, 0, 6.8f }, { -2.8f, 0, 7.6f }, { 8.8f, 0, -5.0f } };
+            for (int i = 0; i < 4; ++i)
+            {
+                const f32 ry = sampleGroundHeight(rocks[i].x, rocks[i].z) - 0.25f;
+                spawnWorldProp(assets, "Eclipse_Boulder_" + std::to_string(i + 1), "SculptedBoulder",
+                    { rocks[i].x, ry, rocks[i].z }, { 1.15f, 0.95f, 1.15f }, i * 74.0f, true, { 1.0f, 0.7f, 1.0f });
+            }
+
+            // Set initial atmospheric Terror proximity so the Hunter's presence registers immediately
+            m_nearestHunterDist = 11.4f;
+            m_terrorPulse       = 0.32f;
+
+            updateWorldTransforms();
+            m_navGrid.bake(*this);
+        }
+        else if (preset == ScenePreset::StormRoyale)
+        {
+            // =========================================================================
+            // Acheron 8.0 Showcase: AETHER STORM ROYALE (Tactical Shooter + Grid Build)
+            // Sunlit battle highland island, live shrinking 3D Plasma Storm Wall,
+            // Pickaxe/Rifle/Shotgun/Bow loadout, pre-built destructible Timber Fort
+            // & Ramp, harvestable crates/trees/boulders, Grapple Tower & 3 Combat Bots!
+            // =========================================================================
+            m_name = "Aether Storm Royale";
+            setDirectiveClass("StormRoyaleDirective");
+
+            m_environment.sunAzimuthDeg          = 46.0f;
+            m_environment.sunElevationDeg        = 38.0f;
+            m_environment.sunColor               = { 1.00f, 0.96f, 0.88f };
+            m_environment.sunIntensity           = 4.10f;
+            m_environment.skyZenith              = { 0.06f, 0.26f, 0.68f };
+            m_environment.skyHorizon             = { 0.56f, 0.76f, 0.94f };
+            m_environment.groundBounce           = { 0.16f, 0.15f, 0.12f };
+            m_environment.ambientIblStrength     = 0.78f;
+            m_environment.fogStart               = 42.0f;
+            m_environment.fogDensity             = 0.0045f;
+            m_environment.volumetricFogDensity   = 0.0085f;
+            m_environment.volumetricHeightFalloff = 0.16f;
+            m_environment.volumetricAnisotropy   = 0.65f;
+            m_environment.volumetricMaxDistance  = 95.0f;
+            m_environment.snowCoverage           = 0.0f;
+            m_environment.weatherWetness         = 0.05f;
+            m_environment.pomStrength            = 0.65f;
+            m_environment.snowTrailEnabled       = false;
+            m_environment.enableGpuGrass         = true;
+            m_environment.cloudCoverage          = 0.44f;
+            m_environment.windStrength           = 0.95f;
+            m_environment.waterLevel             = -1.55f;
+
+            // Live Shrinking 3D Plasma Storm Wall!
+            m_stormZone.active          = true;
+            m_stormZone.center          = { 0.0f, 0.0f, 2.5f };
+            m_stormZone.currentRadius   = 20.5f;
+            m_stormZone.targetRadius    = 7.0f;
+            m_stormZone.shrinkSpeed     = 0.42f;
+            m_stormZone.damagePerSecond = 6.0f;
+            m_stormZone.phase           = 1;
+            m_stormZone.wallColor       = { 0.62f, 0.14f, 0.98f };
+            m_stormZone.wallHeight      = 46.0f;
+            m_stormZone.baseY           = -4.0f;
+
+            // 1. Sunlit Highland Island Terrain & Coastal Lagoon
+            m_landscape.generateCitadelValley(9099);
+            m_landscape.rebuildAndUpload(assets, "CitadelLandscape");
+            {
+                auto terr = createEntity("Storm_Island_Terrain");
+                if (auto* t = m_registry.tryGet<ecs::TagComponent>(terr)) t->tag = "Landscape";
+                ecs::MeshRendererComponent mr;
+                mr.mesh = assets.findMesh("CitadelLandscape");
+                mr.material = assets.findMaterial("TerrainBiome");
+                mr.meshName = "CitadelLandscape";
+                mr.materialName = "TerrainBiome";
+                mr.useMeshSubmeshMaterials = true;
+                mr.castShadows = false;
+                m_registry.emplace<ecs::MeshRendererComponent>(terr, mr);
+
+                auto water = createEntity("Island_Lagoon_Water");
+                m_registry.get<ecs::TransformComponent>(water).position = { 17.5f, m_environment.waterLevel, 10.5f };
+                m_registry.get<ecs::TransformComponent>(water).scale    = { 0.45f, 1.0f, 0.48f };
+                ecs::MeshRendererComponent wmr;
+                wmr.mesh = assets.findMesh("WaterSurface");
+                wmr.material = assets.findMaterial("AlpineWater");
+                wmr.meshName = "WaterSurface";
+                wmr.materialName = "AlpineWater";
+                wmr.useMeshSubmeshMaterials = true;
+                wmr.castShadows = false;
+                m_registry.emplace<ecs::MeshRendererComponent>(water, wmr);
+            }
+
+            // 2. Playable Tactical Combatant equipped with Rifle/Shotgun/Pickaxe/Bow & Build Materials!
+            {
+                const Vec3 pPos{ 0.0f, sampleGroundHeight(0.0f, -5.2f), -5.2f };
+                auto striker = spawnCharacter(assets, "Player_Striker", pPos, "SentinelAvatar", "Idle");
+                if (auto* wpn = m_registry.tryGet<ecs::WeaponLoadoutComponent>(striker))
+                {
+                    wpn->activeWeapon = ecs::WeaponKind::AssaultRifle;
+                    wpn->rifleAmmo    = 120;
+                    wpn->shotgunAmmo  = 24;
+                    wpn->buildMode    = false;
+                    wpn->flashlightOn = false;
+                }
+                if (auto* inv = m_registry.tryGet<ecs::InventoryComponent>(striker))
+                {
+                    inv->addItem("Wood",  24);
+                    inv->addItem("Stone", 14);
+                    inv->addItem("Arrows", 8);
+                }
+            }
+
+            // 3. Pre-Built Tactical 3.2m Grid Timber Fort (Wall + Ramp + Floor â€” All Destructible!)
+            auto addBuiltPiece = [&](const std::string& name, const Vec3& pos, const Vec3& rotDeg, const Vec3& sc, const Vec3& tint) {
+                auto id = spawnPrimitive(assets, name, "Cube", "CarvedLimestone", pos, sc, ecs::BodyType::Static, 400.0f);
+                m_registry.get<ecs::TransformComponent>(id).rotation = Quat::fromEulerDegrees(rotDeg);
+                if (auto* mr = m_registry.tryGet<ecs::MeshRendererComponent>(id)) mr->colorTint = Vec4(tint, 1.0f);
+                m_registry.emplace<ecs::DestructibleComponent>(id, ecs::DestructibleComponent{
+                    .hp = 120.0f, .maxHp = 120.0f, .harvestResource = "Wood", .harvestYield = 3, .debrisCount = 6, .debrisColor = tint
+                });
+                return id;
+            };
+            {
+                const f32 fy = sampleGroundHeight(-3.2f, 3.2f);
+                const Vec3 timber{ 0.72f, 0.50f, 0.28f };
+                const Vec3 rampTint{ 0.78f, 0.56f, 0.32f };
+                addBuiltPiece("Fort_Timber_Wall_1",  { -3.2f, fy + 1.50f,  4.8f }, {   0.0f,  0.0f, 0.0f }, { 3.2f, 3.0f, 0.28f }, timber);
+                addBuiltPiece("Fort_Timber_Wall_2",  {  0.0f, fy + 1.50f,  4.8f }, {   0.0f,  0.0f, 0.0f }, { 3.2f, 3.0f, 0.28f }, timber);
+                addBuiltPiece("Fort_Timber_Wall_3",  { -4.8f, fy + 1.50f,  3.2f }, {   0.0f, 90.0f, 0.0f }, { 3.2f, 3.0f, 0.28f }, timber);
+                addBuiltPiece("Fort_Ascent_Ramp",    { -3.2f, fy + 1.32f,  1.6f }, { -36.0f,  0.0f, 0.0f }, { 3.2f, 0.24f, 4.35f }, rampTint);
+                addBuiltPiece("Fort_Upper_Deck",     { -3.2f, fy + 2.95f,  3.2f }, {   0.0f,  0.0f, 0.0f }, { 3.2f, 0.24f, 3.2f }, timber);
+                addBuiltPiece("Fort_Cover_HalfWall", {  3.2f, fy + 0.90f,  0.0f }, {   0.0f, -22.0f, 0.0f }, { 3.2f, 1.8f, 0.28f }, { 0.58f, 0.62f, 0.68f });
+            }
+
+            // 4. Central Ruined Watchtower Arch + Grapple Anchor + Supply Drop Beacon!
+            {
+                const f32 ay = sampleGroundHeight(3.6f, 7.6f);
+                spawnWorldProp(assets, "Royale_Watchtower_Arch", "RuinedArch", { 3.6f, ay, 7.6f }, { 1.25f, 1.25f, 1.25f }, -20.0f, true, { 0.65f, 3.2f, 0.65f });
+                auto gAnc = spawnPrimitive(assets, "Watchtower_Grapple", "Torus", "BrushedGold",
+                    { 3.6f, ay + 4.8f, 7.6f }, { 0.7f, 0.7f, 0.7f }, ecs::BodyType::Static, 20.0f);
+                m_registry.emplace<ecs::GrappleAnchorComponent>(gAnc, ecs::GrappleAnchorComponent{
+                    .maxRange = 20.0f, .isZipline = false, .promptText = "[E] Grapple to Watchtower Arch", .enabled = true
+                });
+
+                // Golden Supply Drop Crate with glowing Cyan Beacon (framed cleanly beside the fort!)
+                const f32 sy = sampleGroundHeight(1.35f, 2.2f) + 0.52f;
+                auto drop = spawnPrimitive(assets, "Aether_Supply_Drop", "Cube", "BrushedGold",
+                    { 1.35f, sy, 2.2f }, { 1.15f, 1.05f, 1.15f }, ecs::BodyType::Static, 60.0f);
+                m_registry.emplace<ecs::InteractableComponent>(drop, ecs::InteractableComponent{
+                    .promptText = "[E] Open Aether Supply Drop (+10 Wood & +1 Medkit)",
+                    .interactRadius = 3.5f,
+                    .action = ecs::InteractActionKind::CollectItem,
+                    .rewardItem = "Wood",
+                    .rewardCount = 10,
+                    .repeatable = false
+                });
+                spawnLight("SupplyDrop_Beacon", ecs::LightType::Point, { 1.35f, sy + 1.8f, 2.2f }, { 0.20f, 0.94f, 1.0f }, 28.0f, 15.0f);
+                ecs::EmberEmitterComponent sp;
+                sp.settings = EmberEmitterSettings::fromPreset(EmberPreset::ArcaneSparks);
+                sp.settings.emitRate = 22.0f;
+                m_registry.emplace<ecs::EmberEmitterComponent>(drop, std::move(sp));
+            }
+
+            // 5. Three Patrolling Hostile Combat Bots (Network-Replicated!)
+            struct BotSpec { const char* name; f32 x, z, yaw; };
+            const BotSpec bots[3] = {
+                { "Combat_Bot_Vanguard",  5.5f,  2.5f, 210.0f },
+                { "Combat_Bot_Flanker",  -6.8f,  6.5f, 135.0f },
+                { "Combat_Bot_Sniper",    1.8f, 10.5f, 185.0f }
+            };
+            for (int i = 0; i < 3; ++i)
+            {
+                const Vec3 bp{ bots[i].x, sampleGroundHeight(bots[i].x, bots[i].z), bots[i].z };
+                std::vector<Vec3> wp = {
+                    bp,
+                    { bots[i].x + (i % 2 == 0 ? -4.5f : 4.5f), 0.0f, bots[i].z - 3.2f },
+                    { bots[i].x * 0.5f, 0.0f, bots[i].z + 2.8f }
+                };
+                auto bot = spawnGolem(assets, bots[i].name, bp, wp);
+                m_registry.get<ecs::TransformComponent>(bot).rotation = Quat::fromEulerDegrees({ 0.0f, bots[i].yaw, 0.0f });
+                if (auto* nav = m_registry.tryGet<ecs::NavAgentComponent>(bot))
+                {
+                    nav->hostileToAvatar   = true;
+                    nav->moveSpeed         = 3.4f;
+                    nav->sightRange        = 15.0f;
+                    nav->attackDamage      = 16.0f;
+                }
+                m_registry.emplace<ecs::CombatStatsComponent>(bot, ecs::CombatStatsComponent{
+                    .hp = 100.0f, .maxHp = 100.0f, .stamina = 100.0f, .maxStamina = 100.0f, .armor = 0.05f, .isHostile = true
+                });
+                m_registry.emplace<ecs::NetworkIdentityComponent>(bot, ecs::NetworkIdentityComponent{
+                    .netId = 300u + static_cast<u32>(i), .isLocalOwned = true, .replicateTransform = true, .replicateVitals = true
+                });
+            }
+
+            // 6. Harvestable Destructible Crates, Pines & Boulders + Battle Scorch Decals!
+            const Vec3 harvestCrates[3] = { { 4.2f, 0, -2.6f }, { -5.4f, 0, -2.0f }, { 7.8f, 0, 5.2f } };
+            for (int i = 0; i < 3; ++i)
+            {
+                const f32 cy = sampleGroundHeight(harvestCrates[i].x, harvestCrates[i].z) + 0.55f;
+                auto c = spawnPrimitive(assets, "Harvest_Crate_" + std::to_string(i + 1), "Cube", "CarvedLimestone",
+                    { harvestCrates[i].x, cy, harvestCrates[i].z }, { 1.25f, 1.1f, 1.25f }, ecs::BodyType::Static, 70.0f);
+                if (auto* mr = m_registry.tryGet<ecs::MeshRendererComponent>(c)) mr->colorTint = { 0.68f, 0.48f, 0.26f, 1.0f };
+                m_registry.emplace<ecs::DestructibleComponent>(c, ecs::DestructibleComponent{
+                    .hp = 60.0f, .maxHp = 60.0f, .harvestResource = "Wood", .harvestYield = 6, .debrisCount = 6,
+                    .debrisColor = { 0.68f, 0.48f, 0.26f }
+                });
+            }
+
+            struct RoyaleTree { f32 x, z, sc, yaw; };
+            const RoyaleTree rTrees[] = {
+                { -10.5f, -5.5f, 1.35f,  30 }, {  10.8f, -5.0f, 1.30f,  95 },
+                { -12.8f,  3.5f, 1.45f, 140 }, {  12.4f,  4.8f, 1.38f, 220 },
+                {  -8.5f, 13.5f, 1.40f,  60 }, {   8.8f, 13.0f, 1.42f, 185 },
+                { -15.5f,  9.5f, 1.50f,  12 }, {  15.2f, -1.0f, 1.44f, 290 }
+            };
+            for (int i = 0; i < 8; ++i)
+            {
+                const f32 ty = sampleGroundHeight(rTrees[i].x, rTrees[i].z) - 0.15f;
+                if (ty < m_environment.waterLevel + 0.3f) continue;
+                auto t = spawnWorldProp(assets, "Harvest_Pine_" + std::to_string(i + 1), "PineTree",
+                    { rTrees[i].x, ty, rTrees[i].z }, { rTrees[i].sc, rTrees[i].sc, rTrees[i].sc }, rTrees[i].yaw, true, { 0.48f, 2.6f, 0.48f });
+                m_registry.emplace<ecs::DestructibleComponent>(t, ecs::DestructibleComponent{
+                    .hp = 100.0f, .maxHp = 100.0f, .harvestResource = "Wood", .harvestYield = 8, .debrisCount = 6,
+                    .debrisColor = { 0.42f, 0.30f, 0.18f }
+                });
+            }
+
+            const Vec3 rRocks[] = { { -8.6f, 0, -0.5f }, { 9.2f, 0, 1.2f }, { -3.5f, 0, 11.2f }, { 6.5f, 0, 12.0f } };
+            for (int i = 0; i < 4; ++i)
+            {
+                const f32 ry = sampleGroundHeight(rRocks[i].x, rRocks[i].z) - 0.25f;
+                auto rk = spawnWorldProp(assets, "Harvest_Boulder_" + std::to_string(i + 1), "SculptedBoulder",
+                    { rRocks[i].x, ry, rRocks[i].z }, { 1.1f, 0.92f, 1.1f }, i * 68.0f, true, { 0.95f, 0.68f, 0.95f });
+                m_registry.emplace<ecs::DestructibleComponent>(rk, ecs::DestructibleComponent{
+                    .hp = 110.0f, .maxHp = 110.0f, .harvestResource = "Stone", .harvestYield = 7, .debrisCount = 6,
+                    .debrisColor = { 0.50f, 0.54f, 0.58f }
+                });
+            }
+
+            // Battleground Deferred Scorch & Crater Decals
+            auto addBattleDecal = [&](const std::string& name, ecs::DecalKind kind, const Vec3& pos, const Vec3& sc) {
+                auto d = createEntity(name);
+                auto& tr = m_registry.get<ecs::TransformComponent>(d);
+                tr.position = pos;
+                tr.scale    = sc;
+                m_registry.emplace<ecs::DecalComponent>(d, ecs::DecalComponent{
+                    .kind = kind, .color = { 0.16f, 0.13f, 0.10f, 0.88f }, .emissiveColor = { 1.0f, 0.45f, 0.12f }, .emissiveStrength = 0.8f, .enabled = true
+                });
+            };
+            addBattleDecal("Decal_SkirmishScorch", ecs::DecalKind::ScorchMark, { 1.8f, sampleGroundHeight(1.8f, -0.8f) + 0.1f, -0.8f }, { 3.2f, 1.6f, 3.2f });
+            addBattleDecal("Decal_ImpactCrater",   ecs::DecalKind::BulletCrater, { -1.6f, sampleGroundHeight(-1.6f, 1.2f) + 0.1f, 1.2f }, { 2.2f, 1.4f, 2.2f });
+
+            updateWorldTransforms();
+            m_navGrid.bake(*this);
+        }
+        else if (preset == ScenePreset::SiberianAbyss)
+        {
+            // =========================================================================
+            // Acheron 9.0 Flagship Showcase: SIBERIAN ABYSS CAVERN
+            // Enclosed dark basalt vault opening onto a sunlit glacial valley!
+            // Proves: True Dark-Interior DXR Sky Occlusion, 32-Tile Local Shadow-Casting
+            // Campfire & Torches, Volumetric Shadowed Flashlight, Chromatic Dispersion
+            // Refractive Glacial Ice Crystals, Real-Time GPU Marschner Strand Hair,
+            // Separable Skin SSS, Auto-Exposure Eye Adaptation, Ice-Axe Climbable Crag,
+            // Rope-Arrow Pulley Gate, Swimmable Underground Pool & Ragdoll Combat!
+            // =========================================================================
+            m_name = "Siberian Abyss Cavern";
+            setDirectiveClass("SiberianAbyssDirective");
+
+            m_environment.sunAzimuthDeg           = 12.0f;
+            m_environment.sunElevationDeg         = 26.0f;
+            m_environment.sunColor                = { 0.96f, 0.96f, 1.00f };
+            m_environment.sunIntensity            = 4.6f;
+            m_environment.skyZenith               = { 0.08f, 0.24f, 0.56f };
+            m_environment.skyHorizon              = { 0.72f, 0.84f, 0.96f };
+            m_environment.groundBounce            = { 0.12f, 0.15f, 0.20f };
+            m_environment.ambientIblStrength      = 0.72f;
+            m_environment.fogStart                = 22.0f;
+            m_environment.fogDensity              = 0.0085f;
+            m_environment.volumetricFogDensity    = 0.010f;
+            m_environment.volumetricHeightFalloff = 0.16f;
+            m_environment.volumetricAnisotropy    = 0.68f;
+            m_environment.volumetricMaxDistance   = 78.0f;
+            m_environment.snowCoverage            = 0.06f;
+            m_environment.weatherWetness          = 0.58f;
+            m_environment.pomStrength             = 0.78f;
+            m_environment.snowTrailEnabled        = true;
+            m_environment.snowTrailDepth          = 0.22f;
+            m_environment.enableGpuGrass          = false;
+            m_environment.cloudCoverage           = 0.50f;
+            m_environment.windStrength            = 1.15f;
+            m_environment.waterLevel              = -1.25f;
+
+            // 1. Sculpted Glacial Valley Terrain & Swimmable Underground Pool
+            m_landscape.generateCitadelValley(9909);
+            m_landscape.rebuildAndUpload(assets, "CitadelLandscape");
+            {
+                auto terr = createEntity("Abyss_Cavern_Terrain");
+                if (auto* t = m_registry.tryGet<ecs::TagComponent>(terr)) t->tag = "Landscape";
+                ecs::MeshRendererComponent mr;
+                mr.mesh = assets.findMesh("CitadelLandscape");
+                mr.material = assets.findMaterial("TerrainBiome");
+                mr.meshName = "CitadelLandscape";
+                mr.materialName = "TerrainBiome";
+                mr.useMeshSubmeshMaterials = true;
+                mr.castShadows = false;
+                m_registry.emplace<ecs::MeshRendererComponent>(terr, mr);
+
+                auto water = createEntity("Cavern_Abyssal_Pool");
+                m_registry.get<ecs::TransformComponent>(water).position = { 16.0f, m_environment.waterLevel, 11.0f };
+                m_registry.get<ecs::TransformComponent>(water).scale    = { 0.55f, 1.0f, 0.55f };
+                ecs::MeshRendererComponent wmr;
+                wmr.mesh = assets.findMesh("WaterSurface");
+                wmr.material = assets.findMaterial("AlpineWater");
+                wmr.meshName = "WaterSurface";
+                wmr.materialName = "AlpineWater";
+                wmr.useMeshSubmeshMaterials = true;
+                wmr.castShadows = false;
+                m_registry.emplace<ecs::MeshRendererComponent>(water, wmr);
+            }
+
+            // 2. Monumental Enclosed Dark Basalt Cavern Enclosure (Overhead Vault seals sky for true Interior DXR Occlusion!)
+            {
+                const f32 baseY = sampleGroundHeight(0.0f, 0.0f);
+                // Dark wet basalt stone cavern floor inside the cave (contrasts starkly with blazing snow outside archway!)
+                spawnPrimitive(assets, "Cavern_Floor_Basalt", "Cube", "CavernDarkStone",
+                    { 0.0f, baseY - 0.14f, -2.6f }, { 15.6f, 0.36f, 18.8f }, ecs::BodyType::Static, 9000.0f);
+                // Thick side cavern rock walls
+                spawnPrimitive(assets, "Cavern_Wall_West", "Cube", "CavernDarkStone",
+                    { -7.6f, baseY + 3.6f, -0.5f }, { 2.4f, 8.2f, 19.0f }, ecs::BodyType::Static, 8000.0f);
+                spawnPrimitive(assets, "Cavern_Wall_East", "Cube", "CavernDarkStone",
+                    {  7.6f, baseY + 3.6f, -0.5f }, { 2.4f, 8.2f, 19.0f }, ecs::BodyType::Static, 8000.0f);
+                // Vaulted overhead cavern ceiling slabs (stopping at z=+6.5 so blazing snow canyon mouth shines ahead!)
+                auto roof1 = spawnPrimitive(assets, "Cavern_Vault_Ceiling_Main", "Cube", "CavernDarkStone",
+                    { 0.0f, baseY + 7.2f, -2.5f }, { 17.5f, 1.4f, 15.5f }, ecs::BodyType::Static, 9000.0f);
+                m_registry.get<ecs::TransformComponent>(roof1).rotation = Quat::fromEulerDegrees({ 3.0f, 0.0f, 0.0f });
+                // Angled side ceiling vaults for dramatic cathedral-like cavern framing
+                auto vaultW = spawnPrimitive(assets, "Cavern_Vault_Slope_W", "Cube", "CavernDarkStone",
+                    { -5.4f, baseY + 5.8f, -1.5f }, { 5.2f, 1.0f, 16.5f }, ecs::BodyType::Static, 5000.0f);
+                m_registry.get<ecs::TransformComponent>(vaultW).rotation = Quat::fromEulerDegrees({ 0.0f, 0.0f, 34.0f });
+                auto vaultE = spawnPrimitive(assets, "Cavern_Vault_Slope_E", "Cube", "CavernDarkStone",
+                    {  5.4f, baseY + 5.8f, -1.5f }, { 5.2f, 1.0f, 16.5f }, ecs::BodyType::Static, 5000.0f);
+                m_registry.get<ecs::TransformComponent>(vaultE).rotation = Quat::fromEulerDegrees({ 0.0f, 0.0f, -34.0f });
+
+                // Monumental Cavern Exit Archway framing the bright snow canyon mouth!
+                spawnWorldProp(assets, "Abyss_Mouth_Arch", "RuinedArch",
+                    { 0.0f, sampleGroundHeight(0.0f, 6.8f), 6.8f }, { 1.48f, 1.45f, 1.45f }, 0.0f, true, { 0.7f, 3.6f, 0.7f });
+                if (auto* col = m_registry.tryGet<ecs::ColliderComponent>(findEntityByName("Abyss_Mouth_Arch")))
+                    col->shape = ecs::ColliderShape::TriangleMesh;
+            }
+
+            // 3. Playable Explorer Hero with GPU Strand-Simulated Ponytail Hair & Volumetric Shadowed Flashlight!
+            {
+                const Vec3 hPos{ 0.0f, sampleGroundHeight(0.0f, -4.4f), -4.4f };
+                auto hero = spawnCharacter(assets, "Player_Sentinel", hPos, "SentinelAvatar", "Idle");
+                if (auto* wpn = m_registry.tryGet<ecs::WeaponLoadoutComponent>(hero))
+                {
+                    wpn->activeWeapon = ecs::WeaponKind::RecurveBow;
+                    wpn->flashlightOn = true;
+                }
+                if (auto* hs = m_registry.tryGet<ecs::HairStrandComponent>(hero))
+                {
+                    hs->strandCount  = 480;
+                    hs->strandLength = 0.72f;
+                    hs->baseWidth    = 0.019f;
+                    hs->rootColor    = { 0.15f, 0.06f, 0.025f };
+                    hs->tipColor     = { 0.48f, 0.22f, 0.085f };
+                }
+                auto fl = spawnLight("Player_Flashlight", ecs::LightType::Spot,
+                    hPos + Vec3{ 0.28f, 1.52f, 0.50f }, { 0.94f, 0.97f, 1.00f }, 30.0f, 36.0f);
+                if (auto* lc = m_registry.tryGet<ecs::LightComponent>(fl))
+                {
+                    lc->innerConeDeg = 14.0f;
+                    lc->outerConeDeg = 28.0f;
+                    lc->castShadows  = true;
+                }
+                m_registry.get<ecs::TransformComponent>(fl).rotation = Quat::fromEulerDegrees({ 5.0f, 0.0f, 0.0f });
+            }
+
+            // 4. Shadow-Casting Expedition Campfire & Ancient Cavern Wall Torches (32-Tile Local Shadow Atlas!)
+            {
+                const Vec3 campPos{ -2.6f, sampleGroundHeight(-2.6f, -0.4f), -0.4f };
+                auto camp = spawnWorldProp(assets, "Cavern_Basecamp_Fire", "BrazierStand", campPos, { 1.15f, 0.85f, 1.15f }, 25.0f, true, { 0.65f, 0.7f, 0.65f });
+                ecs::EmberEmitterComponent fire;
+                fire.settings = EmberEmitterSettings::fromPreset(EmberPreset::Campfire);
+                fire.settings.localOffset = { 0.0f, 1.05f, 0.0f };
+                fire.settings.emitRate    = 56.0f;
+                m_registry.emplace<ecs::EmberEmitterComponent>(camp, std::move(fire));
+                m_registry.emplace<ecs::InteractableComponent>(camp, ecs::InteractableComponent{
+                    .promptText = "[E] Rest at Cavern Basecamp & Save", .interactRadius = 3.6f,
+                    .action = ecs::InteractActionKind::SaveCheckpoint, .repeatable = true
+                });
+
+                auto campLight = spawnLight("Cavern_Campfire_ShadowLight", ecs::LightType::Point,
+                    campPos + Vec3{ 0.0f, 1.65f, 0.0f }, { 1.00f, 0.46f, 0.12f }, 28.0f, 18.0f);
+                if (auto* lc = m_registry.tryGet<ecs::LightComponent>(campLight)) lc->castShadows = true;
+                ecs::ScriptComponent flick;
+                flick.scriptPath = "Content/Scripts/BrazierFlicker.achs";
+                m_registry.emplace<ecs::ScriptComponent>(campLight, std::move(flick));
+
+                // East & Inner Cavern Shadow-Casting Braziers (cast crisp pillar & crystal shadows!)
+                const Vec3 tPts[2] = { { 4.1f, 0.0f, 2.6f }, { -3.9f, 0.0f, 5.2f } };
+                for (int i = 0; i < 2; ++i)
+                {
+                    const Vec3 tp{ tPts[i].x, sampleGroundHeight(tPts[i].x, tPts[i].z), tPts[i].z };
+                    auto tb = spawnWorldProp(assets, "Cavern_Brazier_" + std::to_string(i + 1), "BrazierStand", tp, { 1.0f, 1.15f, 1.0f }, i * 50.0f, true, { 0.6f, 0.8f, 0.6f });
+                    ecs::EmberEmitterComponent ef;
+                    ef.settings = EmberEmitterSettings::fromPreset(EmberPreset::Campfire);
+                    ef.settings.localOffset = { 0.0f, 1.45f, 0.0f };
+                    m_registry.emplace<ecs::EmberEmitterComponent>(tb, std::move(ef));
+                    auto tl = spawnLight("Cavern_TorchLight_" + std::to_string(i + 1), ecs::LightType::Point,
+                        tp + Vec3{ 0.0f, 2.25f, 0.0f }, { 1.00f, 0.50f, 0.16f }, 22.0f, 17.0f);
+                    if (auto* lc = m_registry.tryGet<ecs::LightComponent>(tl)) lc->castShadows = true;
+                }
+            }
+
+            // 5. Flanking Ancient Columns (Cast dramatic local campfire & torch shadows onto dark cavern walls!)
+            const Vec3 cavCols[4] = { { -4.4f, 0, -2.6f }, { 4.4f, 0, -2.6f }, { -4.6f, 0, 2.8f }, { 4.6f, 0, 4.6f } };
+            for (int i = 0; i < 4; ++i)
+            {
+                spawnWorldProp(assets, "Cavern_Column_" + std::to_string(i + 1), "AncientColumn",
+                    { cavCols[i].x, sampleGroundHeight(cavCols[i].x, cavCols[i].z), cavCols[i].z },
+                    { 0.92f, 1.35f, 0.92f }, i * 33.0f, true, { 0.6f, 3.8f, 0.6f });
+            }
+
+            // 6. Refractive Glacial Ice Crystal Formations (Chromatic Dispersion Refraction bending firelight & snow!)
+            struct IceSpec { const char* name; f32 x, z, sx, sy, yaw; };
+            const IceSpec ices[4] = {
+                { "Refractive_GlacialIce_1", -4.4f,  0.8f, 1.55f, 1.95f,  28.0f },
+                { "Refractive_GlacialIce_2",  3.6f, -0.5f, 1.45f, 1.85f, -35.0f },
+                { "Refractive_GlacialIce_3",  2.9f,  4.8f, 1.65f, 2.20f,  62.0f },
+                { "Refractive_GlacialIce_4", -2.8f,  6.2f, 1.50f, 2.05f, -48.0f }
+            };
+            for (int i = 0; i < 4; ++i)
+            {
+                const Vec3 ip{ ices[i].x, sampleGroundHeight(ices[i].x, ices[i].z), ices[i].z };
+                auto ic = spawnWorldProp(assets, ices[i].name, "AetherCrystalCluster", ip,
+                    { ices[i].sx, ices[i].sy, ices[i].sx }, ices[i].yaw, true, { 0.85f, 1.4f, 0.85f });
+                if (auto* mr = m_registry.tryGet<ecs::MeshRendererComponent>(ic))
+                {
+                    mr->material = assets.findMaterial("GlacialIceCrystal");
+                    mr->materialName = "GlacialIceCrystal";
+                    mr->useMeshSubmeshMaterials = false;
+                }
+            }
+
+            // 7. Interactive Subsurface-Scattered Relic Statue ("HeroSkinSSS" / translucent jade-amber idol!)
+            {
+                const Vec3 sPos{ 0.2f, sampleGroundHeight(0.2f, 2.6f) + 0.95f, 2.6f };
+                auto idol = spawnPrimitive(assets, "SSS_Ancient_Idol", "Sphere", "HeroSkinSSS",
+                    sPos, { 0.85f, 1.15f, 0.85f }, ecs::BodyType::Static, 50.0f, ecs::ColliderShape::Sphere);
+                m_registry.emplace<ecs::BehaviorComponent>(idol, ecs::BehaviorComponent{
+                    .type = ecs::BehaviorType::HoverBob, .speed = 1.6f, .amplitude = 0.16f
+                });
+                spawnLight("Idol_CyanRimLight", ecs::LightType::Point, sPos + Vec3{ 0.0f, 1.3f, 0.5f }, { 0.18f, 0.82f, 1.0f }, 8.5f, 10.0f);
+            }
+
+            // 8. Ice-Axe Climbable Glacial Crag Wall (East Cavern Wall) & Rope-Arrow Pulley Winch!
+            {
+                const f32 cy = sampleGroundHeight(5.8f, 1.4f);
+                auto crag = spawnPrimitive(assets, "IceAxe_Crag_Wall", "Cube", "GlacialIceCrystal",
+                    { 5.9f, cy + 2.5f, 1.4f }, { 0.7f, 4.8f, 3.2f }, ecs::BodyType::Static, 3000.0f);
+                m_registry.emplace<ecs::ClimbableSurfaceComponent>(crag, ecs::ClimbableSurfaceComponent{
+                    .enabled = true, .halfExtents = { 0.6f, 2.6f, 1.7f }, .wallNormal = { -1.0f, 0.0f, 0.0f },
+                    .climbSpeed = 2.8f, .promptText = "[E] Latch Ice-Axe & Climb Glacial Crag"
+                });
+
+                // Rope-Arrow Pulley Winch mounted atop the exit archway!
+                const f32 gy = sampleGroundHeight(0.0f, 6.8f);
+                auto gate = spawnPrimitive(assets, "Abyss_Vault_Gate", "Cube", "ObsidianBasalt",
+                    { 0.0f, gy + 1.55f, 7.2f }, { 3.8f, 3.1f, 0.55f }, ecs::BodyType::Static, 4000.0f);
+                if (auto* gt = m_registry.tryGet<ecs::TagComponent>(gate)) gt->tag = "DoorClosed";
+
+                auto winch = spawnPrimitive(assets, "RopeArrow_Pulley_Winch", "Torus", "BrushedGold",
+                    { 0.0f, gy + 4.35f, 6.6f }, { 0.78f, 0.78f, 0.78f }, ecs::BodyType::Static, 50.0f);
+                m_registry.emplace<ecs::RopeTetherComponent>(winch, ecs::RopeTetherComponent{
+                    .enabled = true, .tethered = false, .targetEntityName = "Abyss_Vault_Gate",
+                    .restLength = 2.5f, .stiffness = 40.0f, .promptText = "Shoot Winch with Bow [Q+LMB] to Pull Gate!"
+                });
+            }
+
+            // 9. Deferred Glowing Cavern Runes & Bright Sunlit Pines Outside the Cavern Mouth!
+            {
+                auto d = createEntity("Decal_AbyssRunes");
+                auto& dtr = m_registry.get<ecs::TransformComponent>(d);
+                dtr.position = { 0.2f, sampleGroundHeight(0.2f, 2.2f) + 0.14f, 2.2f };
+                dtr.scale    = { 5.2f, 2.0f, 5.2f };
+                m_registry.emplace<ecs::DecalComponent>(d, ecs::DecalComponent{
+                    .kind = ecs::DecalKind::AncientRunes, .color = { 0.20f, 0.85f, 1.0f, 0.92f },
+                    .emissiveColor = { 0.14f, 0.82f, 1.0f }, .emissiveStrength = 1.45f, .enabled = true
+                });
+            }
+
+            // Patrolling Cavern Guardian Golem outside the sunlit snow mouth (Ragdoll collapse on defeat!)
+            {
+                const Vec3 gPos{ -1.8f, sampleGroundHeight(-1.8f, 11.2f), 11.2f };
+                auto golem = spawnGolem(assets, "Abyss_Guardian_Golem", gPos, { { -3.5f, 0, 11.5f }, { 3.5f, 0, 11.5f } });
+                if (auto* nav = m_registry.tryGet<ecs::NavAgentComponent>(golem))
+                {
+                    nav->hostileToAvatar = true;
+                    nav->sightRange = 13.0f;
+                }
+                m_registry.emplace<ecs::CombatStatsComponent>(golem, ecs::CombatStatsComponent{
+                    .hp = 140.0f, .maxHp = 140.0f, .armor = 0.15f, .isHostile = true
+                });
+            }
+
+            // Distant sunlit Alpine Pines beyond the cavern exit (creating bright exterior depth!)
+            const Vec3 extPines[6] = {
+                { -6.5f, 0, 15.5f }, { 6.2f, 0, 15.8f }, { -2.4f, 0, 19.5f },
+                {  2.8f, 0, 20.0f }, { -9.5f, 0, 12.5f }, { 9.2f, 0, 12.8f }
+            };
+            for (int i = 0; i < 6; ++i)
+            {
+                const f32 py = sampleGroundHeight(extPines[i].x, extPines[i].z) - 0.15f;
+                if (py < m_environment.waterLevel + 0.3f) continue;
+                spawnWorldProp(assets, "Canyon_Pine_" + std::to_string(i + 1), "PineTree",
+                    { extPines[i].x, py, extPines[i].z }, { 1.45f, 1.45f, 1.45f }, i * 52.0f, true, { 0.5f, 2.8f, 0.5f });
+            }
+
+            updateWorldTransforms();
+            m_navGrid.bake(*this);
         }
 
         updateAnimations(0.0f, assets, false);

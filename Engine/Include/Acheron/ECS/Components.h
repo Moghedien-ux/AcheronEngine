@@ -11,6 +11,7 @@
 #include <array>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace acheron::ecs
@@ -77,7 +78,17 @@ namespace acheron::ecs
         bool looping{ true };
         bool drawSkeleton{ false };
         bool enableFootIK{ true };
+        bool enableClothSpring{ true };
         AnimStateMachine stateMachine{};
+
+        // Secondary spring-bone cloth/cape physics & upper-body aim offset state
+        Vec3 prevWorldPos{ 0.0f };
+        bool prevWorldValid{ false };
+        Vec3 smoothedVel{ 0.0f };
+        f32  capeSwingAngle{ 0.0f };
+        f32  capeSwingVel{ 0.0f };
+        f32  aimPitchOffset{ 0.0f };
+        std::vector<f32> morphWeights;
 
         bool hasValidPose{ false };
         std::array<Mat4, kMaxBones> skinMatrices{};
@@ -250,10 +261,11 @@ namespace acheron::ecs
 
     enum class ColliderShape : u8
     {
-        Box     = 0,
-        Sphere  = 1,
-        Capsule = 2,
-        Plane   = 3
+        Box          = 0,
+        Sphere       = 1,
+        Capsule      = 2,
+        Plane        = 3,
+        TriangleMesh = 4
     };
 
     struct ColliderComponent
@@ -322,6 +334,14 @@ namespace acheron::ecs
         std::shared_ptr<AcheronScriptVM> vm;
     };
 
+    enum class AiState : u8
+    {
+        Patrol = 0,
+        Investigate,
+        Chase,
+        Attack
+    };
+
     struct NavAgentComponent
     {
         bool enabled{ true };
@@ -336,5 +356,300 @@ namespace acheron::ecs
         f32 repathTimer{ 0.0f };
         std::string walkClip{ "Golem_Walk" };
         std::string idleClip{ "Golem_Idle" };
+        std::string attackClip{ "Golem_Slam" };
+
+        // Acheron 7.0 AI Perception & Combat State Machine
+        bool hostileToAvatar{ false };
+        AiState aiState{ AiState::Patrol };
+        f32 sightRange{ 14.0f };
+        f32 sightHalfAngleDeg{ 65.0f };
+        f32 attackRange{ 2.4f };
+        f32 attackDamage{ 16.0f };
+        f32 attackCooldown{ 0.0f };
+        f32 alertTimer{ 0.0f };
+        Vec3 lastSeenTargetPos{ 0.0f };
+    };
+
+    // =========================================================================
+    // Acheron 7.0: Projected PBR Decals & AAA Action-Adventure Gameplay Components
+    // =========================================================================
+    enum class DecalKind : u8
+    {
+        AncientRunes = 0,
+        FrostPatch,
+        ScorchMark,
+        MossOvergrowth,
+        CrackedStone,
+        OchreGlyph,
+        BloodScratch,
+        BulletCrater
+    };
+
+    struct DecalComponent
+    {
+        DecalKind kind{ DecalKind::AncientRunes };
+        Vec4 color{ 1.0f, 1.0f, 1.0f, 0.92f };
+        Vec3 emissiveColor{ 0.16f, 0.86f, 1.0f };
+        f32  emissiveStrength{ 1.6f };
+        bool enabled{ true };
+    };
+
+    enum class TriggerActionKind : u8
+    {
+        PostBanner = 0,
+        PlayCutscene,
+        OpenDoor,
+        LightBraziers,
+        DamageHazard,
+        Checkpoint
+    };
+
+    struct TriggerVolumeComponent
+    {
+        Vec3 halfExtents{ 2.5f, 2.0f, 2.5f };
+        TriggerActionKind action{ TriggerActionKind::PostBanner };
+        std::string targetName;
+        std::string bannerMessage{ "Discovered Ancient Chamber" };
+        f32 damagePerSecond{ 12.0f };
+        bool oneShot{ true };
+        bool enabled{ true };
+        bool triggered{ false };
+        bool playerInside{ false };
+    };
+
+    enum class InteractActionKind : u8
+    {
+        Examine = 0,
+        ToggleDoor,
+        LightBrazier,
+        CollectItem,
+        TriggerCutscene,
+        SaveCheckpoint
+    };
+
+    struct InteractableComponent
+    {
+        std::string promptText{ "[E] Interact" };
+        f32 interactRadius{ 3.4f };
+        InteractActionKind action{ InteractActionKind::Examine };
+        std::string targetEntityName;
+        std::string rewardItem{ "Relic" };
+        i32 rewardCount{ 1 };
+        std::string examineMessage{ "Ancient inscription glows faintly..." };
+        bool repeatable{ false };
+        bool used{ false };
+    };
+
+    struct CombatStatsComponent
+    {
+        f32 hp{ 100.0f };
+        f32 maxHp{ 100.0f };
+        f32 stamina{ 100.0f };
+        f32 maxStamina{ 100.0f };
+        f32 armor{ 0.0f };
+        f32 invulnTimer{ 0.0f };
+        f32 hitFlashTimer{ 0.0f };
+        bool isHostile{ false };
+
+        [[nodiscard]] bool isAlive() const noexcept { return hp > 0.0f; }
+
+        f32 applyDamage(f32 rawAmount) noexcept
+        {
+            if (rawAmount <= 0.0f || invulnTimer > 0.0f || !isAlive()) return 0.0f;
+            const f32 reduced = (std::max)(1.0f, rawAmount * (1.0f - std::clamp(armor, 0.0f, 0.8f)));
+            hp = (std::max)(0.0f, hp - reduced);
+            invulnTimer   = 0.45f;
+            hitFlashTimer = 0.25f;
+            return reduced;
+        }
+
+        void heal(f32 amount) noexcept
+        {
+            if (amount <= 0.0f) return;
+            hp = (std::min)(maxHp, hp + amount);
+        }
+    };
+
+    struct InventoryComponent
+    {
+        std::unordered_map<std::string, i32> items;
+
+        void addItem(const std::string& name, i32 count = 1)
+        {
+            if (count <= 0) return;
+            items[name] += count;
+        }
+
+        bool consumeItem(const std::string& name, i32 count = 1)
+        {
+            const auto it = items.find(name);
+            if (it == items.end() || it->second < count) return false;
+            it->second -= count;
+            return true;
+        }
+
+        [[nodiscard]] i32 countOf(const std::string& name) const
+        {
+            const auto it = items.find(name);
+            return (it != items.end()) ? it->second : 0;
+        }
+
+        bool craftArrows()
+        {
+            if (!consumeItem("Wood", 1)) return false;
+            addItem("Arrows", 4);
+            return true;
+        }
+    };
+
+    // =========================================================================
+    // Acheron 8.0: Multi-Genre AAA Components (Destructibles, Grapple/Vault,
+    // Skill-Check Objectives, Weapons/Grid-Build, Networking & World Streaming)
+    // =========================================================================
+    struct DestructibleComponent
+    {
+        f32 hp{ 80.0f };
+        f32 maxHp{ 80.0f };
+        bool shattered{ false };
+        std::string harvestResource{ "Wood" };
+        i32 harvestYield{ 4 };
+        u32 debrisCount{ 6 };
+        Vec3 debrisColor{ 0.52f, 0.38f, 0.24f };
+
+        bool applyDamage(f32 dmg) noexcept
+        {
+            if (shattered || dmg <= 0.0f) return false;
+            hp = (std::max)(0.0f, hp - dmg);
+            if (hp <= 0.0f)
+            {
+                shattered = true;
+                return true;
+            }
+            return false;
+        }
+    };
+
+    struct GrappleAnchorComponent
+    {
+        f32 maxRange{ 18.0f };
+        bool isZipline{ false };
+        Vec3 ziplineEnd{ 0.0f };
+        std::string promptText{ "[E] Grapple Swing / Ascend" };
+        bool enabled{ true };
+    };
+
+    struct VaultableComponent
+    {
+        bool isBarricade{ false };
+        bool dropped{ false };
+        f32 vaultHeight{ 1.15f };
+        f32 interactRadius{ 2.8f };
+        std::string promptText{ "[Space] Vault Obstacle" };
+    };
+
+    struct ObjectiveComponent
+    {
+        std::string title{ "Ritual Generator" };
+        f32 progress{ 0.0f };            // 0..1 completion
+        f32 repairRate{ 0.14f };         // progress per second while holding E
+        bool completed{ false };
+        bool playerWorking{ false };
+
+        // Timed Rotating Skill-Check QTE Wheel
+        bool skillCheckActive{ false };
+        f32  skillCheckAngle{ 0.0f };    // 0..1 revolution
+        f32  skillCheckZoneStart{ 0.56f };
+        f32  skillCheckZoneEnd{ 0.74f };
+        f32  skillCheckGreatEnd{ 0.62f };
+        f32  skillCheckCooldown{ 2.4f };
+
+        f32 interactRadius{ 3.5f };
+        std::string lightEntityName;
+    };
+
+    enum class WeaponKind : u8
+    {
+        Pickaxe = 0,
+        AssaultRifle,
+        Shotgun,
+        RecurveBow
+    };
+
+    struct WeaponLoadoutComponent
+    {
+        WeaponKind activeWeapon{ WeaponKind::RecurveBow };
+        f32 fireCooldown{ 0.0f };
+        f32 muzzleFlashTimer{ 0.0f };
+        i32 rifleAmmo{ 90 };
+        i32 shotgunAmmo{ 18 };
+
+        // Tactical Grid Building Mode (Wall / Floor / Ramp / Roof)
+        bool buildMode{ false };
+        u8   buildPieceKind{ 0 }; // 0=Wall, 1=Floor, 2=Ramp, 3=Roof
+        f32  buildYawDeg{ 0.0f };
+
+        // Horror Volumetric Flashlight Toggle
+        bool flashlightOn{ false };
+    };
+
+    struct NetworkIdentityComponent
+    {
+        u32  netId{ 0 };
+        bool isLocalOwned{ true };
+        bool replicateTransform{ true };
+        bool replicateVitals{ true };
+        Vec3 targetNetPos{ 0.0f };
+        Quat targetNetRot{ Quat::identity() };
+        bool hasNetTarget{ false };
+    };
+
+    struct WorldStreamCellComponent
+    {
+        i32  cellX{ 0 };
+        i32  cellZ{ 0 };
+        f32  lod0Dist{ 42.0f };
+        f32  lod1Dist{ 88.0f };
+        f32  cullDist{ 220.0f };
+        bool streamedIn{ true };
+        u8   activeLod{ 0 };
+    };
+
+    // =========================================================================
+    // Acheron 9.0: GPU Strand Hair, Ice-Axe Crag Climbing & Physics Rope Tethers
+    // =========================================================================
+    struct HairStrandComponent
+    {
+        bool enabled{ true };
+        u32  strandCount{ 384 };
+        u32  segmentsPerStrand{ 8 };
+        f32  strandLength{ 0.44f };
+        f32  baseWidth{ 0.011f };
+        f32  damping{ 0.94f };
+        f32  windScale{ 1.0f };
+        Vec3 rootColor{ 0.14f, 0.07f, 0.04f };
+        Vec3 tipColor{ 0.34f, 0.17f, 0.09f };
+        std::string attachBoneName{ "Head" };
+    };
+
+    struct ClimbableSurfaceComponent
+    {
+        bool enabled{ true };
+        Vec3 halfExtents{ 1.6f, 3.2f, 0.45f };
+        Vec3 wallNormal{ 0.0f, 0.0f, -1.0f }; // Outward climb face normal (local or world)
+        f32  climbSpeed{ 2.6f };
+        bool requiresIceAxe{ false };
+        std::string promptText{ "[E] Latch & Climb Crag Wall" };
+    };
+
+    struct RopeTetherComponent
+    {
+        bool enabled{ true };
+        bool tethered{ false };
+        std::string targetEntityName;  // Winch / counterweight / door pulled when tethered
+        Vec3 anchorWorldPos{ 0.0f };   // Second endpoint when shot by a Rope Arrow
+        f32  restLength{ 3.0f };
+        f32  stiffness{ 38.0f };
+        f32  pullProgress{ 0.0f };
+        std::string promptText{ "Shoot with Bow [Q+LMB] to Tether Rope!" };
     };
 }

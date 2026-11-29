@@ -23,6 +23,7 @@ namespace acheron::rhi
         D3D12_COMPARISON_FUNC depthFunc{ D3D12_COMPARISON_FUNC_LESS };
         bool alphaBlend{ false };
         bool additiveBlend{ false };
+        bool preserveAlphaWrite{ false };
         u32 numRenderTargets{ 1 };
         DXGI_FORMAT rtvFormats[8]{ DXGI_FORMAT_R16G16B16A16_FLOAT };
         DXGI_FORMAT dsvFormat{ DXGI_FORMAT_D32_FLOAT };

@@ -10,7 +10,7 @@ namespace acheron::rhi
     class D3D12CommandContext final : NonCopyable
     {
     public:
-        static constexpr u32 kMaxTimestampPasses = 24;
+        static constexpr u32 kMaxTimestampPasses = 32;
         static constexpr u32 kQueriesPerFrame    = kMaxTimestampPasses * 2;
 
         explicit D3D12CommandContext(D3D12Device& device);

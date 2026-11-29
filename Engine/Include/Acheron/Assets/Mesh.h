@@ -29,6 +29,22 @@ namespace acheron
         AABB bounds{};
     };
 
+    // Acheron 9.0: glTF Morph Target / Facial Blendshape Delta Stream
+    struct MorphTarget
+    {
+        std::string name;
+        std::vector<Vec3> positionDeltas;
+        std::vector<Vec3> normalDeltas;
+    };
+
+    // Acheron 9.0: Compact Local-Space Triangle BVH Node for Exact Mesh Colliders
+    struct TriangleBvhNode
+    {
+        AABB bounds{};
+        u32 leftFirst{ 0 }; // If triCount > 0: first tri index in m_bvhTriIndices; else left child node index (right = left + 1)
+        u32 triCount{ 0 };
+    };
+
     class Mesh final : NonCopyable
     {
     public:
@@ -37,6 +53,16 @@ namespace acheron
         void setGeometry(std::vector<Vertex> vertices, std::vector<u32> indices);
         void clearSubMeshes() { m_subMeshes.clear(); }
         void addSubMesh(SubMesh sm) { m_subMeshes.push_back(std::move(sm)); }
+
+        // Morph Targets (glTF Blendshapes)
+        void addMorphTarget(MorphTarget target) { m_morphTargets.push_back(std::move(target)); }
+        [[nodiscard]] const std::vector<MorphTarget>& morphTargets() const noexcept { return m_morphTargets; }
+        void evaluateMorphedVertices(const std::vector<f32>& weights, std::vector<Vertex>& outVerts) const;
+
+        // Exact Triangle-Mesh BVH Acceleration Structure (for complex glTF ruins, arches & cliffs)
+        void buildTriangleBvh() const;
+        [[nodiscard]] bool hasTriangleBvh() const noexcept { return !m_bvhNodes.empty(); }
+        [[nodiscard]] bool raycastTrianglesLocal(const Ray& localRay, f32 maxT, f32& outT, Vec3& outNormal) const;
 
         void calculateNormals();
         void calculateTangents();
@@ -63,7 +89,11 @@ namespace acheron
         std::vector<Vertex> m_vertices;
         std::vector<u32> m_indices;
         std::vector<SubMesh> m_subMeshes;
+        std::vector<MorphTarget> m_morphTargets;
         AABB m_bounds{};
+
+        mutable std::vector<TriangleBvhNode> m_bvhNodes;
+        mutable std::vector<u32> m_bvhTriIndices;
 
         rhi::GpuBuffer m_vertexBuffer;
         rhi::GpuBuffer m_indexBuffer;

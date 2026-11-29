@@ -20,7 +20,26 @@ namespace acheron
         ArenaRelicTrial,
         PhysicsDemolition,
         OutdoorTerrain,
-        SolarOrrery
+        SolarOrrery,
+        GlacialTomb,
+        EclipseRitual,
+        StormRoyale,
+        SiberianAbyss,
+        SakuraOverlook
+    };
+
+    struct StormZoneState
+    {
+        bool active{ false };
+        Vec3 center{ 0.0f, 0.0f, 0.0f };
+        f32  currentRadius{ 34.0f };
+        f32  targetRadius{ 8.0f };
+        f32  shrinkSpeed{ 0.85f };
+        f32  damagePerSecond{ 5.5f };
+        u32  phase{ 1 };
+        Vec3 wallColor{ 0.58f, 0.16f, 0.94f };
+        f32  wallHeight{ 44.0f };
+        f32  baseY{ -4.0f };
     };
 
     struct EnvironmentSettings
@@ -37,6 +56,19 @@ namespace acheron
 
         f32 fogStart{ 36.0f };
         f32 fogDensity{ 0.0065f };
+
+        // Acheron 7.0 Volumetric Fog, Dynamic Weather, Snow Trails & Interactive Grass
+        f32 volumetricFogDensity{ 0.016f };
+        f32 volumetricHeightFalloff{ 0.14f };
+        f32 volumetricAnisotropy{ 0.68f };
+        f32 volumetricMaxDistance{ 85.0f };
+        f32 snowCoverage{ 0.0f };
+        f32 weatherWetness{ 0.0f };
+        f32 pomStrength{ 0.65f };
+        f32 snowTrailStrength{ 1.0f };
+        f32 snowTrailDepth{ 0.22f };
+        bool snowTrailEnabled{ true };
+        bool enableGpuGrass{ true };
 
         f32 cloudCoverage{ 0.56f };
         f32 cloudSpeed{ 1.0f };
@@ -80,7 +112,10 @@ namespace acheron
         void updateWorldTransforms();
         void updateBehaviors(f32 deltaTime, f32 elapsedTime, AssetManager& assets);
         void updateAnimations(f32 deltaTime, const AssetManager& assets, bool advanceMotionTracks);
-        void updateNavAgents(f32 deltaTime);
+        void updateNavAgents(f32 deltaTime, GameplayContext* ctx = nullptr);
+        void updateTriggersAndInteractables(GameplayContext& ctx, f32 deltaTime);
+        void updateMultiGenreSystems(GameplayContext& ctx, f32 deltaTime);
+        bool shatterDestructible(ecs::EntityId target, const Vec3& hitDir, AssetManager& assets, GameplayContext* ctx = nullptr);
         void clear();
 
         [[nodiscard]] f32 sampleGroundHeight(f32 worldX, f32 worldZ) const noexcept;
@@ -147,6 +182,14 @@ namespace acheron
         [[nodiscard]] EnvironmentSettings& environment() noexcept { return m_environment; }
         [[nodiscard]] const EnvironmentSettings& environment() const noexcept { return m_environment; }
 
+        [[nodiscard]] StormZoneState& stormZone() noexcept { return m_stormZone; }
+        [[nodiscard]] const StormZoneState& stormZone() const noexcept { return m_stormZone; }
+
+        [[nodiscard]] f32 terrorPulse() const noexcept { return m_terrorPulse; }
+        void setTerrorPulse(f32 p) noexcept { m_terrorPulse = std::clamp(p, 0.0f, 1.0f); }
+        [[nodiscard]] f32 nearestHunterDistance() const noexcept { return m_nearestHunterDist; }
+        void setNearestHunterDistance(f32 d) noexcept { m_nearestHunterDist = d; }
+
         [[nodiscard]] const std::string& name() const noexcept { return m_name; }
         void setName(std::string name) { m_name = std::move(name); }
 
@@ -165,5 +208,8 @@ namespace acheron
         std::shared_ptr<RealmDirective> m_directive;
         LandscapeData m_landscape{};
         NavGrid m_navGrid{};
+        StormZoneState m_stormZone{};
+        f32 m_terrorPulse{ 0.0f };
+        f32 m_nearestHunterDist{ 999.0f };
     };
 }

@@ -450,6 +450,7 @@ namespace acheron
             std::vector<Vertex> mergedVerts;
             std::vector<u32> mergedIndices;
             std::vector<SubMesh> subMeshes;
+            std::vector<MorphTarget> mergedMorphs;
             MaterialHandle primaryMat = assets.findMaterial("BrushedSteel");
             std::string primaryMatName = "BrushedSteel";
             bool anySkinned = false;
@@ -527,6 +528,29 @@ namespace acheron
                 mergedVerts.insert(mergedVerts.end(), tmpPrim.vertices().begin(), tmpPrim.vertices().end());
                 for (u32 idx : tmpPrim.indices()) mergedIndices.push_back(vOff + idx);
 
+                // Acheron 9.0: Import glTF Morph Targets (Facial & Mesh Blendshapes!)
+                const auto& jTargets = pr["targets"];
+                if (jTargets.isArray() && jTargets.size() > 0)
+                {
+                    if (mergedMorphs.size() < jTargets.size()) mergedMorphs.resize(jTargets.size());
+                    for (usize ti = 0; ti < jTargets.size(); ++ti)
+                    {
+                        auto& mt = mergedMorphs[ti];
+                        if (mt.name.empty()) mt.name = "Morph_" + std::to_string(ti);
+                        mt.positionDeltas.resize(mergedVerts.size(), Vec3::zero());
+                        mt.normalDeltas.resize(mergedVerts.size(), Vec3::zero());
+                        const auto mpR = makeAccessor(root, buffers, jTargets[ti]["POSITION"].asInt(-1));
+                        const auto mnR = makeAccessor(root, buffers, jTargets[ti]["NORMAL"].asInt(-1));
+                        for (usize v = 0; v < posR.count; ++v)
+                        {
+                            if (mpR.valid() && v < mpR.count)
+                                mt.positionDeltas[vOff + v] = { mpR.readFloat(v, 0), mpR.readFloat(v, 1), -mpR.readFloat(v, 2) };
+                            if (mnR.valid() && v < mnR.count)
+                                mt.normalDeltas[vOff + v] = { mnR.readFloat(v, 0), mnR.readFloat(v, 1), -mnR.readFloat(v, 2) };
+                        }
+                    }
+                }
+
                 subMeshes.push_back(SubMesh{
                     .name = tmpPrim.name(),
                     .indexStart = iSt,
@@ -543,6 +567,7 @@ namespace acheron
             mesh->setGeometry(std::move(mergedVerts), std::move(mergedIndices));
             mesh->clearSubMeshes();
             for (auto& sm : subMeshes) mesh->addSubMesh(std::move(sm));
+            for (auto& mt : mergedMorphs) mesh->addMorphTarget(std::move(mt));
             mesh->calculateBounds();
 
             const MeshHandle mh = assets.registerMesh(std::move(mesh));

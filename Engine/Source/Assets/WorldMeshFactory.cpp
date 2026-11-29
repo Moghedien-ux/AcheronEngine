@@ -13,6 +13,9 @@ namespace acheron
             std::string matName;
             std::vector<Vertex> verts;
             std::vector<u32> indices;
+            bool smoothRadialNormals{ false };
+            Vec3 radialCenter{ 0.0f };
+            f32  radialBlend{ 0.65f };
         };
 
         class WorldBuilder
@@ -21,8 +24,15 @@ namespace acheron
             u32 bucket(std::string name, std::string mat)
             {
                 const u32 id = static_cast<u32>(m_buckets.size());
-                m_buckets.push_back({ std::move(name), std::move(mat), {}, {} });
+                m_buckets.push_back(Bucket{ std::move(name), std::move(mat), {}, {}, false, Vec3::zero(), 0.65f });
                 return id;
+            }
+
+            void setBucketRadialNormals(u32 bIdx, const Vec3& center, f32 blend = 0.68f) noexcept
+            {
+                m_buckets[bIdx].smoothRadialNormals = true;
+                m_buckets[bIdx].radialCenter        = center;
+                m_buckets[bIdx].radialBlend         = blend;
             }
 
             static f32 hash3(f32 x, f32 y, f32 z, u32 seed) noexcept
@@ -273,6 +283,14 @@ namespace acheron
                     const u32 vOff = static_cast<u32>(allV.size());
                     const u32 iSt  = static_cast<u32>(allI.size());
                     allV.insert(allV.end(), tmp.vertices().begin(), tmp.vertices().end());
+                    if (b.smoothRadialNormals)
+                    {
+                        for (usize vi = vOff; vi < allV.size(); ++vi)
+                        {
+                            const Vec3 rad = (allV[vi].position - b.radialCenter).normalized();
+                            allV[vi].normal = (allV[vi].normal * (1.0f - b.radialBlend) + rad * b.radialBlend).normalized();
+                        }
+                    }
                     for (u32 idx : tmp.indices()) allI.push_back(vOff + idx);
 
                     subs.push_back(SubMesh{
@@ -787,5 +805,306 @@ namespace acheron
             wb.addLoft(bGrass, blade, 4, false, true);
         }
         return wb.finalize("GrassTuft");
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. Sculpted Flowering Blossom Tree (Curved Trunk + Soft Spherical-Normal Canopy Clouds)
+    // -------------------------------------------------------------------------
+    std::unique_ptr<Mesh> WorldMeshFactory::createBlossomTree(u32 seed)
+    {
+        WorldBuilder wb;
+        const u32 bBark    = wb.bucket("BlossomBark",   "StylizedWarmBark");
+        const u32 bCanopy  = wb.bucket("BlossomCanopy", "SakuraBlossomFoliage");
+        // Smooth radial normals from canopy core make sunlight wrap softly like painted blossom clouds!
+        wb.setBucketRadialNormals(bCanopy, { 0.25f, 4.9f, 0.10f }, 0.72f);
+
+        auto addOrganicLimb = [&](const Vec3& start, const Vec3& mid, const Vec3& end, f32 r0, f32 r1, u32 steps, u32 segs) {
+            std::vector<WorldBuilder::Ring> rings;
+            for (u32 i = 0; i <= steps; ++i)
+            {
+                const f32 t = static_cast<f32>(i) / static_cast<f32>(steps);
+                const f32 omt = 1.0f - t;
+                const Vec3 pos = start * (omt * omt) + mid * (2.0f * omt * t) + end * (t * t);
+                const Vec3 tan = ((mid - start) * (2.0f * omt) + (end - mid) * (2.0f * t)).normalized();
+                const Vec3 upRef = (std::abs(tan.y) < 0.96f) ? Vec3::unitY() : Vec3::unitX();
+                const Vec3 R = Vec3::cross(upRef, tan).normalized();
+                const Vec3 F = Vec3::cross(tan, R).normalized();
+                const f32 flare = (i == 0) ? 1.48f : (i == 1 ? 1.15f : 1.0f);
+                const f32 rad = (r0 + (r1 - r0) * t) * flare;
+                const f32 shade = 0.78f + 0.22f * t;
+                rings.push_back({ pos, tan, R, F, rad, rad * 0.94f, t * 2.8f, 0.05f, 5u, 0.0f, { shade, shade * 0.95f, shade * 0.90f, 0.0f } });
+            }
+            wb.addLoft(bBark, rings, segs, true, true, 1.8f);
+        };
+
+        // Graceful S-curved gnarled mountain trunk
+        addOrganicLimb({ 0.0f, -0.15f, 0.0f }, { -0.22f, 1.55f, 0.14f }, { 0.20f, 3.10f, -0.05f }, 0.44f, 0.24f, 9, 14);
+
+        // Exposed surface roots gripping hillside
+        for (int r = 0; r < 4; ++r)
+        {
+            const f32 a = static_cast<f32>(r) * (kTwoPi * 0.25f) + 0.45f;
+            addOrganicLimb(
+                { std::cos(a) * 0.22f, 0.35f, std::sin(a) * 0.22f },
+                { std::cos(a) * 0.65f, 0.08f, std::sin(a) * 0.65f },
+                { std::cos(a) * 1.15f, -0.28f, std::sin(a) * 1.15f },
+                0.18f, 0.05f, 4, 8);
+        }
+
+        // 5 sweeping main boughs fanning asymmetrically into a lush mountain sakura crown
+        struct BoughDef { Vec3 start; Vec3 mid; Vec3 tip; f32 r0; f32 r1; };
+        const std::array<BoughDef, 5> boughs = {{
+            { { 0.14f, 2.75f, -0.02f }, { -1.15f, 3.65f,  0.42f }, { -2.45f, 4.65f,  0.85f }, 0.21f, 0.07f },
+            { { 0.18f, 2.95f, -0.04f }, {  1.25f, 3.85f, -0.35f }, {  2.55f, 4.95f, -0.60f }, 0.20f, 0.07f },
+            { { 0.16f, 2.85f, -0.03f }, { -0.35f, 4.10f, -1.10f }, { -0.95f, 5.45f, -1.95f }, 0.19f, 0.06f },
+            { { 0.20f, 3.05f,  0.00f }, {  0.75f, 4.20f,  1.05f }, {  1.55f, 5.15f,  1.85f }, 0.18f, 0.06f },
+            { { 0.18f, 3.00f, -0.04f }, {  0.10f, 4.45f,  0.12f }, {  0.25f, 5.85f,  0.15f }, 0.20f, 0.07f }
+        }};
+        for (const auto& b : boughs)
+        {
+            addOrganicLimb(b.start, b.mid, b.tip, b.r0, b.r1, 6, 10);
+        }
+
+        // 32 sculpted airy sakura blossom sprig clusters with sunlit blush-white crowns & deeper rose undersides
+        struct PuffDef { Vec3 center; Vec3 radii; };
+        const std::array<PuffDef, 32> puffs = {{
+            { { -2.65f, 4.75f,  0.85f }, { 0.92f, 0.62f, 0.86f } },
+            { { -2.10f, 5.20f,  0.40f }, { 0.98f, 0.68f, 0.90f } },
+            { { -3.15f, 4.45f,  0.15f }, { 0.78f, 0.52f, 0.74f } },
+            { { -1.55f, 4.65f,  1.25f }, { 0.85f, 0.56f, 0.80f } },
+            { { -1.40f, 5.60f,  0.80f }, { 0.90f, 0.64f, 0.84f } },
+            { { -2.55f, 5.35f, -0.45f }, { 0.82f, 0.56f, 0.78f } },
+            { {  2.55f, 5.00f, -0.55f }, { 0.95f, 0.64f, 0.88f } },
+            { {  1.85f, 5.45f, -0.20f }, { 1.00f, 0.70f, 0.92f } },
+            { {  3.10f, 4.65f,  0.15f }, { 0.78f, 0.52f, 0.72f } },
+            { {  1.95f, 4.65f, -1.25f }, { 0.84f, 0.58f, 0.78f } },
+            { {  2.45f, 5.55f,  0.45f }, { 0.86f, 0.58f, 0.80f } },
+            { {  1.35f, 5.90f, -0.75f }, { 0.88f, 0.62f, 0.82f } },
+            { { -0.95f, 5.65f, -1.75f }, { 0.92f, 0.64f, 0.86f } },
+            { { -0.15f, 6.05f, -1.15f }, { 0.96f, 0.68f, 0.88f } },
+            { {  0.85f, 5.55f, -1.55f }, { 0.86f, 0.60f, 0.80f } },
+            { {  1.55f, 5.20f,  1.65f }, { 0.90f, 0.62f, 0.84f } },
+            { {  0.55f, 5.35f,  1.50f }, { 0.88f, 0.62f, 0.82f } },
+            { { -0.55f, 5.10f,  1.45f }, { 0.84f, 0.58f, 0.78f } },
+            { {  0.20f, 6.25f,  0.15f }, { 1.15f, 0.78f, 1.08f } },
+            { { -0.75f, 6.15f,  0.30f }, { 0.92f, 0.66f, 0.86f } },
+            { {  1.05f, 6.05f,  0.40f }, { 0.90f, 0.64f, 0.84f } },
+            { {  0.15f, 6.80f, -0.15f }, { 0.92f, 0.62f, 0.86f } },
+            { { -1.95f, 5.00f, -0.95f }, { 0.84f, 0.58f, 0.80f } },
+            { {  2.20f, 5.10f,  0.85f }, { 0.84f, 0.56f, 0.78f } },
+            { { -0.35f, 4.85f,  0.60f }, { 0.74f, 0.50f, 0.70f } },
+            { {  0.65f, 4.95f,  0.55f }, { 0.76f, 0.52f, 0.72f } },
+            { { -1.15f, 6.45f, -0.35f }, { 0.80f, 0.56f, 0.76f } },
+            { {  0.95f, 6.50f, -0.45f }, { 0.82f, 0.56f, 0.76f } },
+            { { -2.85f, 5.05f,  1.15f }, { 0.68f, 0.46f, 0.64f } },
+            { {  2.85f, 5.20f, -0.95f }, { 0.70f, 0.46f, 0.66f } },
+            { {  0.15f, 5.75f,  1.25f }, { 0.76f, 0.54f, 0.72f } },
+            { { -0.25f, 6.65f,  0.65f }, { 0.74f, 0.50f, 0.70f } }
+        }};
+
+        const Vec4 colBottom{ 0.72f, 0.34f, 0.52f, 0.35f }; // Rich magenta-rose shaded sprig base
+        const Vec4 colTop   { 1.00f, 0.90f, 0.95f, 0.95f }; // Luminous sunlit cream-pink blossom tips
+        for (u32 i = 0; i < static_cast<u32>(puffs.size()); ++i)
+        {
+            wb.addDisplacedSphere(
+                bCanopy, puffs[i].center, puffs[i].radii,
+                12, 9, 3.8f, 0.32f, seed + i * 29u, colBottom, colTop, false);
+        }
+
+        return wb.finalize("BlossomTree");
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. Sculpted Flowering Mountain Shrub (Lush Emerald Leaf Clusters + Delicate Golden Wildflowers)
+    // -------------------------------------------------------------------------
+    std::unique_ptr<Mesh> WorldMeshFactory::createFloweringShrub(u32 seed)
+    {
+        WorldBuilder wb;
+        const u32 bLeaves  = wb.bucket("ShrubLeaves",  "StylizedEmeraldShrub");
+        const u32 bFlowers = wb.bucket("ShrubFlowers", "GoldenShrubFoliage");
+        wb.setBucketRadialNormals(bLeaves,  { 0.0f, 0.42f, 0.0f }, 0.65f);
+        wb.setBucketRadialNormals(bFlowers, { 0.0f, 0.68f, 0.0f }, 0.72f);
+
+        struct Lobe { Vec3 c; Vec3 r; };
+        const std::array<Lobe, 10> leaves = {{
+            { {  0.00f, 0.44f,  0.00f }, { 0.56f, 0.42f, 0.54f } },
+            { { -0.46f, 0.34f,  0.18f }, { 0.40f, 0.32f, 0.38f } },
+            { {  0.46f, 0.36f, -0.14f }, { 0.42f, 0.34f, 0.40f } },
+            { {  0.12f, 0.32f,  0.44f }, { 0.38f, 0.30f, 0.36f } },
+            { { -0.18f, 0.34f, -0.42f }, { 0.40f, 0.32f, 0.38f } },
+            { { -0.22f, 0.62f,  0.12f }, { 0.34f, 0.28f, 0.32f } },
+            { {  0.24f, 0.60f, -0.10f }, { 0.32f, 0.26f, 0.30f } },
+            { {  0.34f, 0.42f,  0.32f }, { 0.30f, 0.26f, 0.30f } },
+            { { -0.34f, 0.40f, -0.28f }, { 0.32f, 0.26f, 0.30f } },
+            { {  0.02f, 0.74f,  0.02f }, { 0.28f, 0.24f, 0.28f } }
+        }};
+
+        // Deep forest emerald base -> vibrant sunlit grass-green upper tufts
+        const Vec4 leafBase{ 0.35f, 0.58f, 0.28f, 0.12f };
+        const Vec4 leafTip { 0.78f, 1.00f, 0.42f, 0.85f };
+        for (u32 i = 0; i < static_cast<u32>(leaves.size()); ++i)
+        {
+            wb.addDisplacedSphere(
+                bLeaves, leaves[i].c, leaves[i].r,
+                10, 8, 4.2f, 0.34f, seed + i * 31u, leafBase, leafTip, false);
+        }
+
+        // Delicate small golden wildflower clusters perched across the crown of the emerald bush!
+        const std::array<Lobe, 9> flowers = {{
+            { { -0.26f, 0.84f,  0.16f }, { 0.15f, 0.13f, 0.15f } },
+            { {  0.22f, 0.82f, -0.14f }, { 0.14f, 0.12f, 0.14f } },
+            { {  0.02f, 0.94f,  0.04f }, { 0.16f, 0.13f, 0.16f } },
+            { { -0.52f, 0.58f,  0.24f }, { 0.13f, 0.11f, 0.13f } },
+            { {  0.50f, 0.62f, -0.16f }, { 0.13f, 0.11f, 0.13f } },
+            { {  0.18f, 0.60f,  0.46f }, { 0.12f, 0.10f, 0.12f } },
+            { { -0.20f, 0.62f, -0.44f }, { 0.12f, 0.10f, 0.12f } },
+            { {  0.38f, 0.68f,  0.28f }, { 0.12f, 0.10f, 0.12f } },
+            { { -0.36f, 0.66f, -0.24f }, { 0.12f, 0.10f, 0.12f } }
+        }};
+        const Vec4 flwBase{ 0.90f, 0.72f, 0.14f, 0.45f };
+        const Vec4 flwTip { 1.00f, 0.98f, 0.45f, 0.95f };
+        for (u32 i = 0; i < static_cast<u32>(flowers.size()); ++i)
+        {
+            wb.addDisplacedSphere(
+                bFlowers, flowers[i].c, flowers[i].r,
+                8, 6, 3.6f, 0.28f, seed + 500u + i * 19u, flwBase, flwTip, false);
+        }
+
+        return wb.finalize("FloweringShrub");
+    }
+
+    // -------------------------------------------------------------------------
+    // 14. Traditional Shrine Pathway Lantern Post (Vermilion Wood + Glowing Paper Lamp)
+    // -------------------------------------------------------------------------
+    std::unique_ptr<Mesh> WorldMeshFactory::createStoneLantern()
+    {
+        WorldBuilder wb;
+        const u32 bBase = wb.bucket("LanternBase", "MossyStoneSteps");
+        const u32 bWood = wb.bucket("LanternWood", "VermilionLanternWood");
+        const u32 bLamp = wb.bucket("LanternGlow", "EmissiveAmber");
+
+        // Mossy stepped stone footing
+        wb.addOrientedBox(bBase, { 0.0f, 0.10f, 0.0f }, { 0.36f, 0.10f, 0.36f }, Quat::identity());
+        wb.addOrientedBox(bBase, { 0.0f, 0.25f, 0.0f }, { 0.26f, 0.06f, 0.26f }, Quat::identity());
+
+        // Vermilion central wooden post + cross-brace brackets
+        wb.addOrientedBox(bWood, { 0.0f, 0.98f, 0.0f }, { 0.095f, 0.72f, 0.095f }, Quat::identity());
+        wb.addOrientedBox(bWood, { 0.0f, 1.48f, 0.0f }, { 0.34f,  0.045f, 0.075f }, Quat::identity());
+        wb.addOrientedBox(bWood, { 0.0f, 1.48f, 0.0f }, { 0.075f, 0.045f, 0.34f  }, Quat::identity());
+        // Lantern tray platform
+        wb.addOrientedBox(bWood, { 0.0f, 1.62f, 0.0f }, { 0.28f,  0.045f, 0.28f  }, Quat::identity());
+
+        // Warm glowing amber rice-paper lamp core
+        wb.addOrientedBox(bLamp, { 0.0f, 1.88f, 0.0f }, { 0.17f, 0.21f, 0.17f }, Quat::identity(), { 1.0f, 0.90f, 0.65f, 1.0f });
+
+        // 4 dark vermilion corner lattice mullions around lamp
+        for (int cx = -1; cx <= 1; cx += 2)
+        {
+            for (int cz = -1; cz <= 1; cz += 2)
+            {
+                wb.addOrientedBox(bWood, { cx * 0.185f, 1.88f, cz * 0.185f }, { 0.025f, 0.23f, 0.025f }, Quat::identity());
+            }
+        }
+
+        // Sweeping double-tiered pagoda roof eaves + finial
+        wb.addOrientedBox(bWood, { 0.0f, 2.13f, 0.0f }, { 0.44f, 0.035f, 0.44f }, Quat::identity());
+        wb.addOrientedBox(bWood, { 0.0f, 2.20f, 0.0f }, { 0.32f, 0.042f, 0.32f }, Quat::identity());
+        wb.addOrientedBox(bWood, { 0.0f, 2.28f, 0.0f }, { 0.18f, 0.045f, 0.18f }, Quat::identity());
+        wb.addOrientedBox(bWood, { 0.0f, 2.37f, 0.0f }, { 0.06f, 0.065f, 0.06f }, Quat::identity());
+
+        return wb.finalize("StoneLantern");
+    }
+
+    // -------------------------------------------------------------------------
+    // 15. Sculpted Stratified Terraced Cliff Bluff / Cavern Overhang Slab
+    // -------------------------------------------------------------------------
+    std::unique_ptr<Mesh> WorldMeshFactory::createTerracedCliff(f32 width, f32 height, f32 depth, u32 seed)
+    {
+        WorldBuilder wb;
+        const u32 bRock = wb.bucket("CliffRock", "PainterlyOchreCliff");
+
+        // Sculpt 4 stacked stratified geological rock ledges with chiselled overhang faces!
+        const int layers = 4;
+        for (int l = 0; l < layers; ++l)
+        {
+            const f32 t = static_cast<f32>(l) / static_cast<f32>(layers - 1);
+            const f32 yCenter = (t - 0.5f) * height * 0.78f;
+            const f32 xOff = (WorldBuilder::hash3(static_cast<f32>(l), 1.3f, 2.7f, seed) - 0.5f) * width * 0.14f;
+            const f32 zOff = (l == layers - 1) ? depth * 0.10f : (WorldBuilder::hash3(3.1f, static_cast<f32>(l), 4.9f, seed) - 0.5f) * depth * 0.12f;
+            const Vec3 radii{
+                width  * (0.50f + 0.06f * std::sin(t * kPi)),
+                height * (0.28f - 0.03f * t),
+                depth  * (0.48f + 0.08f * t)
+            };
+            const f32 vDark = 0.72f + 0.16f * t;
+            const f32 vLit  = 0.90f + 0.10f * t;
+            wb.addDisplacedSphere(
+                bRock, { xOff, yCenter, zOff }, radii,
+                16, 10, 1.9f, 0.20f, seed + static_cast<u32>(l * 53),
+                { vDark, vDark * 0.94f, vDark * 0.86f, 1.0f },
+                { vLit,  vLit  * 0.97f, vLit  * 0.92f, 1.0f },
+                true);
+        }
+
+        return wb.finalize("TerracedCliff");
+    }
+
+    // -------------------------------------------------------------------------
+    // 16. Mossy Carved Stone Staircase Flight (Weathered Mountain Path Steps)
+    // -------------------------------------------------------------------------
+    std::unique_ptr<Mesh> WorldMeshFactory::createStoneStairs(u32 steps, f32 width, f32 rise, f32 run)
+    {
+        WorldBuilder wb;
+        const u32 bSteps = wb.bucket("StoneStairSteps", "MossyStoneSteps");
+        steps = std::clamp(steps, 2u, 24u);
+
+        for (u32 s = 0; s < steps; ++s)
+        {
+            const f32 sf = static_cast<f32>(s);
+            const f32 yTop = (sf + 1.0f) * rise;
+            const f32 zMid = sf * run;
+            // Split each step into 2-3 slightly irregular hand-laid weathered stone slabs
+            const f32 halfW = width * 0.5f;
+            const f32 split = (s % 2 == 0) ? -0.18f * halfW : 0.22f * halfW;
+
+            const f32 wL = (split - (-halfW)) * 0.5f;
+            const f32 xL = -halfW + wL;
+            const f32 wR = (halfW - split) * 0.5f;
+            const f32 xR = split + wR;
+
+            const f32 jitterL = (s % 3 == 0 ? 0.014f : -0.010f);
+            const f32 jitterR = (s % 2 == 0 ? -0.012f : 0.015f);
+            const f32 shadeL = 0.86f + 0.10f * static_cast<f32>(s % 3) * 0.5f;
+            const f32 shadeR = 0.84f + 0.12f * static_cast<f32>((s + 1) % 3) * 0.5f;
+
+            wb.addOrientedBox(bSteps,
+                { xL, yTop * 0.5f + jitterL, zMid },
+                { (std::max)(0.2f, wL - 0.025f), yTop * 0.5f, run * 0.52f },
+                Quat::fromEulerDeg({ 0.0f, jitterL * 40.0f, 0.0f }),
+                { shadeL, shadeL * 1.02f, shadeL * 0.96f, 1.0f });
+
+            wb.addOrientedBox(bSteps,
+                { xR, yTop * 0.5f + jitterR, zMid },
+                { (std::max)(0.2f, wR - 0.025f), yTop * 0.5f, run * 0.52f },
+                Quat::fromEulerDeg({ 0.0f, jitterR * 35.0f, 0.0f }),
+                { shadeR, shadeR * 1.03f, shadeR * 0.95f, 1.0f });
+
+            // Low weathered flanking stone kerb blocks every other step
+            if (s % 2 == 0)
+            {
+                wb.addOrientedBox(bSteps,
+                    { -halfW - 0.16f, yTop * 0.5f + 0.10f, zMid + run * 0.2f },
+                    { 0.15f, yTop * 0.5f + 0.10f, run * 0.88f },
+                    Quat::identity(),
+                    { 0.78f, 0.86f, 0.74f, 1.0f });
+                wb.addOrientedBox(bSteps,
+                    {  halfW + 0.16f, yTop * 0.5f + 0.10f, zMid + run * 0.2f },
+                    { 0.15f, yTop * 0.5f + 0.10f, run * 0.88f },
+                    Quat::identity(),
+                    { 0.78f, 0.86f, 0.74f, 1.0f });
+            }
+        }
+
+        return wb.finalize("StoneStairs");
     }
 }

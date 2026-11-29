@@ -32,15 +32,28 @@ cbuffer PostProcessCB : register(b0)
     float gRtShadowStrength;   // > 0 when Hardware DXR 1.1 RT Soft Shadows active
     float gRtAoStrength;       // > 0 when Hardware DXR 1.1 RTAO active
     float gRtBounceStrength;   // > 0 for subtle DXR Sky Bounce GI lift
+    float gVolFogStrength;     // > 0 when 3D Volumetric Fog & Light Shafts active
+
+    float gRtReflStrength;     // > 0 when Hardware DXR 1.1 Glossy Reflections active
+    float gContactShadowStr;   // > 0 for Screen-Space Micro Contact Shadows
+    float gWeatherWetness;     // Boosts DXR reflections on wet rain-slick surfaces
+    float gTerrorPulse;        // > 0 in Horror Terror Radius (pulsing crimson heartbeat edge vignette!)
+
+    float gAutoExposureEnable; // > 0.5 multiplies gExposure by GPU Histogram Adapted Exposure (t7)
+    float gUnderwaterWeight;   // > 0 when camera is submerged underwater (cyan absorption + caustic ripple!)
+    float gElapsedTime;        // Animated underwater caustic ripple time
     float gPad0;
 };
 
-Texture2D<float4> gHdrScene : register(t0);
-Texture2D<float4> gBloomTex : register(t1);
-Texture2D<float>  gSsaoTex  : register(t2);
-Texture2D<float>  gDepthTex : register(t3);
-Texture2D<float4> gRtGiTex  : register(t4);
-SamplerState      gLinear   : register(s0);
+Texture2D<float4>         gHdrScene     : register(t0);
+Texture2D<float4>         gBloomTex     : register(t1);
+Texture2D<float>          gSsaoTex      : register(t2);
+Texture2D<float>          gDepthTex     : register(t3);
+Texture2D<float4>         gRtGiTex      : register(t4);
+Texture2D<float4>         gVolFogTex    : register(t5);
+Texture2D<float4>         gRtReflTex    : register(t6);
+StructuredBuffer<float>   gAutoExposure : register(t7);
+SamplerState              gLinear       : register(s0);
 
 struct VSOut
 {
@@ -86,66 +99,31 @@ float3 AgXTonemap(float3 col)
 
 float3 SampleSceneHdr(float2 uv)
 {
-    float3 hdr = gHdrScene.Sample(gLinear, uv).rgb;
-    float depth = gDepthTex.Sample(gLinear, uv);
-
-    // Subtle Bokeh Depth-of-Field blur when enabled
-    if (gDofStrength > 0.001 && depth < 0.9998)
+    if (gUnderwaterWeight > 0.01)
     {
-        float coc = saturate(abs(depth - gDofFocusDepth) * 14.0) * gDofStrength * 3.5;
-        if (coc > 0.08)
-        {
-            float2 px = float2(gInvScreenX, gInvScreenY) * coc;
-            float3 blur = hdr
-                + gHdrScene.Sample(gLinear, uv + float2( px.x,  px.y)).rgb
-                + gHdrScene.Sample(gLinear, uv + float2(-px.x,  px.y)).rgb
-                + gHdrScene.Sample(gLinear, uv + float2( px.x, -px.y)).rgb
-                + gHdrScene.Sample(gLinear, uv + float2(-px.x, -px.y)).rgb;
-            hdr = lerp(hdr, blur * 0.2, saturate(coc * 0.45));
-        }
+        float2 ripple = float2(
+            sin(uv.y * 28.0 + gElapsedTime * 3.4),
+            cos(uv.x * 24.0 + gElapsedTime * 2.9)) * (0.0028 * gUnderwaterWeight);
+        uv = clamp(uv + ripple, float2(0.001, 0.001), float2(0.999, 0.999));
     }
 
-    if (depth < 0.9998)
+    float3 hdr = gHdrScene.Sample(gLinear, uv).rgb;
+
+    // 3D Volumetric Fog & Local Torch/Flashlight/Sun Light Shaft Composite (applies to geometry & sky!)
+    if (gVolFogStrength > 0.001)
     {
-        float lum = dot(hdr, float3(0.2126, 0.7152, 0.0722));
-        float emissiveProtect = saturate((lum - 1.35) * 0.65);
+        float4 vol = gVolFogTex.Sample(gLinear, uv);
+        float tr = lerp(1.0, saturate(vol.a), gVolFogStrength);
+        hdr = hdr * tr + vol.rgb * gVolFogStrength;
+    }
 
-        // Hardware DXR 1.1 RT Soft Shadows + RT Ambient Occlusion + Sky Bounce GI
-        if (gRtShadowStrength > 0.001 || gRtAoStrength > 0.001 || gRtBounceStrength > 0.001)
-        {
-            float4 rt = gRtGiTex.Sample(gLinear, uv);
-            float valid = saturate(rt.a * 2.0);
-
-            // Contact-hardening RT soft sun shadow reinforcement
-            if (gRtShadowStrength > 0.001)
-            {
-                float rtSh = lerp(1.0, lerp(0.54, 1.0, rt.r), gRtShadowStrength * valid);
-                hdr *= lerp(rtSh, 1.0, emissiveProtect);
-            }
-
-            // Hardware DXR Ambient Occlusion (true 3D geometry occlusion!)
-            if (gRtAoStrength > 0.001)
-            {
-                float rtAo = lerp(1.0, rt.g, gRtAoStrength * valid);
-                hdr *= lerp(rtAo, 1.0, emissiveProtect);
-            }
-
-            // Sky Bounce GI indirect color richness
-            if (gRtBounceStrength > 0.001)
-            {
-                float3 skyLift = float3(0.68, 0.84, 1.05) * (rt.b * 0.085 * gRtBounceStrength * valid);
-                hdr += hdr * skyLift * (1.0 - emissiveProtect);
-            }
-        }
-
-        // Compute GTAO (blended subtly alongside RTAO or standalone on non-DXR GPUs)
-        if (gSsaoStrength > 0.001)
-        {
-            float ao = gSsaoTex.Sample(gLinear, uv);
-            float effectiveSsao = (gRtAoStrength > 0.001) ? (gSsaoStrength * 0.35) : gSsaoStrength;
-            float aoMul = lerp(lerp(1.0, ao, effectiveSsao), 1.0, emissiveProtect);
-            hdr *= aoMul;
-        }
+    // Underwater Beer-Lambert teal depth absorption + subtle caustic shimmer
+    if (gUnderwaterWeight > 0.01)
+    {
+        float depth = gDepthTex.Sample(gLinear, uv);
+        float waterFog = saturate(depth * depth * 0.65) * gUnderwaterWeight;
+        hdr *= lerp(float3(1.0, 1.0, 1.0), float3(0.55, 0.88, 0.96), gUnderwaterWeight * 0.72);
+        hdr = lerp(hdr, float3(0.03, 0.16, 0.24), waterFog * 0.78);
     }
 
     return hdr;
@@ -155,7 +133,9 @@ float3 TonemapSample(float2 uv)
 {
     float3 hdr   = SampleSceneHdr(uv);
     float3 bloom = (gBloomIntensity > 1e-5) ? gBloomTex.Sample(gLinear, uv).rgb : float3(0, 0, 0);
-    float3 c = (hdr + bloom * gBloomIntensity) * gExposure;
+    float adapted = (gAutoExposureEnable > 0.5) ? clamp(gAutoExposure[0], 0.45, 1.65) : 1.0;
+    float finalExp = (gAutoExposureEnable > 0.5) ? (adapted * (gExposure / 1.12)) : gExposure;
+    float3 c = (hdr + bloom * gBloomIntensity) * finalExp;
     if (gTonemapMode == 0)      return ACESFilmic(c);
     else if (gTonemapMode == 1) return AgXTonemap(c);
     else if (gTonemapMode == 2) return c / (1.0 + c);
@@ -247,6 +227,16 @@ float4 PSMain(VSOut input) : SV_Target
         float bounce = gRtGiTex.Sample(gLinear, uv).b;
         return float4(bounce * 0.72, bounce * 0.88, bounce, 1.0);
     }
+    if (gDebugViewMode == 11)
+    {
+        float4 vol = gVolFogTex.Sample(gLinear, uv);
+        return float4(ACESFilmic(vol.rgb * 2.4), 1.0);
+    }
+    if (gDebugViewMode == 12)
+    {
+        float4 rf = gRtReflTex.Sample(gLinear, uv);
+        return float4(ACESFilmic(rf.rgb), 1.0);
+    }
 
     float3 color = TonemapSample(uv);
     if (gFxaaEnabled > 0.5)
@@ -305,6 +295,13 @@ float4 PSMain(VSOut input) : SV_Target
         float dist2 = dot(centered, centered);
         float vig = saturate(1.0 - dist2 * gVignetteStrength * 2.2);
         color *= lerp(1.0, vig * vig, 0.85);
+    }
+
+    // Terror Radius / Storm Damage Pulsing Crimson Heartbeat Edge Vignette
+    if (gTerrorPulse > 0.005)
+    {
+        float edge = saturate(dot(centered, centered) * 3.1 - 0.18);
+        color = lerp(color, float3(0.58, 0.03, 0.05), saturate(edge * gTerrorPulse * 0.78));
     }
 
     return float4(pow(max(color, 0.0), 1.0 / max(gGamma, 0.1)), 1.0);

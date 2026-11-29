@@ -6,24 +6,33 @@
 #include <Acheron/Core/Json.h>
 #include <Acheron/Core/Logger.h>
 #include <Acheron/ECS/Registry.h>
+#include <Acheron/Audio/AudioEngine.h>
+#include <Acheron/Gameplay/BuildSystem.h>
 #include <Acheron/Gameplay/GameplayFramework.h>
 #include <Acheron/Gameplay/Reflection.h>
+#include <Acheron/Gameplay/SaveGameManager.h>
 #include <Acheron/Math/Math.h>
+#include <Acheron/Network/NetworkManager.h>
 #include <Acheron/Physics/PhysicsWorld.h>
 #include <Acheron/Project/ProjectManager.h>
 #include <Acheron/RHI/D3D12ShaderCompiler.h>
+#include <Acheron/Scene/RealmTemplate.h>
 #include <Acheron/Scene/SceneSerializer.h>
+#include "Samples/SampleDirectives.h"
 #include <Acheron/Scripting/AcheronScript.h>
 #include <Acheron/Scripting/ConduitGraph.h>
 #include <Acheron/Shaders/PrismGraph.h>
 #include <Acheron/UI/AcheronFont.h>
 #include <Acheron/VFX/EmberVFX.h>
 #include <Acheron/World/Landscape.h>
+#include <Acheron/World/WorldPartition.h>
 #include <Windows.h>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <iostream>
 #include <string>
+#include <thread>
 
 namespace
 {
@@ -486,6 +495,680 @@ namespace
                 "Multi-Track Sequencer interpolates Transform, Light Intensity & Cinematic Camera FOV accurately");
         }
 
+        // 16. Acheron 7.0: Next-Gen HLSL SM 6.0 / 6.5 Shaders (TAA, VolumetricFog, SnowTrail, Decals, GPU Grass, DXR Reflections)
+        {
+            rhi::D3D12ShaderCompiler compiler;
+            const auto taaCS    = compiler.compileFromFile(L"Shaders/TaaResolve.hlsl",      L"CSMain",           L"cs_6_0");
+            const auto volGenCS = compiler.compileFromFile(L"Shaders/VolumetricFog.hlsl",   L"CSMain",           L"cs_6_0");
+            const auto volBlrCS = compiler.compileFromFile(L"Shaders/VolumetricFog.hlsl",   L"CSVolumetricBlur", L"cs_6_0");
+            const auto snTrCS   = compiler.compileFromFile(L"Shaders/SnowTrail.hlsl",       L"CSMain",           L"cs_6_0");
+            const auto decVS    = compiler.compileFromFile(L"Shaders/DecalPass.hlsl",       L"VSMain",           L"vs_6_0");
+            const auto decPS    = compiler.compileFromFile(L"Shaders/DecalPass.hlsl",       L"PSMain",           L"ps_6_0");
+            const auto grsVS    = compiler.compileFromFile(L"Shaders/GrassInstanced.hlsl",  L"VSMain",           L"vs_6_0");
+            const auto grsPS    = compiler.compileFromFile(L"Shaders/GrassInstanced.hlsl",  L"PSMain",           L"ps_6_0");
+            const auto dxrCS    = compiler.compileFromFile(L"Shaders/RaytracedGI.hlsl",     L"CSMain",           L"cs_6_5");
+            const auto pbrPS    = compiler.compileFromFile(L"Shaders/PbrForward.hlsl",      L"PSMain",           L"ps_6_0");
+            const auto ppPS     = compiler.compileFromFile(L"Shaders/PostProcess.hlsl",     L"PSMain",           L"ps_6_0");
+
+            expect(taaCS.has_value() && taaCS->isValid(), "Acheron 7.0 TaaResolve.hlsl (cs_6_0) compiles cleanly");
+            expect(volGenCS.has_value() && volBlrCS.has_value(), "Acheron 7.0 VolumetricFog.hlsl (CSMain + Blur, cs_6_0) compiles cleanly");
+            expect(snTrCS.has_value() && snTrCS->isValid(), "Acheron 7.0 SnowTrail.hlsl (cs_6_0) compiles cleanly");
+            expect(decVS.has_value() && decPS.has_value(), "Acheron 7.0 DecalPass.hlsl (vs_6_0/ps_6_0) compiles cleanly");
+            expect(grsVS.has_value() && grsPS.has_value(), "Acheron 7.0 GrassInstanced.hlsl (vs_6_0/ps_6_0) compiles cleanly");
+            expect(dxrCS.has_value() && pbrPS.has_value() && ppPS.has_value(),
+                "Acheron 7.0 DXR 1.1 Reflections (cs_6_5), POM/Snow PbrForward & PostProcess shaders compile cleanly");
+        }
+
+        // 17. Acheron 7.0: PhysicsWorld::sphereCast & overlapSphere Queries
+        {
+            Scene sc("PhysicsQueryTest");
+            const auto wall = sc.createEntity("Wall");
+            sc.registry().get<ecs::TransformComponent>(wall).position = { 0.0f, 1.5f, 5.0f };
+            sc.registry().emplace<ecs::ColliderComponent>(wall, ecs::ColliderComponent{
+                .shape = ecs::ColliderShape::Box, .halfExtents = { 2.0f, 2.0f, 0.5f }
+            });
+            sc.updateWorldTransforms();
+
+            rhi::D3D12Device nullDevCheck = [&]() -> rhi::D3D12Device {
+                rhi::DeviceDesc dd{};
+                return rhi::D3D12Device(dd);
+            }();
+            AssetManager am(nullDevCheck);
+            const auto hit = PhysicsWorld::sphereCast(sc, am, { 0.0f, 1.5f, 0.0f }, { 0.0f, 0.0f, 1.0f }, 0.25f, 12.0f);
+            const auto ov  = PhysicsWorld::overlapSphere(sc, { 0.0f, 1.5f, 4.0f }, 1.2f);
+            expect(hit.hit && hit.entity == wall && hit.distance > 3.9f && hit.distance < 4.5f && ov.size() == 1 && ov[0] == wall,
+                "PhysicsWorld::sphereCast & overlapSphere accurately detect colliders for camera arm & combat");
+        }
+
+        // 18. Acheron 7.0: CombatStats, Inventory Crafting & .achsave JSON Roundtrip
+        {
+            namespace fs = std::filesystem;
+            Scene sc("GlacialSaveTest");
+            const auto hero = sc.createEntity("Player_Sentinel");
+            sc.registry().get<ecs::TagComponent>(hero).tag = "Player";
+            sc.registry().get<ecs::TransformComponent>(hero).position = { 3.5f, 1.2f, -2.5f };
+
+            auto& cs = sc.registry().emplace<ecs::CombatStatsComponent>(hero);
+            cs.armor = 0.2f;
+            const f32 dealt = cs.applyDamage(25.0f); // 20 dmg -> 80 HP
+            cs.invulnTimer = 0.0f;
+            cs.heal(5.0f); // 85 HP
+
+            auto& inv = sc.registry().emplace<ecs::InventoryComponent>(hero);
+            inv.addItem("Wood", 2);
+            inv.addItem("Arrows", 6);
+            const bool crafted = inv.craftArrows(); // Wood: 1, Arrows: 10
+            inv.addItem("Relic", 1);
+
+            const auto lever = sc.createEntity("Ancient_Lever");
+            auto& ic = sc.registry().emplace<ecs::InteractableComponent>(lever);
+            ic.used = true;
+
+            const fs::path svPath = fs::temp_directory_path() / "acheron_v7_test.achsave";
+            const auto svRes = SaveGameManager::saveToFile(svPath.string(), sc, 450);
+
+            // Mutate scene state, then reload from .achsave!
+            sc.registry().get<ecs::TransformComponent>(hero).position = { 0.0f, 0.0f, 0.0f };
+            cs.hp = 10.0f;
+            inv.items.clear();
+            ic.used = false;
+
+            i32 restoredScore = 0;
+            const auto ldRes = SaveGameManager::loadFromFile(svPath.string(), sc, &restoredScore);
+            std::error_code ec;
+            fs::remove(svPath, ec);
+
+            expect(std::abs(dealt - 20.0f) < 1e-3f && crafted && inv.countOf("Arrows") == 10 && inv.countOf("Wood") == 1,
+                "CombatStats armor/damage/heal & Inventory arrow crafting operate accurately");
+            expect(svRes.has_value() && ldRes.has_value() && restoredScore == 450 &&
+                   std::abs(cs.hp - 85.0f) < 1e-2f &&
+                   std::abs(sc.registry().get<ecs::TransformComponent>(hero).position.x - 3.5f) < 1e-2f &&
+                   ic.used && inv.countOf("Relic") == 1,
+                "SaveGameManager persists & restores player transform, vitals, inventory, score & world state (.achsave)");
+        }
+
+        // 19. Acheron 7.0: 3D Spatial Audio Listener & GlacialExpeditionDirective Registration
+        {
+            AudioEngine audio;
+            audio.updateListener({ 1.0f, 2.0f, 3.0f }, { 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f, 0.0f });
+            const auto dirObj = ClassRegistry::instance().create("GlacialExpeditionDirective");
+            expect(std::abs(audio.listenerPosition().z - 3.0f) < 1e-4f && dirObj != nullptr,
+                "3D Spatial Audio listener state & GlacialExpeditionDirective class registration verified");
+        }
+
+        // 20. Acheron 8.0: Deferred PBR G-Buffer, Deferred Lighting, Deferred Decals, StormWall & Roughness DXR 1.1 Shaders
+        {
+            rhi::D3D12ShaderCompiler compiler;
+            const auto gbVS = compiler.compileFromFile(L"Shaders/GBufferPass.hlsl",      L"VSMain", L"vs_6_0");
+            const auto gbPS = compiler.compileFromFile(L"Shaders/GBufferPass.hlsl",      L"PSMain", L"ps_6_0");
+            const auto dlVS = compiler.compileFromFile(L"Shaders/DeferredLighting.hlsl", L"VSMain", L"vs_6_0");
+            const auto dlPS = compiler.compileFromFile(L"Shaders/DeferredLighting.hlsl", L"PSMain", L"ps_6_0");
+            const auto swVS = compiler.compileFromFile(L"Shaders/StormWall.hlsl",        L"VSMain", L"vs_6_0");
+            const auto swPS = compiler.compileFromFile(L"Shaders/StormWall.hlsl",        L"PSMain", L"ps_6_0");
+            const auto rtCS = compiler.compileFromFile(L"Shaders/RaytracedGI.hlsl",      L"CSMain", L"cs_6_5");
+
+            expect(gbVS.has_value() && gbPS.has_value(),
+                "Acheron 8.0 GBufferPass.hlsl (4-MRT Deferred G-Buffer, vs_6_0/ps_6_0) compiles cleanly");
+            expect(dlVS.has_value() && dlPS.has_value(),
+                "Acheron 8.0 DeferredLighting.hlsl (128-Light Deferred PBR + DXR, vs_6_0/ps_6_0) compiles cleanly");
+            expect(swVS.has_value() && swPS.has_value(),
+                "Acheron 8.0 StormWall.hlsl (Procedural 3D Plasma Storm Barrier, vs_6_0/ps_6_0) compiles cleanly");
+            expect(rtCS.has_value() && rtCS->isValid(),
+                "Acheron 8.0 RaytracedGI.hlsl (Exact G-Buffer Normal & GGX Roughness Cone DXR 1.1, cs_6_5) compiles cleanly");
+        }
+
+        // 21. Acheron 8.0: World Partition Cell Streaming & Distance LOD0/LOD1/LOD2 Transitions
+        {
+            Scene sc("WorldPartitionTest");
+            const auto nearEnt = sc.createEntity("PropNear");
+            sc.registry().get<ecs::TransformComponent>(nearEnt).position = { 8.0f, 0.0f, 4.0f };
+            sc.registry().emplace<ecs::MeshRendererComponent>(nearEnt);
+
+            const auto midEnt = sc.createEntity("PropMid");
+            sc.registry().get<ecs::TransformComponent>(midEnt).position = { 56.0f, 0.0f, 0.0f };
+            sc.registry().emplace<ecs::MeshRendererComponent>(midEnt);
+
+            const auto farEnt = sc.createEntity("PropFar");
+            sc.registry().get<ecs::TransformComponent>(farEnt).position = { 180.0f, 0.0f, 180.0f };
+            sc.registry().emplace<ecs::MeshRendererComponent>(farEnt);
+            sc.updateWorldTransforms();
+
+            WorldPartitionSystem wp;
+            wp.assignCells(sc, 24.0f);
+            wp.update(sc, { 0.0f, 0.0f, 0.0f }, 110.0f);
+
+            const auto& nCell = sc.registry().get<ecs::WorldStreamCellComponent>(nearEnt);
+            const auto& mCell = sc.registry().get<ecs::WorldStreamCellComponent>(midEnt);
+            const auto& fCell = sc.registry().get<ecs::WorldStreamCellComponent>(farEnt);
+            expect(nCell.streamedIn && nCell.activeLod == 0 && mCell.streamedIn && mCell.activeLod == 1 && !fCell.streamedIn,
+                "WorldPartitionSystem streams cells in/out and assigns LOD0/LOD1/Culled accurately by distance");
+            expect(wp.stats().totalCells == 3 && wp.stats().activeCells == 2 && wp.stats().culledEntities == 1,
+                "WorldPartitionSystem reports exact active cell & culled entity telemetry");
+        }
+
+        // 22. Acheron 8.0: Destructible Prop Shattering into Dynamic Physics Debris & Resource Harvesting
+        {
+            rhi::DeviceDesc dd{};
+            rhi::D3D12Device dev(dd);
+            AssetManager am(dev);
+            am.initializeBuiltins();
+
+            Scene sc("DestructibleTest");
+            auto player = sc.spawnCharacter(am, "Player_Sentinel", { 0.0f, 0.0f, 0.0f }, "SentinelAvatar", "Idle");
+            const i32 woodBefore = sc.registry().get<ecs::InventoryComponent>(player).countOf("Wood");
+
+            auto crate = sc.spawnPrimitive(am, "TimberCrate", "Cube", "CarvedLimestone", { 2.0f, 0.5f, 2.0f });
+            auto& dest = sc.registry().emplace<ecs::DestructibleComponent>(crate, ecs::DestructibleComponent{
+                .hp = 50.0f, .maxHp = 50.0f, .harvestResource = "Wood", .harvestYield = 6, .debrisCount = 5
+            });
+            sc.updateWorldTransforms();
+
+            const bool hit1Shatter = dest.applyDamage(20.0f);
+            const bool hit2Shatter = dest.applyDamage(35.0f);
+            GameplayContext ctx{};
+            ctx.scene = &sc;
+            ctx.assets = &am;
+            const usize entitiesBefore = sc.registry().entityCount();
+            const bool didShatter = sc.shatterDestructible(crate, { 0.0f, 0.2f, 1.0f }, am, &ctx);
+            const usize entitiesAfter = sc.registry().entityCount();
+            const i32 woodAfter = sc.registry().get<ecs::InventoryComponent>(player).countOf("Wood");
+
+            expect(!hit1Shatter && hit2Shatter && didShatter && (entitiesAfter >= entitiesBefore + 5),
+                "DestructibleComponent shatters at 0 HP and spawns dynamic rigid-body debris chunks");
+            expect(woodAfter == woodBefore + 6,
+                "Shattering a Destructible prop harvests configured materials directly into player inventory");
+        }
+
+        // 23. Acheron 8.0: Tactical 3D Grid BuildSystem Snapping, Affordability & Piece Placement
+        {
+            rhi::DeviceDesc dd{};
+            rhi::D3D12Device dev(dd);
+            AssetManager am(dev);
+            am.initializeBuiltins();
+
+            Scene sc("BuildGridTest");
+            ecs::InventoryComponent inv;
+            inv.addItem("Wood", 4);
+
+            const BuildPreview pvWall = BuildSystem::computePreview({ 1.1f, 0.0f, 0.4f }, { 0.0f, 0.0f, 1.0f }, 0, 0.0f, sc, &inv);
+            const bool snapped = (std::abs(std::fmod(pvWall.position.x, BuildSystem::kGridSize)) < 1e-3f) &&
+                                 (std::abs(std::fmod(pvWall.position.z, BuildSystem::kGridSize)) < 1e-3f);
+            const auto placed = BuildSystem::placePiece(pvWall, sc, am, &inv, nullptr);
+
+            expect(snapped && pvWall.canAfford && placed.isValid() && inv.countOf("Wood") == 2 &&
+                   sc.registry().has<ecs::DestructibleComponent>(placed) &&
+                   sc.registry().has<ecs::NetworkIdentityComponent>(placed),
+                "BuildSystem snaps to 3.2m 3D grid, deducts Wood & spawns destructible network-replicated cover");
+
+            const BuildPreview pvRoof = BuildSystem::computePreview({ 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f }, 3, 90.0f, sc, &inv);
+            expect(!pvRoof.canAfford && !BuildSystem::placePiece(pvRoof, sc, am, &inv, nullptr).isValid(),
+                "BuildSystem blocks placement when required building material (Stone) is insufficient");
+        }
+
+        // 24. Acheron 8.0: Shrinking Storm Safe Zone Damage, Terror Pulse & Multi-Genre Directives/Presets
+        {
+            rhi::DeviceDesc dd{};
+            rhi::D3D12Device dev(dd);
+            AssetManager am(dev);
+            am.initializeBuiltins();
+
+            Scene sc("StormZoneTest");
+            auto hero = sc.spawnCharacter(am, "Player_Striker", { 22.0f, 0.0f, 0.0f }, "SentinelAvatar", "Idle");
+            sc.stormZone().active          = true;
+            sc.stormZone().center          = { 0.0f, 0.0f, 0.0f };
+            sc.stormZone().currentRadius   = 15.0f;
+            sc.stormZone().targetRadius    = 5.0f;
+            sc.stormZone().shrinkSpeed     = 2.0f;
+            sc.stormZone().damagePerSecond = 10.0f;
+            sc.updateWorldTransforms();
+
+            GameplayContext ctx{};
+            ctx.scene = &sc;
+            ctx.elapsedTime = 1.0f;
+            sc.updateMultiGenreSystems(ctx, 1.0f);
+
+            const f32 newRad = sc.stormZone().currentRadius;
+            const f32 newHp  = sc.registry().get<ecs::CombatStatsComponent>(hero).hp;
+            expect(std::abs(newRad - 13.0f) < 1e-3f && newHp < 91.0f && sc.terrorPulse() > 0.6f,
+                "StormZone shrinks smoothly, damages players outside the ring & drives crimson Terror vignette");
+
+            // Load both new Acheron 8.0 Showcase Presets and verify key multi-genre entities exist!
+            sc.loadPreset(ScenePreset::EclipseRitual, am);
+            u32 genCount = 0, vaultCount = 0;
+            sc.registry().each<ecs::ObjectiveComponent>([&](ecs::EntityId, const ecs::ObjectiveComponent&) { ++genCount; });
+            sc.registry().each<ecs::VaultableComponent>([&](ecs::EntityId, const ecs::VaultableComponent&) { ++vaultCount; });
+            expect(genCount == 3 && vaultCount >= 2 &&
+                   sc.findEntityByName("Player_Flashlight").isValid() &&
+                   sc.findEntityByName("Hunter_RedStain").isValid() &&
+                   ClassRegistry::instance().create("EclipseRitualDirective") != nullptr,
+                "ScenePreset::EclipseRitual spawns 3 Skill-Check Generators, Vaults, Volumetric Flashlight & Hunter Red Stain");
+
+            sc.loadPreset(ScenePreset::StormRoyale, am);
+            u32 destCount = 0;
+            sc.registry().each<ecs::DestructibleComponent>([&](ecs::EntityId, const ecs::DestructibleComponent&) { ++destCount; });
+            expect(sc.stormZone().active && destCount >= 12 &&
+                   sc.findEntityByName("Fort_Ascent_Ramp").isValid() &&
+                   ClassRegistry::instance().create("StormRoyaleDirective") != nullptr,
+                "ScenePreset::StormRoyale activates 3D Storm Wall, pre-built Fort, Combat Bots & 12+ Destructible harvestables");
+        }
+
+        // 25. Acheron 8.0: Live WinSock2 UDP Server <-> Client Loopback Handshake, Snapshot Replication & RPC Test!
+        {
+            Scene serverScene("NetServer");
+            auto srvHero = serverScene.createEntity("ServerHero");
+            serverScene.registry().get<ecs::TransformComponent>(srvHero).position = { 12.5f, 3.0f, -7.25f };
+            serverScene.registry().emplace<ecs::CombatStatsComponent>(srvHero, ecs::CombatStatsComponent{ .hp = 77.0f, .maxHp = 100.0f });
+            serverScene.registry().emplace<ecs::NetworkIdentityComponent>(srvHero, ecs::NetworkIdentityComponent{
+                .netId = 42u, .isLocalOwned = true, .replicateTransform = true, .replicateVitals = true
+            });
+
+            Scene clientScene("NetClient");
+            auto cliHero = clientScene.createEntity("RemoteHeroProxy");
+            clientScene.registry().get<ecs::TransformComponent>(cliHero).position = { 0.0f, 0.0f, 0.0f };
+            clientScene.registry().emplace<ecs::CombatStatsComponent>(cliHero, ecs::CombatStatsComponent{ .hp = 100.0f, .maxHp = 100.0f });
+            clientScene.registry().emplace<ecs::NetworkIdentityComponent>(cliHero, ecs::NetworkIdentityComponent{
+                .netId = 42u, .isLocalOwned = false, .replicateTransform = true, .replicateVitals = true
+            });
+
+            NetworkManager server;
+            NetworkManager client;
+            const bool srvStarted = server.hostServer(0); // OS ephemeral UDP port — zero conflicts!
+            const u16 port = server.boundPort();
+            const bool cliStarted = srvStarted && port > 0 && client.connectClient("127.0.0.1", port);
+
+            bool rpcReceived = false;
+            u32  rpcParam    = 0;
+            client.setRpcCallback([&](const NetRpcEvent& ev) {
+                if (ev.kind == NetRpcKind::PlaceBuildPiece) { rpcReceived = true; rpcParam = ev.param; }
+            });
+
+            // Pump 12 frames of real localhost UDP packet exchange
+            for (int tick = 0; tick < 12; ++tick)
+            {
+                server.tick(serverScene, 0.05f);
+                client.tick(clientScene, 0.05f);
+                if (tick == 4)
+                {
+                    server.sendRpc(NetRpcKind::PlaceBuildPiece, { 3.2f, 1.5f, 6.4f }, { 0, 0, 1 }, 999u);
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(4));
+            }
+
+            const auto& cliNet = clientScene.registry().get<ecs::NetworkIdentityComponent>(cliHero);
+            const auto& cliTr  = clientScene.registry().get<ecs::TransformComponent>(cliHero);
+            const auto& cliCs  = clientScene.registry().get<ecs::CombatStatsComponent>(cliHero);
+
+            expect(srvStarted && cliStarted && client.stats().clientConnected && server.stats().peerCount == 1,
+                "WinSock2 UDP Listen Server & Client complete real localhost loopback Handshake/Ack");
+            expect(cliNet.hasNetTarget &&
+                   std::abs(cliNet.targetNetPos.x - 12.5f) < 1e-2f &&
+                   std::abs(cliNet.targetNetPos.z - (-7.25f)) < 1e-2f &&
+                   cliTr.position.x > 6.0f &&
+                   std::abs(cliCs.hp - 77.0f) < 1e-2f,
+                "WinSock2 UDP replicates Entity Transform & HP snapshots smoothly across localhost sockets");
+            expect(rpcReceived && rpcParam == 999u && server.stats().packetsSent > 0 && client.stats().packetsRecv > 0,
+                "WinSock2 UDP reliably dispatches & receives binary RPC action packets over localhost");
+        }
+
+        // 26. Acheron 9.0: All New Photorealism, Strand Hair, Film Optics & Refraction HLSL Shaders
+        {
+            rhi::D3D12ShaderCompiler compiler;
+            const auto shVS   = compiler.compileFromFile(L"Shaders/ShadowDepth.hlsl",           L"VSMain",           L"vs_6_0");
+            const auto shAT   = compiler.compileFromFile(L"Shaders/ShadowDepth.hlsl",           L"PSMain_AlphaTest", L"ps_6_0");
+            const auto sssH   = compiler.compileFromFile(L"Shaders/SubsurfaceScattering.hlsl",  L"CSHorizontal",     L"cs_6_0");
+            const auto sssV   = compiler.compileFromFile(L"Shaders/SubsurfaceScattering.hlsl",  L"CSVertical",       L"cs_6_0");
+            const auto hrSim  = compiler.compileFromFile(L"Shaders/HairSim.hlsl",               L"CSMain",           L"cs_6_0");
+            const auto hrVS   = compiler.compileFromFile(L"Shaders/HairRender.hlsl",            L"VSMain",           L"vs_6_0");
+            const auto hrPS   = compiler.compileFromFile(L"Shaders/HairRender.hlsl",            L"PSMain",           L"ps_6_0");
+            const auto aeH    = compiler.compileFromFile(L"Shaders/AutoExposure.hlsl",          L"CSBuildHistogram", L"cs_6_0");
+            const auto aeA    = compiler.compileFromFile(L"Shaders/AutoExposure.hlsl",          L"CSAdaptExposure",  L"cs_6_0");
+            const auto dofCS  = compiler.compileFromFile(L"Shaders/BokehDof.hlsl",              L"CSMain",           L"cs_6_0");
+            const auto refVS  = compiler.compileFromFile(L"Shaders/RefractiveSurface.hlsl",     L"VSMain",           L"vs_6_0");
+            const auto refPS  = compiler.compileFromFile(L"Shaders/RefractiveSurface.hlsl",     L"PSMain",           L"ps_6_0");
+            const auto ppPS   = compiler.compileFromFile(L"Shaders/PostProcess.hlsl",           L"PSMain",           L"ps_6_0");
+
+            expect(shVS.has_value() && shAT.has_value(),
+                "Acheron 9.0 ShadowDepth.hlsl (Alpha-Tested Foliage Cutout Shadow, vs_6_0/ps_6_0) compiles cleanly");
+            expect(sssH.has_value() && sssV.has_value(),
+                "Acheron 9.0 SubsurfaceScattering.hlsl (2-Pass Separable Skin SSSSS, cs_6_0) compiles cleanly");
+            expect(hrSim.has_value() && hrVS.has_value() && hrPS.has_value(),
+                "Acheron 9.0 HairSim.hlsl & HairRender.hlsl (GPU Verlet + Marschner Ribbons) compile cleanly");
+            expect(aeH.has_value() && aeA.has_value(),
+                "Acheron 9.0 AutoExposure.hlsl (64-Bin Log-Luminance Histogram + Eye Adaptation) compiles cleanly");
+            expect(dofCS.has_value(),
+                "Acheron 9.0 BokehDof.hlsl (16-Tap Vogel Circular Bokeh Depth of Field, cs_6_0) compiles cleanly");
+            expect(refVS.has_value() && refPS.has_value(),
+                "Acheron 9.0 RefractiveSurface.hlsl (RGB Chromatic Dispersion Ice/Glass) compiles cleanly");
+            expect(ppPS.has_value(),
+                "Acheron 9.0 PostProcess.hlsl (Auto-Exposure + Underwater Caustic Absorption) compiles cleanly");
+        }
+
+        // 27. Acheron 9.0: glTF Morph Target Blendshape Evaluation (Positions + Normals)
+        {
+            Mesh morphMesh("MorphTestMesh");
+            Vertex v0{}; v0.position = { 0.0f, 0.0f, 0.0f }; v0.normal = { 0.0f, 1.0f, 0.0f };
+            Vertex v1{}; v1.position = { 1.0f, 0.0f, 0.0f }; v1.normal = { 0.0f, 1.0f, 0.0f };
+            Vertex v2{}; v2.position = { 0.0f, 0.0f, 1.0f }; v2.normal = { 0.0f, 1.0f, 0.0f };
+            std::vector<Vertex> verts = { v0, v1, v2 };
+            std::vector<u32> idx = { 0, 1, 2 };
+            morphMesh.setGeometry(verts, idx);
+
+            MorphTarget smile{};
+            smile.name = "Smile";
+            smile.positionDeltas = { { 0.0f, 0.4f, 0.0f }, { 0.2f, 0.6f, 0.0f }, { 0.0f, 0.0f, 0.2f } };
+            smile.normalDeltas   = { { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
+            morphMesh.addMorphTarget(std::move(smile));
+
+            std::vector<Vertex> outVerts;
+            morphMesh.evaluateMorphedVertices({ 0.5f }, outVerts);
+            expect(morphMesh.morphTargets().size() == 1 && outVerts.size() == 3 &&
+                   std::abs(outVerts[0].position.y - 0.2f) < 1e-4f &&
+                   std::abs(outVerts[1].position.x - 1.1f) < 1e-4f &&
+                   std::abs(outVerts[1].position.y - 0.3f) < 1e-4f &&
+                   outVerts[0].normal.z > 0.3f,
+                "Mesh::evaluateMorphedVertices blends glTF morph target position & normal deltas accurately");
+        }
+
+        // 28. Acheron 9.0: Exact Local-Space Triangle-Mesh BVH & PhysicsWorld::raycast Concave Archway Test
+        {
+            rhi::DeviceDesc dd{};
+            rhi::D3D12Device dev(dd);
+            AssetManager am(dev);
+            am.initializeBuiltins();
+
+            // Build a concave two-quad stone doorway: left solid wall X in [-3,-1], right solid wall X in [1,3], open gap X in (-1,1)
+            std::vector<Vertex> archVerts;
+            std::vector<u32> archIdx;
+            auto addQuad = [&](Vec3 a, Vec3 b, Vec3 c, Vec3 d) {
+                const u32 base = static_cast<u32>(archVerts.size());
+                Vertex va{}, vb{}, vc{}, vd{};
+                va.position = a; vb.position = b; vc.position = c; vd.position = d;
+                va.normal = vb.normal = vc.normal = vd.normal = { 0, 0, -1 };
+                archVerts.push_back(va); archVerts.push_back(vb); archVerts.push_back(vc); archVerts.push_back(vd);
+                archIdx.insert(archIdx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
+            };
+            addQuad({ -3, 0, 0 }, { -1, 0, 0 }, { -1, 4, 0 }, { -3, 4, 0 });
+            addQuad({  1, 0, 0 }, {  3, 0, 0 }, {  3, 4, 0 }, {  1, 4, 0 });
+
+            auto bvhMesh = std::make_unique<Mesh>("ConcaveArchwayTest");
+            bvhMesh->setGeometry(std::move(archVerts), std::move(archIdx));
+            bvhMesh->calculateBounds();
+            bvhMesh->buildTriangleBvh();
+            bvhMesh->uploadToGpu(dev);
+            const auto archHandle = am.registerMesh(std::move(bvhMesh));
+            const Mesh* uploadedArch = am.getMesh(archHandle);
+
+            // Local BVH ray test: center doorway gap misses, left stone pillar hits exactly at dist = 5.0!
+            f32 tGap = 100.0f, tWall = 100.0f;
+            Vec3 nGap{}, nWall{};
+            const bool hitGap  = uploadedArch->raycastTrianglesLocal(Ray{ { 0.0f, 2.0f, -5.0f }, { 0.0f, 0.0f, 1.0f } }, 50.0f, tGap, nGap);
+            const bool hitWall = uploadedArch->raycastTrianglesLocal(Ray{ { -2.0f, 2.0f, -5.0f }, { 0.0f, 0.0f, 1.0f } }, 50.0f, tWall, nWall);
+            expect(uploadedArch->hasTriangleBvh() && !hitGap && hitWall && std::abs(tWall - 5.0f) < 1e-3f,
+                "Mesh::buildTriangleBvh & raycastTrianglesLocal accurately pass through hollow gaps and hit exact triangles");
+
+            // World-space PhysicsWorld::raycast with ColliderShape::TriangleMesh!
+            Scene sc("BvhColliderTest");
+            auto archEnt = sc.createEntity("StoneArchway");
+            sc.registry().get<ecs::TransformComponent>(archEnt).position = { 0.0f, 0.0f, 10.0f };
+            auto& mr = sc.registry().emplace<ecs::MeshRendererComponent>(archEnt);
+            mr.mesh = archHandle; mr.meshName = "ConcaveArchwayTest";
+            auto& col = sc.registry().emplace<ecs::ColliderComponent>(archEnt);
+            col.shape = ecs::ColliderShape::TriangleMesh;
+            sc.updateWorldTransforms();
+
+            const auto worldGapHit  = PhysicsWorld::raycast(sc, am, Ray{ { 0.0f, 2.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } });
+            const auto worldWallHit = PhysicsWorld::raycast(sc, am, Ray{ { 2.0f, 2.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } });
+            expect(!worldGapHit.hit && worldWallHit.hit && worldWallHit.entity == archEnt &&
+                   std::abs(worldWallHit.distance - 10.0f) < 1e-2f,
+                "PhysicsWorld::raycast resolves exact ColliderShape::TriangleMesh BVH geometry in world space");
+        }
+
+        // 29. Acheron 9.0: Refractive/SSS Materials, GPU Strand Hair, Rope-Arrow Tether Pull, Ragdoll & Serializer Round-Trip
+        {
+            rhi::DeviceDesc dd{};
+            rhi::D3D12Device dev(dd);
+            AssetManager am(dev);
+            am.initializeBuiltins();
+
+            const Material* iceMat   = am.getMaterial(am.findMaterial("GlacialIceCrystal"));
+            const Material* glassMat = am.getMaterial(am.findMaterial("ArchitecturalGlass"));
+            const Material* skinMat  = am.getMaterial(am.findMaterial("HeroSkinSSS"));
+            const Material* stoneMat = am.getMaterial(am.findMaterial("CavernDarkStone"));
+            expect(iceMat && iceMat->isRefractive && glassMat && glassMat->isRefractive &&
+                   skinMat && skinMat->subsurfaceStrength > 0.85f && stoneMat != nullptr,
+                "AssetManager registers Acheron 9.0 Refractive Ice/Glass, HeroSkinSSS & CavernDarkStone materials");
+
+            Scene sc("Acheron9SystemsTest");
+            auto hero = sc.spawnCharacter(am, "Player_Explorer", { 0.0f, 0.0f, 0.0f }, "SentinelAvatar", "Idle");
+            const auto* hair = sc.registry().tryGet<ecs::HairStrandComponent>(hero);
+            expect(hair && hair->enabled && hair->strandCount >= 256 && hair->attachBoneName == "Head",
+                "Scene::spawnCharacter equips hero with GPU Verlet HairStrandComponent pinned to Head bone");
+
+            // Rope-Arrow Tether spring pull opening target heavy vault gate
+            auto gate = sc.spawnPrimitive(am, "Test_Vault_Gate", "Cube", "CavernDarkStone", { 0.0f, 2.0f, 8.0f }, Vec3::one(), ecs::BodyType::Static, 2000.0f);
+            auto winch = sc.spawnPrimitive(am, "Test_Winch", "Cylinder", "BrushedGold", { 0.0f, 1.2f, 4.0f }, Vec3::one(), ecs::BodyType::Static, 50.0f);
+            auto& rope = sc.registry().emplace<ecs::RopeTetherComponent>(winch);
+            rope.targetEntityName = "Test_Vault_Gate";
+            rope.tethered         = true;
+            rope.anchorWorldPos   = { 0.0f, 1.5f, 0.0f };
+            sc.updateWorldTransforms();
+
+            GameplayContext ctx{};
+            ctx.scene = &sc;
+            ctx.elapsedTime = 1.0f;
+            for (int f = 0; f < 50; ++f) sc.updateMultiGenreSystems(ctx, 0.05f);
+            const f32 gateYAfter = sc.registry().get<ecs::TransformComponent>(gate).position.y;
+            expect(rope.pullProgress >= 0.99f && gateYAfter > 5.0f,
+                "RopeTetherComponent applies physical pull progression and smoothly opens target vault gate");
+
+            // Articulated Ragdoll Death Collapse on Enemy Defeat
+            auto golem = sc.spawnGolem(am, "RagdollTestGolem", { 4.0f, 0.0f, 4.0f }, { { 4.0f, 0.0f, 4.0f }, { 8.0f, 0.0f, 4.0f } });
+            Avatar::triggerEnemyRagdoll(sc, golem, { 0.0f, 0.2f, 1.0f });
+            const auto* grb  = sc.registry().tryGet<ecs::RigidBodyComponent>(golem);
+            const auto* gnav = sc.registry().tryGet<ecs::NavAgentComponent>(golem);
+            expect(grb && grb->type == ecs::BodyType::Dynamic && !grb->freezeRotation &&
+                   grb->angularVelocity.length() > 1.0f && gnav && !gnav->enabled,
+                "Avatar::triggerEnemyRagdoll detaches defeated enemy into dynamic tumbling ragdoll physics");
+
+            // SceneSerializer round-trip preserves Acheron 9.0 components & TriangleMesh collider
+            auto wall = sc.spawnPrimitive(am, "Test_Crag", "Cube", "CavernDarkStone", { -3.0f, 2.0f, 5.0f });
+            sc.registry().emplace<ecs::ClimbableSurfaceComponent>(wall);
+            sc.registry().get<ecs::ColliderComponent>(wall).shape = ecs::ColliderShape::TriangleMesh;
+            const std::string serialized = SceneSerializer::serializeToString(sc, am);
+            Scene restored("Restored9");
+            const auto deserRes = SceneSerializer::deserializeFromString(serialized, restored, am);
+            const auto rHero  = restored.findEntityByName("Player_Explorer");
+            const auto rCrag  = restored.findEntityByName("Test_Crag");
+            const auto rWinch = restored.findEntityByName("Test_Winch");
+            expect(deserRes.has_value() &&
+                   rHero.isValid()  && restored.registry().has<ecs::HairStrandComponent>(rHero) &&
+                   rCrag.isValid()  && restored.registry().has<ecs::ClimbableSurfaceComponent>(rCrag) &&
+                   restored.registry().get<ecs::ColliderComponent>(rCrag).shape == ecs::ColliderShape::TriangleMesh &&
+                   rWinch.isValid() && restored.registry().has<ecs::RopeTetherComponent>(rWinch),
+                "SceneSerializer preserves HairStrand, ClimbableSurface, RopeTether & TriangleMesh collider on round-trip");
+        }
+
+        // 30. Acheron 9.0: Flagship Showcase Realm — Siberian Abyss Cavern (--preset 8)
+        {
+            rhi::DeviceDesc dd{};
+            rhi::D3D12Device dev(dd);
+            AssetManager am(dev);
+            am.initializeBuiltins();
+
+            Scene sc("AbyssTest");
+            sc.loadPreset(ScenePreset::SiberianAbyss, am);
+
+            u32 shadowLocalLights = 0, refractiveIceCount = 0, climbCount = 0, ropeCount = 0, triBvhCount = 0, hairCount = 0;
+            sc.registry().each<ecs::LightComponent>([&](ecs::EntityId, const ecs::LightComponent& l) {
+                if (l.enabled && l.castShadows) ++shadowLocalLights;
+            });
+            sc.registry().each<ecs::MeshRendererComponent>([&](ecs::EntityId, const ecs::MeshRendererComponent& mr) {
+                if (const Material* m = am.getMaterial(mr.material); m && m->isRefractive) ++refractiveIceCount;
+            });
+            sc.registry().each<ecs::ClimbableSurfaceComponent>([&](ecs::EntityId, const ecs::ClimbableSurfaceComponent&) { ++climbCount; });
+            sc.registry().each<ecs::RopeTetherComponent>([&](ecs::EntityId, const ecs::RopeTetherComponent&) { ++ropeCount; });
+            sc.registry().each<ecs::ColliderComponent>([&](ecs::EntityId, const ecs::ColliderComponent& c) {
+                if (c.shape == ecs::ColliderShape::TriangleMesh) ++triBvhCount;
+            });
+            sc.registry().each<ecs::HairStrandComponent>([&](ecs::EntityId, const ecs::HairStrandComponent&) { ++hairCount; });
+
+            expect(shadowLocalLights >= 4 && refractiveIceCount >= 4 && climbCount >= 1 &&
+                   ropeCount >= 1 && triBvhCount >= 1 && hairCount >= 1 &&
+                   sc.findEntityByName("Cavern_Vault_Ceiling_Main").isValid() &&
+                   sc.findEntityByName("SSS_Ancient_Idol").isValid() &&
+                   ClassRegistry::instance().create("SiberianAbyssDirective") != nullptr,
+                "ScenePreset::SiberianAbyss spawns dark vaulted cavern, 4+ shadowed local lights, 4+ refractive ice clusters, crag wall, rope winch, TriangleMesh arch & GPU hair");
+        }
+
+        // 31. Acheron 10.0: Multi-ShadingModel Shaders, OutlinePass & Instanced Shadow/GBuffer Compilation
+        {
+            rhi::D3D12ShaderCompiler compiler;
+            auto outVs  = compiler.compileFromFile(L"OutlinePass.hlsl",      L"VSMain", L"vs_6_0");
+            auto outPs  = compiler.compileFromFile(L"OutlinePass.hlsl",      L"PSMain", L"ps_6_0");
+            auto gbVs   = compiler.compileFromFile(L"GBufferPass.hlsl",      L"VSMain", L"vs_6_0");
+            auto gbPs   = compiler.compileFromFile(L"GBufferPass.hlsl",      L"PSMain", L"ps_6_0");
+            auto defPs  = compiler.compileFromFile(L"DeferredLighting.hlsl", L"PSMain", L"ps_6_0");
+            auto shVs   = compiler.compileFromFile(L"ShadowDepth.hlsl",      L"VSMain", L"vs_6_0");
+            auto pbrVs  = compiler.compileFromFile(L"PBRForward.hlsl",       L"VSMain", L"vs_6_0");
+            auto pbrPs  = compiler.compileFromFile(L"PBRForward.hlsl",       L"PSMain", L"ps_6_0");
+            expect(outVs.has_value() && outVs->isValid() && outPs.has_value() && outPs->isValid(),
+                "OutlinePass.hlsl (inverted-hull skinned + instanced ink silhouette) compiles cleanly via DXC SM 6.0");
+            expect(gbVs.has_value() && gbPs.has_value() && defPs.has_value() && shVs.has_value() && pbrVs.has_value() && pbrPs.has_value(),
+                "Acheron 10.0 Multi-ShadingModel & Hardware-Instanced GBuffer/Deferred/Shadow/Forward shaders compile via DXC SM 6.0");
+        }
+
+        // 32. Acheron 10.0: Per-Material ShadingModel & Stylized Controls .achmat v2 Round-Trip
+        {
+            rhi::DeviceDesc dd{};
+            rhi::D3D12Device dev(dd);
+            AssetManager am(dev);
+            am.initializeBuiltins();
+
+            ProjectManager pm;
+            (void)pm.initializeDefaultWorkspace();
+
+            Material toon{};
+            toon.name                = "UnitTest_CelMaterial";
+            toon.shadingModel        = ShadingModel::StylizedToon;
+            toon.toonSteps           = 4.0f;
+            toon.toonSmoothness      = 0.12f;
+            toon.rimStrength         = 0.85f;
+            toon.outlineWidth        = 1.25f;
+            toon.outlineColor        = { 0.14f, 0.05f, 0.08f };
+            toon.foliageTranslucency = 0.65f;
+            toon.shadowTint          = { 0.55f, 0.48f, 0.68f };
+
+            const auto testPath = pm.info().materialsDir / "UnitTest_CelMaterial.achmat";
+            const auto saveRes = pm.saveMaterialAsset(toon, testPath);
+            const auto loadRes = pm.loadMaterialAsset(testPath, am);
+            const Material* loaded = loadRes ? am.getMaterial(*loadRes) : nullptr;
+            std::error_code ec;
+            std::filesystem::remove(testPath, ec);
+
+            expect(saveRes.has_value() && loaded != nullptr &&
+                   loaded->shadingModel == ShadingModel::StylizedToon &&
+                   std::abs(loaded->toonSteps - 4.0f) < 1e-3f &&
+                   std::abs(loaded->outlineWidth - 1.25f) < 1e-3f &&
+                   std::abs(loaded->rimStrength - 0.85f) < 1e-3f &&
+                   std::abs(loaded->foliageTranslucency - 0.65f) < 1e-3f,
+                "ProjectManager .achmat v2 persists & reloads ShadingModel + cel/outline/foliage material properties");
+        }
+
+        // 33. Acheron 10.0: Reusable Botanical & Architectural World Meshes + FloatingPetals VFX
+        {
+            auto blossom = WorldMeshFactory::createBlossomTree();
+            auto shrub   = WorldMeshFactory::createFloweringShrub();
+            auto lantern = WorldMeshFactory::createStoneLantern();
+            auto cliff   = WorldMeshFactory::createTerracedCliff();
+            auto stairs  = WorldMeshFactory::createStoneStairs();
+            expect(blossom && blossom->subMeshes().size() == 2 && blossom->vertexCount() > 500,
+                "WorldMeshFactory::createBlossomTree builds multi-material curved trunk + radial-normal blossom canopy");
+            expect(shrub && shrub->vertexCount() > 200 && lantern && lantern->subMeshes().size() == 3,
+                "WorldMeshFactory builds FloweringShrub and 3-submesh vermilion/glowing StoneLantern");
+            expect(cliff && cliff->vertexCount() > 200 && stairs && stairs->vertexCount() > 80,
+                "WorldMeshFactory builds stratified TerracedCliff and mossy carved StoneStairs");
+
+            Scene petalScene("PetalTest");
+            const auto pe = petalScene.createEntity("Petals");
+            auto& em = petalScene.registry().emplace<ecs::EmberEmitterComponent>(pe);
+            em.settings = EmberEmitterSettings::fromPreset(EmberPreset::FloatingPetals);
+            for (int f = 0; f < 6; ++f) EmberVFXSystem::update(petalScene, 0.05f, static_cast<f32>(f) * 0.05f);
+            std::vector<GpuParticleInstance> addP, alphaP;
+            EmberVFXSystem::gatherGpuInstances(petalScene, addP, alphaP);
+            expect(addP.empty() && !alphaP.empty(),
+                "EmberPreset::FloatingPetals simulates and packs alpha-blended drifting petal GPU instances");
+        }
+
+        // 34. Acheron 10.0: Clean General-Purpose AcheronCore vs. External Sample Decoupling
+        {
+            Avatar pureCoreAvatar{};
+            expect(!pureCoreAvatar.enableSampleActionKit,
+                "AcheronCore base Avatar disables genre-specific sample action/build kit by default");
+
+            const auto* tpl = RealmTemplateRegistry::instance().findByPresetId(static_cast<u32>(ScenePreset::SakuraOverlook));
+            expect(tpl != nullptr && tpl->id == "SakuraOverlook" && static_cast<bool>(tpl->buildFn),
+                "External Sandbox/Samples/SampleRealms registers SakuraOverlook cleanly into RealmTemplateRegistry");
+        }
+
+        // 35. Acheron 10.0: Stylized Open-World Sample Realm (--preset 9) & 4-Member Party Switcher
+        {
+            rhi::DeviceDesc dd{};
+            rhi::D3D12Device dev(dd);
+            AssetManager am(dev);
+            am.initializeBuiltins();
+
+            Scene sc("SakuraTest");
+            sc.loadPreset(ScenePreset::SakuraOverlook, am);
+
+            u32 toonCount = 0, foliageCount = 0, outlinedCount = 0, shrubCount = 0, lanternCount = 0, petalEmitters = 0;
+            sc.registry().each<ecs::MeshRendererComponent>([&](ecs::EntityId e, const ecs::MeshRendererComponent& mr) {
+                if (const Material* m = am.getMaterial(mr.material))
+                {
+                    if (m->shadingModel == ShadingModel::StylizedToon) ++toonCount;
+                    if (m->shadingModel == ShadingModel::Foliage)      ++foliageCount;
+                    if (m->outlineWidth > 0.001f)                      ++outlinedCount;
+                }
+                if (mr.meshName == "FloweringShrub") ++shrubCount;
+                if (mr.meshName == "StoneLantern")   ++lanternCount;
+                (void)e;
+            });
+            sc.registry().each<ecs::EmberEmitterComponent>([&](ecs::EntityId, const ecs::EmberEmitterComponent& em) {
+                if (em.settings.preset == EmberPreset::FloatingPetals) ++petalEmitters;
+            });
+
+            const auto hero = sc.findEntityByName("Player_Solaria");
+            expect(hero.isValid() && sc.registry().has<ecs::HairStrandComponent>(hero) &&
+                   toonCount >= 10 && shrubCount >= 10 && lanternCount >= 4 &&
+                   outlinedCount >= 1 && petalEmitters >= 2 &&
+                   sc.findEntityByName("BlossomTree_Hero").isValid() &&
+                   ClassRegistry::instance().create("SakuraOverlookDirective") != nullptr,
+                "ScenePreset::SakuraOverlook spawns stylized terrain, BlossomTree, 10+ instanced shrubs, 4+ lanterns, drifting petals & outlined RPG hero");
+
+            // Test StylizedRpgAvatar 4-character live party switching
+            auto* vc = sc.registry().tryGet<ecs::VesselComponent>(hero);
+            auto* rpg = (vc && vc->instance) ? dynamic_cast<samples::StylizedRpgAvatar*>(vc->instance.get()) : nullptr;
+            if (!rpg && vc)
+            {
+                vc->instantiate("StylizedRpgAvatar", hero);
+                rpg = dynamic_cast<samples::StylizedRpgAvatar*>(vc->instance.get());
+            }
+            bool partySwitchOk = false;
+            if (rpg)
+            {
+                GameplayContext ctx{};
+                ctx.scene  = &sc;
+                ctx.assets = &am;
+                rpg->onSpawn(ctx);
+                const Vec3 hair0 = sc.registry().get<ecs::HairStrandComponent>(hero).tipColor;
+                rpg->switchPartyMember(ctx, 2);
+                const Vec3 hair2 = sc.registry().get<ecs::HairStrandComponent>(hero).tipColor;
+                partySwitchOk = (rpg->activeMemberIndex() == 2) && ((hair2 - hair0).length() > 0.25f);
+            }
+            expect(partySwitchOk,
+                "StylizedRpgAvatar switches live between 4 party members updating GPU strand hair & hero accent styling");
+            (void)foliageCount;
+        }
+
         std::cout << "Self-Tests Summary: " << passed << " passed, " << failures << " failed.\n";
         std::cout << (failures == 0 ? "ALL ENGINE SELF-TESTS PASSED!\n" : "SELF-TESTS HAD FAILURES!\n");
         return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
@@ -524,6 +1207,10 @@ int main(int argc, char** argv)
             opts.standaloneMode = true;
             opts.startInPlayMode = true;
         }
+        else if (arg == "--dof")
+        {
+            opts.enableBokehDof = true;
+        }
         else if (arg == "--scene" && i + 1 < argc)
         {
             opts.initialScenePath = argv[++i];
@@ -548,7 +1235,11 @@ int main(int argc, char** argv)
         else if (arg == "--preset" && i + 1 < argc)
         {
             const int p = std::stoi(argv[++i]);
-            if (p >= 0 && p <= 4) opts.initialPreset = static_cast<acheron::ScenePreset>(p);
+            if (p >= 0 && p <= 9) opts.initialPreset = static_cast<acheron::ScenePreset>(p);
+        }
+        else if (arg == "--render-scale" && i + 1 < argc)
+        {
+            opts.renderScale = std::clamp(std::stof(argv[++i]), 0.50f, 1.0f);
         }
     }
 
@@ -562,7 +1253,7 @@ int main(int argc, char** argv)
         std::cerr << "[Acheron Fatal Error]: " << ex.what() << std::endl;
         if (opts.smokeTestFrames == 0)
         {
-            MessageBoxA(nullptr, ex.what(), "Acheron Studio 6.0 — Fatal Error", MB_OK | MB_ICONERROR);
+            MessageBoxA(nullptr, ex.what(), "Acheron Studio 10.0 — Fatal Error", MB_OK | MB_ICONERROR);
         }
         return EXIT_FAILURE;
     }

@@ -89,6 +89,7 @@ namespace acheron
     {
         ComPtr<IXAudio2> xaudio;
         IXAudio2MasteringVoice* masteringVoice{ nullptr };
+        u32 masterChannels{ 2 };
         std::array<IXAudio2SourceVoice*, kVoicePoolSize> voices{};
         usize nextVoice{ 0 };
         std::unordered_map<SoundEffect, PcmClip> clips;
@@ -121,14 +122,25 @@ namespace acheron
             return false;
         }
 
+        XAUDIO2_VOICE_DETAILS masterDetails{};
+        m_impl->masteringVoice->GetVoiceDetails(&masterDetails);
+        m_impl->masterChannels = (std::max)(1u, static_cast<u32>(masterDetails.InputChannels));
         m_impl->masteringVoice->SetVolume(m_masterVolume);
 
-        // Synthesize procedural engine sound effects
+        // Synthesize procedural engine & AAA adventure sound effects
         m_impl->clips[SoundEffect::CollisionLight] = synthesizeImpact(240.0f, 28.0f, 0.35f, 0.14f);
         m_impl->clips[SoundEffect::CollisionHeavy] = synthesizeImpact(95.0f,  14.0f, 0.45f, 0.28f);
         m_impl->clips[SoundEffect::UiClick]        = synthesizeImpact(880.0f, 65.0f, 0.10f, 0.045f);
         m_impl->clips[SoundEffect::JumpImpulse]    = synthesizeSweep(160.0f, 520.0f, 0.18f);
         m_impl->clips[SoundEffect::ProjectileFire] = synthesizeSweep(420.0f, 110.0f, 0.22f);
+        m_impl->clips[SoundEffect::FootstepSnow]   = synthesizeImpact(145.0f, 22.0f, 0.88f, 0.12f);
+        m_impl->clips[SoundEffect::FootstepStone]  = synthesizeImpact(310.0f, 45.0f, 0.40f, 0.07f);
+        m_impl->clips[SoundEffect::FootstepWater]  = synthesizeImpact(220.0f, 16.0f, 0.78f, 0.16f);
+        m_impl->clips[SoundEffect::BowRelease]     = synthesizeSweep(620.0f, 195.0f, 0.16f);
+        m_impl->clips[SoundEffect::SwordSlash]     = synthesizeSweep(740.0f, 210.0f, 0.14f);
+        m_impl->clips[SoundEffect::LeverPull]      = synthesizeImpact(130.0f, 10.0f, 0.55f, 0.34f);
+        m_impl->clips[SoundEffect::RelicChime]     = synthesizeSweep(520.0f, 1040.0f, 0.32f);
+        m_impl->clips[SoundEffect::EnemyHit]       = synthesizeImpact(115.0f, 18.0f, 0.60f, 0.20f);
 
         // Create reusable 44.1kHz mono 16-bit source voice pool
         const auto& fmt = m_impl->clips[SoundEffect::UiClick].format;
@@ -141,8 +153,16 @@ namespace acheron
         }
 
         m_initialized = true;
-        ACH_LOG_INFO("Audio", "XAudio2 initialized ({} pooled voices, procedural SFX ready).", kVoicePoolSize);
+        ACH_LOG_INFO("Audio", "XAudio2 Spatial 3D Audio initialized ({} pooled voices, {} output ch).",
+                     kVoicePoolSize, m_impl->masterChannels);
         return true;
+    }
+
+    void AudioEngine::updateListener(const Vec3& position, const Vec3& forward, const Vec3& right) noexcept
+    {
+        m_listenerPos   = position;
+        m_listenerFwd   = (forward.lengthSq() > 1e-6f) ? forward.normalized() : Vec3::unitZ();
+        m_listenerRight = (right.lengthSq()   > 1e-6f) ? right.normalized()   : Vec3::unitX();
     }
 
     void AudioEngine::shutdown()
@@ -179,7 +199,62 @@ namespace acheron
 
         voice->Stop();
         voice->FlushSourceBuffers();
+        if (m_impl->masterChannels >= 2)
+        {
+            std::vector<f32> matrix(m_impl->masterChannels, 0.0f);
+            matrix[0] = 0.707f;
+            matrix[1] = 0.707f;
+            voice->SetOutputMatrix(m_impl->masteringVoice, 1, m_impl->masterChannels, matrix.data());
+        }
         voice->SetVolume(std::clamp(volume, 0.0f, 2.0f));
+        voice->SetFrequencyRatio(std::clamp(pitch, 0.5f, 2.0f));
+
+        XAUDIO2_BUFFER buf{};
+        buf.AudioBytes = static_cast<UINT32>(it->second.data.size());
+        buf.pAudioData = it->second.data.data();
+        buf.Flags      = XAUDIO2_END_OF_STREAM;
+
+        if (SUCCEEDED(voice->SubmitSourceBuffer(&buf)))
+        {
+            voice->Start();
+        }
+    }
+
+    void AudioEngine::playEffect3D(SoundEffect fx, const Vec3& worldPos, f32 volume, f32 maxDist, f32 pitch)
+    {
+        if (!m_initialized || m_muted) return;
+        const Vec3 delta = worldPos - m_listenerPos;
+        const f32 dist = delta.length();
+        const f32 clampedMax = (std::max)(1.0f, maxDist);
+        if (dist >= clampedMax) return;
+
+        // Smooth physical inverse-distance rolloff + stereo equal-power panning!
+        const f32 atten = 1.0f / (1.0f + (dist / (clampedMax * 0.22f)) * (dist / (clampedMax * 0.22f)));
+        const f32 edgeFade = 1.0f - std::clamp(dist / clampedMax, 0.0f, 1.0f);
+        const f32 finalVol = volume * atten * (0.25f + 0.75f * edgeFade);
+        if (finalVol <= 0.004f) return;
+
+        auto it = m_impl->clips.find(fx);
+        if (it == m_impl->clips.end()) return;
+
+        IXAudio2SourceVoice* voice = m_impl->voices[m_impl->nextVoice];
+        m_impl->nextVoice = (m_impl->nextVoice + 1) % kVoicePoolSize;
+        if (!voice) return;
+
+        voice->Stop();
+        voice->FlushSourceBuffers();
+
+        if (m_impl->masterChannels >= 2)
+        {
+            const f32 pan = (dist > 0.05f) ? std::clamp(Vec3::dot(delta / dist, m_listenerRight), -1.0f, 1.0f) : 0.0f;
+            const f32 angle = (pan + 1.0f) * 0.25f * kPi; // 0..pi/2 equal-power pan
+            std::vector<f32> matrix(m_impl->masterChannels, 0.0f);
+            matrix[0] = std::cos(angle);
+            matrix[1] = std::sin(angle);
+            voice->SetOutputMatrix(m_impl->masteringVoice, 1, m_impl->masterChannels, matrix.data());
+        }
+
+        voice->SetVolume(std::clamp(finalVol, 0.0f, 2.0f));
         voice->SetFrequencyRatio(std::clamp(pitch, 0.5f, 2.0f));
 
         XAUDIO2_BUFFER buf{};

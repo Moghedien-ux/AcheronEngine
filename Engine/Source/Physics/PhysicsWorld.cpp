@@ -731,8 +731,20 @@ namespace acheron
                 if (!mr->visible) return;
                 if (const Mesh* mesh = assets.getMesh(mr->mesh); mesh && mesh->bounds().isValid())
                 {
+                    const auto* col = reg.tryGet<ecs::ColliderComponent>(e);
+                    const bool exactTriMesh = (col && col->shape == ecs::ColliderShape::TriangleMesh);
                     f32 localT = 0.0f;
-                    if (localRay.intersectAABB(mesh->bounds(), localT))
+                    if (exactTriMesh)
+                    {
+                        Vec3 localN{ 0, 1, 0 };
+                        if (mesh->raycastTrianglesLocal(localRay, closest.distance * dirScale, localT, localN))
+                        {
+                            hit       = true;
+                            hitT      = localT / dirScale;
+                            hitNormal = tr.worldRotation.rotate(localN).normalized();
+                        }
+                    }
+                    else if (localRay.intersectAABB(mesh->bounds(), localT))
                     {
                         hit = true;
                         hitT = localT / dirScale;
@@ -781,5 +793,149 @@ namespace acheron
         });
 
         return closest;
+    }
+
+    RaycastHit PhysicsWorld::sphereCast(
+        const Scene& scene,
+        const AssetManager& assets,
+        const Vec3& origin,
+        const Vec3& direction,
+        f32 radius,
+        f32 maxDistance,
+        ecs::EntityId ignoreEntity)
+    {
+        RaycastHit closest;
+        closest.distance = (std::max)(0.05f, maxDistance);
+
+        const f32 dLen = direction.length();
+        if (dLen < 1e-6f) return closest;
+        const Vec3 dir = direction / dLen;
+        const f32 r = (std::max)(0.01f, radius);
+        const auto& reg = scene.registry();
+
+        // Minkowski-expanded ray vs local AABB / collider test (exact conservative sphere sweep)
+        reg.each<ecs::TransformComponent>([&](ecs::EntityId e, const ecs::TransformComponent& tr) {
+            if (e == ignoreEntity) return;
+            const auto* tag = reg.tryGet<ecs::TagComponent>(e);
+            if (tag && !tag->active) return;
+            // Skip landscape & trigger-only colliders for character/camera sphere casts
+            if (tag && tag->tag == "Landscape") return;
+            if (const auto* col = reg.tryGet<ecs::ColliderComponent>(e); col && col->isTrigger) return;
+
+            const Mat4 invWorld = tr.worldMatrix.inverse();
+            const Vec3 localOrigin = invWorld.transformPoint(origin);
+            const Vec3 localDirUnnorm = invWorld.transformVector(dir);
+            const f32 dirScale = localDirUnnorm.length();
+            if (dirScale < 1e-7f) return;
+            const Ray localRay{ localOrigin, localDirUnnorm / dirScale };
+            const Vec3 localExpand{
+                r / (std::max)(0.01f, std::abs(tr.worldScale.x)),
+                r / (std::max)(0.01f, std::abs(tr.worldScale.y)),
+                r / (std::max)(0.01f, std::abs(tr.worldScale.z))
+            };
+
+            f32 hitT = 1e9f;
+            bool hit = false;
+            if (const auto* col = reg.tryGet<ecs::ColliderComponent>(e))
+            {
+                f32 localT = 0.0f;
+                if (col->shape == ecs::ColliderShape::Sphere)
+                {
+                    const f32 expR = col->radius + (std::max)({ localExpand.x, localExpand.y, localExpand.z });
+                    if (localRay.intersectSphere(col->offset, expR, localT))
+                    {
+                        hit = true;
+                        hitT = localT / dirScale;
+                    }
+                }
+                else
+                {
+                    const AABB box{ col->offset - col->halfExtents - localExpand, col->offset + col->halfExtents + localExpand };
+                    if (localRay.intersectAABB(box, localT))
+                    {
+                        hit = true;
+                        hitT = localT / dirScale;
+                    }
+                }
+            }
+            else if (const auto* mr = reg.tryGet<ecs::MeshRendererComponent>(e))
+            {
+                if (!mr->visible) return;
+                if (const Mesh* mesh = assets.getMesh(mr->mesh); mesh && mesh->bounds().isValid())
+                {
+                    const AABB expBox{ mesh->bounds().min - localExpand, mesh->bounds().max + localExpand };
+                    f32 localT = 0.0f;
+                    if (localRay.intersectAABB(expBox, localT))
+                    {
+                        hit = true;
+                        hitT = localT / dirScale;
+                    }
+                }
+            }
+
+            if (hit && hitT >= 0.0f && hitT < closest.distance)
+            {
+                closest.hit      = true;
+                closest.entity   = e;
+                closest.distance = hitT;
+                closest.point    = origin + dir * hitT;
+                const Vec3 toHit = closest.point - tr.worldPosition;
+                closest.normal   = (toHit.lengthSq() > 1e-6f) ? toHit.normalized() : -dir;
+            }
+        });
+
+        // Also check sculpted terrain height along sweep steps
+        const u32 steps = 12;
+        for (u32 i = 1; i <= steps; ++i)
+        {
+            const f32 t = closest.distance * (static_cast<f32>(i) / static_cast<f32>(steps));
+            const Vec3 p = origin + dir * t;
+            const f32 gy = scene.sampleGroundHeight(p.x, p.z);
+            if (p.y - r <= gy)
+            {
+                closest.hit      = true;
+                closest.entity   = ecs::kNullEntity;
+                closest.distance = t;
+                closest.point    = { p.x, gy, p.z };
+                closest.normal   = Vec3::unitY();
+                break;
+            }
+        }
+
+        return closest;
+    }
+
+    std::vector<ecs::EntityId> PhysicsWorld::overlapSphere(
+        const Scene& scene,
+        const Vec3& center,
+        f32 radius,
+        ecs::EntityId ignoreEntity)
+    {
+        std::vector<ecs::EntityId> results;
+        const f32 r = (std::max)(0.01f, radius);
+        const auto& reg = scene.registry();
+
+        reg.each<ecs::TransformComponent>([&](ecs::EntityId e, const ecs::TransformComponent& tr) {
+            if (e == ignoreEntity) return;
+            const auto* tag = reg.tryGet<ecs::TagComponent>(e);
+            if (tag && !tag->active) return;
+
+            f32 entRadius = 0.5f;
+            Vec3 entCenter = tr.worldPosition;
+            if (const auto* col = reg.tryGet<ecs::ColliderComponent>(e))
+            {
+                entCenter = tr.worldPosition + tr.worldRotation.rotate(col->offset * tr.worldScale);
+                if (col->shape == ecs::ColliderShape::Sphere)
+                    entRadius = scaledRadius(tr, *col);
+                else
+                    entRadius = (col->halfExtents * tr.worldScale).length();
+            }
+            const f32 sumR = r + entRadius;
+            if ((entCenter - center).lengthSq() <= sumR * sumR)
+            {
+                results.push_back(e);
+            }
+        });
+        return results;
     }
 }

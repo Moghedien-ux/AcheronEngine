@@ -8,6 +8,7 @@ Texture2D<float>                     gShadowMap     : register(t1, space0);
 StructuredBuffer<row_major float4x4> gBoneMatrices  : register(t2, space0);
 Texture2D<float2>                    gBrdfLut       : register(t3, space0);
 Texture2D<float4>                    gEnvMap        : register(t4, space0);
+Texture2D<float>                     gSnowTrailMap  : register(t5, space0);
 Texture2D                            gTextures[256] : register(t0, space1);
 
 SamplerState           gAnisoWrap   : register(s0);
@@ -200,6 +201,18 @@ PSInput VSMain(VSInput input)
         worldPos.y -= abs(swayX) * w * 0.04;
     }
 
+    // Real-time Deformable Snow Trail vertex depression on snow-covered terrain!
+    if ((gTextureIndices.w & MAT_FLAG_TERRAIN_SPLAT) != 0 && gWeatherParams.w > 0.01)
+    {
+        float2 trUv = (worldPos.xz - gSnowTrailBounds.xy) / max(gSnowTrailBounds.z * 2.0, 1.0) + 0.5;
+        if (trUv.x > 0.01 && trUv.x < 0.99 && trUv.y > 0.01 && trUv.y < 0.99)
+        {
+            float trailD = gSnowTrailMap.SampleLevel(gLinearClamp, trUv, 0);
+            float snowPresent = saturate(input.color.a + gWeatherParams.x);
+            worldPos.y -= trailD * 0.24 * snowPresent * gWeatherParams.w;
+        }
+    }
+
     // Animated Gerstner wave vertex displacement for Water surfaces
     if ((gTextureIndices.w & MAT_FLAG_WATER) != 0)
     {
@@ -280,6 +293,7 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
         float4 splat = max(input.color, 0.0001);
         splat.b += smoothstep(0.20, 0.46, slope) * 2.5;
         splat.a += smoothstep(9.2, 14.2, wp.y) * saturate(1.0 - slope * 1.45) * 1.65;
+        splat.a += gWeatherParams.x * saturate(1.0 - slope * 1.35) * 2.4;
         splat /= max(splat.r + splat.g + splat.b + splat.a, 1e-4);
 
         // Multi-scale organic + triplanar detail
@@ -310,20 +324,41 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 
         // Stratified Cliff Granite & Crystalline Alpine Snow
         float3 cliffCol = lerp(float3(0.21, 0.22, 0.25), float3(0.50, 0.47, 0.43), rockPattern);
-        float  sparkle  = pow(ValueNoise2D(wp.xz * 18.0 + V.xz * 2.5), 14.0) * 0.65;
-        float3 snowCol  = lerp(float3(0.80, 0.88, 0.96), float3(0.99, 0.99, 1.00), nMicro) + sparkle;
+        float  sparkle  = pow(ValueNoise2D(wp.xz * 22.0 + V.xz * 2.8), 14.0) * 0.78;
+        float3 snowCol  = lerp(float3(0.78, 0.87, 0.96), float3(0.99, 0.99, 1.00), nMicro) + sparkle;
+
+        // Real-time Deformable Snow Trail Trench Shading & Slope Normals!
+        float2 trailGrad = float2(0.0, 0.0);
+        if (gWeatherParams.w > 0.01 && splat.a > 0.08)
+        {
+            float2 trUv = (wp.xz - gSnowTrailBounds.xy) / max(gSnowTrailBounds.z * 2.0, 1.0) + 0.5;
+            if (trUv.x > 0.01 && trUv.x < 0.99 && trUv.y > 0.01 && trUv.y < 0.99)
+            {
+                float dC = gSnowTrailMap.SampleLevel(gLinearClamp, trUv, 0);
+                if (dC > 0.005)
+                {
+                    float e = 1.0 / 512.0;
+                    float dR = gSnowTrailMap.SampleLevel(gLinearClamp, trUv + float2(e, 0.0), 0);
+                    float dU = gSnowTrailMap.SampleLevel(gLinearClamp, trUv + float2(0.0, e), 0);
+                    trailGrad = float2(dR - dC, dU - dC) * 18.0 * splat.a * gWeatherParams.w;
+                    // Compressed icy-blue subsurface shadowing inside carved footprints
+                    snowCol = lerp(snowCol, float3(0.46, 0.62, 0.82), saturate(dC * 0.72));
+                    ao *= lerp(1.0, 0.68, saturate(dC));
+                }
+            }
+        }
 
         // Wet shoreline gravel & darkening near alpine water level
         float shoreWet = 1.0 - smoothstep(gCloudAndWindParams.w - 0.35, gCloudAndWindParams.w + 1.45, wp.y);
 
         albedo = grassCol * splat.r + cobbleCol * splat.g + cliffCol * splat.b + snowCol * splat.a;
         albedo = lerp(albedo, float3(0.38, 0.35, 0.28), shoreWet * 0.72);
-        roughness = lerp(0.86 * splat.r + cobbleRough * splat.g + 0.90 * splat.b + 0.36 * splat.a, 0.22, shoreWet);
+        roughness = lerp(0.86 * splat.r + cobbleRough * splat.g + 0.90 * splat.b + 0.34 * splat.a, 0.22, shoreWet);
         metallic = 0.0;
 
-        // Perturb terrain normal with high-res micro-detail + cobblestone mortar relief
+        // Perturb terrain normal with high-res micro-detail + cobblestone mortar relief + snow trench normal
         float3 mapN = gTextures[NonUniformResourceIndex(normalIdx)].Sample(gAnisoWrap, wp.xz * 0.26).xyz * 2.0 - 1.0;
-        mapN.xy = mapN.xy * (0.68 + splat.b * 0.82) + cobbleGrad * splat.g * 0.75;
+        mapN.xy = mapN.xy * (0.68 + splat.b * 0.82) + cobbleGrad * splat.g * 0.75 + trailGrad;
         float3x3 TBN = float3x3(normalize(input.tangent), normalize(input.bitangent), N);
         N = normalize(mul(mapN, TBN));
     }
@@ -366,20 +401,76 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
     // -------------------------------------------------------------------------
     else
     {
-        float4 texAlbedo = gTextures[NonUniformResourceIndex(albedoIdx)].Sample(gAnisoWrap, input.uv);
+        float2 uv = input.uv;
+        float3x3 TBN = float3x3(normalize(input.tangent), normalize(input.bitangent), N);
+
+        // Steep Parallax Occlusion Mapping (POM) for true 3D masonry/cobble/stone depth
+        if (gWeatherParams.z > 0.01 && gPbrParams.w > 0.25 && input.viewDepth < 26.0 && (gTextureIndices.w & MAT_FLAG_SKINNED) == 0)
+        {
+            float3 viewTS = normalize(float3(dot(V, TBN[0]), dot(V, TBN[1]), max(dot(V, N), 0.22)));
+            float pomFade = saturate(1.0 - input.viewDepth / 26.0) * gWeatherParams.z * 0.028;
+            float2 deltaUv = (viewTS.xy / max(viewTS.z, 0.28)) * pomFade;
+            const int kPomSteps = 6;
+            float layerDepth = 1.0 / float(kPomSteps);
+            float curLayer = 0.0;
+            float2 curUv = uv;
+            float h = dot(gTextures[NonUniformResourceIndex(albedoIdx)].SampleLevel(gAnisoWrap, curUv, 0).rgb, float3(0.33, 0.5, 0.17));
+            [unroll]
+            for (int ps = 0; ps < kPomSteps; ++ps)
+            {
+                if (curLayer >= (1.0 - h)) break;
+                curUv -= deltaUv * layerDepth;
+                curLayer += layerDepth;
+                h = dot(gTextures[NonUniformResourceIndex(albedoIdx)].SampleLevel(gAnisoWrap, curUv, 0).rgb, float3(0.33, 0.5, 0.17));
+            }
+            uv = curUv;
+        }
+
+        float4 texAlbedo = gTextures[NonUniformResourceIndex(albedoIdx)].Sample(gAnisoWrap, uv);
         albedo = texAlbedo.rgb * gBaseColor.rgb * input.color.rgb;
 
-        float4 texMR = gTextures[NonUniformResourceIndex(mrIdx)].Sample(gAnisoWrap, input.uv);
+        float4 texMR = gTextures[NonUniformResourceIndex(mrIdx)].Sample(gAnisoWrap, uv);
         metallic  = saturate(gPbrParams.x * texMR.b);
         roughness = clamp(gPbrParams.y * texMR.g, 0.04, 1.0);
         ao        = saturate(gPbrParams.z * texMR.r);
 
         if (gPbrParams.w > 0.001)
         {
-            float3 mapN = gTextures[NonUniformResourceIndex(normalIdx)].Sample(gAnisoWrap, input.uv).xyz * 2.0 - 1.0;
+            float3 mapN = gTextures[NonUniformResourceIndex(normalIdx)].Sample(gAnisoWrap, uv).xyz * 2.0 - 1.0;
             mapN.xy *= gPbrParams.w;
-            float3x3 TBN = float3x3(normalize(input.tangent), normalize(input.bitangent), N);
             N = normalize(mul(mapN, TBN));
+        }
+
+        // Dynamic Global Snow Accumulation on upward-facing ruins, rocks & foliage!
+        if (gWeatherParams.x > 0.01 && (gTextureIndices.w & MAT_FLAG_SKINNED) == 0)
+        {
+            float upMask = smoothstep(0.42, 0.78, N.y) * gWeatherParams.x;
+            float snNoise = Fbm2D(input.worldPos.xz * 0.85);
+            float snowMask = saturate(upMask * (0.65 + 0.55 * snNoise));
+            float spark = pow(ValueNoise2D(input.worldPos.xz * 22.0 + V.xz * 2.5), 14.0) * 0.65;
+            float3 snCol = float3(0.86, 0.92, 0.99) + spark;
+            albedo = lerp(albedo, snCol, snowMask);
+            roughness = lerp(roughness, 0.34, snowMask);
+            metallic *= (1.0 - snowMask);
+        }
+    }
+
+    // Dynamic Rain / Glacial Wetness on all non-water surfaces (darkening, glossy sheen, rain ripples!)
+    if (gWeatherParams.y > 0.01 && (gTextureIndices.w & MAT_FLAG_WATER) == 0)
+    {
+        float wet = gWeatherParams.y * saturate(0.45 + 0.55 * saturate(N.y));
+        albedo *= lerp(1.0, 0.58, wet * (1.0 - metallic));
+        roughness = clamp(lerp(roughness, 0.12, wet * 0.82), 0.04, 1.0);
+        clearcoat = max(clearcoat, wet * 0.78);
+        ccRough   = min(ccRough, 0.08);
+        if (N.y > 0.72)
+        {
+            float t = gCameraPosAndTime.w;
+            float2 rpCell = floor(input.worldPos.xz * 2.4);
+            float2 rpFrac = frac(input.worldPos.xz * 2.4) - 0.5;
+            float rpPhase = frac(t * 1.4 + Hash21(rpCell));
+            float ring = sin((length(rpFrac) - rpPhase * 0.48) * 34.0) * (1.0 - rpPhase) * smoothstep(0.48, 0.02, length(rpFrac));
+            N = normalize(N + float3(rpFrac.x, 0.0, rpFrac.y) * ring * wet * 0.45);
         }
     }
 

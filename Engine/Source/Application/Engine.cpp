@@ -1,6 +1,8 @@
 #include <Acheron/Application/Engine.h>
 #include <Acheron/Core/Logger.h>
 #include <Acheron/Core/Profiler.h>
+#include <Acheron/Gameplay/SaveGameManager.h>
+#include <Acheron/Scene/RealmTemplate.h>
 #include <Acheron/Scene/SceneSerializer.h>
 #include <Acheron/VFX/EmberVFX.h>
 #include <algorithm>
@@ -14,7 +16,7 @@ namespace acheron
     Engine::Engine(const EngineLaunchOptions& options)
         : m_options(options)
     {
-        ACH_LOG_INFO("Engine", "Booting Acheron Engine 6.0 (DirectX 12 / DXR 1.1 / Native DX12 Studio UI / C++23)...");
+        ACH_LOG_INFO("Engine", "Booting Acheron Engine 10.0 (DX12 Multi-ShadingModel Deferred / GPU Instancing / Stylized Outlines / RenderScale / DXR 1.1 / C++23)...");
 
         if (auto pRes = m_projectManager.initializeDefaultWorkspace(); !pRes)
         {
@@ -25,8 +27,8 @@ namespace acheron
         wDesc.width  = options.width;
         wDesc.height = options.height;
         wDesc.title  = options.standaloneMode
-            ? L"Acheron Engine 6.0 — Standalone Runtime"
-            : L"Acheron Studio 6.0 — Native DirectX 12 / DXR 1.1 Engine";
+            ? L"Acheron Engine 10.0 — Standalone Runtime"
+            : L"Acheron Studio 10.0 — General-Purpose DirectX 12 Multi-Style & DXR 1.1 Engine";
         m_window = std::make_unique<Window>(wDesc, m_eventBus);
         m_input  = std::make_unique<Input>(m_window->handle());
         m_window->setWheelCallback([this](f32 delta) { m_input->onMouseWheel(delta); });
@@ -54,9 +56,17 @@ namespace acheron
         m_scene    = std::make_unique<Scene>("Citadel Highland Valley");
         m_physics  = std::make_unique<PhysicsWorld>(m_eventBus);
         m_renderer = std::make_unique<SceneRenderer>(*m_device, *m_swapChain);
-        if (options.initialDebugView > 0 && options.initialDebugView <= 10)
+        if (options.initialDebugView > 0 && options.initialDebugView <= 12)
         {
             m_renderer->settings().debugViewMode = static_cast<DebugViewMode>(options.initialDebugView);
+        }
+        if (options.enableBokehDof)
+        {
+            m_renderer->settings().bokehDofEnabled = true;
+        }
+        if (options.renderScale >= 0.50f && options.renderScale <= 1.0f)
+        {
+            m_renderer->settings().renderScale = options.renderScale;
         }
 
         m_editorUI = std::make_unique<EditorUI>(*m_device, m_window->handle());
@@ -121,7 +131,7 @@ namespace acheron
             enterPlayMode();
         }
 
-        ACH_LOG_INFO("Engine", "Acheron Studio 6.0 ready ({} C++ gameplay classes, DXR 1.1: {}, UI: Native DX12 SDF).",
+        ACH_LOG_INFO("Engine", "Acheron Studio 10.0 ready ({} C++ gameplay classes, Multi-Style Deferred + GPU Instancing + DXR 1.1: {}, UI: Native DX12 SDF).",
             ClassRegistry::instance().listAll().size(),
             m_renderer->isDxrSupported() ? "Active" : "Fallback");
     }
@@ -396,8 +406,10 @@ namespace acheron
         for (const auto e : m_scene->registry().entities())
         {
             const auto* tag = m_scene->registry().tryGet<ecs::TagComponent>(e);
-            if (tag && (tag->name == "Player_Sentinel" || tag->name == "WreckingSphere" ||
-                        tag->name == "Explorer_Sentinel" || tag->name == "Star_Helios"))
+            if (tag && (tag->name == "Player_Sentinel" || tag->name == "Player_Survivor" ||
+                        tag->name == "Player_Striker"  || tag->name == "Player_Solaria" ||
+                        tag->name == "WreckingSphere"  || tag->name == "Explorer_Sentinel" ||
+                        tag->name == "Star_Helios"))
             {
                 m_selectedEntity = e;
                 break;
@@ -407,8 +419,18 @@ namespace acheron
         m_redoStack.clear();
         m_camera.reset();
 
-        if (preset == ScenePreset::PbrShowcase)
+        if (const auto* tpl = RealmTemplateRegistry::instance().findByPresetId(static_cast<u32>(preset)))
+            m_camera.lookAt(tpl->defaultCameraEye, tpl->defaultCameraTarget);
+        else if (preset == ScenePreset::PbrShowcase)
             m_camera.lookAt({ -2.2f, 3.3f, -11.4f }, { 0.4f, 1.8f, 3.2f });
+        else if (preset == ScenePreset::SiberianAbyss)
+            m_camera.lookAt({ -1.8f, 2.7f, -9.6f }, { 0.2f, 1.8f, 3.8f });
+        else if (preset == ScenePreset::GlacialTomb)
+            m_camera.lookAt({ -3.2f, 3.6f, -11.2f }, { 0.2f, 1.9f, 4.5f });
+        else if (preset == ScenePreset::EclipseRitual)
+            m_camera.lookAt({ -2.0f, 3.3f, -10.8f }, { 0.5f, 1.8f, 4.6f });
+        else if (preset == ScenePreset::StormRoyale)
+            m_camera.lookAt({ -4.0f, 4.4f, -12.8f }, { 0.2f, 2.2f, 4.5f });
         else if (preset == ScenePreset::OutdoorTerrain)
             m_camera.lookAt({ -4.5f, 6.2f, -15.0f }, { 0.0f, 1.8f, 3.0f });
         else if (preset == ScenePreset::SolarOrrery)
@@ -416,10 +438,12 @@ namespace acheron
         else if (preset == ScenePreset::ArenaRelicTrial)
             m_camera.lookAt({ 0.0f, 5.2f, -14.5f }, { 0.0f, 1.5f, 1.5f });
 
-        // Warm up Ember fire & dust motes + pre-compile attached AcheronScripts
+        // Assign open-world streaming cells & warm up Ember fire/sparks + pre-compile scripts
+        m_worldPartition.assignCells(*m_scene, 24.0f);
         for (int i = 0; i < 45; ++i) EmberVFXSystem::update(*m_scene, 0.033f, static_cast<f32>(i) * 0.033f);
         updateScripts(0.0f, false);
         m_renderer->invalidateEnvironmentIbl();
+        m_renderer->resetTemporalAndWorldCaches();
     }
 
     void Engine::rebuildLandscapeGpuMesh()
@@ -428,6 +452,7 @@ namespace acheron
         m_renderer->commandContext().waitForAllFrames();
         m_device->waitForGpuIdle();
         m_scene->landscape().rebuildAndUpload(*m_assets, "CitadelLandscape");
+        m_renderer->invalidateGrassField();
         m_landscapeDirty = false;
     }
 
@@ -446,6 +471,7 @@ namespace acheron
         m_selectedEntity = ecs::kNullEntity;
         m_undoStack.clear();
         m_redoStack.clear();
+        m_renderer->resetTemporalAndWorldCaches();
     }
 
     void Engine::enterPlayMode()
@@ -583,6 +609,7 @@ namespace acheron
         {
             m_selectedEntity = ecs::kNullEntity;
             m_renderer->invalidateEnvironmentIbl();
+            m_renderer->resetTemporalAndWorldCaches();
         }
     }
 
@@ -733,6 +760,30 @@ namespace acheron
 
         if (m_mode != EngineMode::Edit)
         {
+            if (m_input->isKeyPressed(VK_F6))
+            {
+                const i32 curScore = m_scene->directive() ? m_scene->directive()->hudState().score : 0;
+                const auto res = SaveGameManager::saveToFile("Content/Saves/quicksave.achsave", *m_scene, curScore);
+                if (res)
+                {
+                    if (m_audio) m_audio->playEffect(SoundEffect::RelicChime, 0.6f, 1.15f);
+                    if (auto* dir = m_scene->directive()) dir->postBanner("Quick-Saved Game State (Content/Saves/quicksave.achsave)", 2.8f);
+                }
+            }
+            if (m_input->isKeyPressed(VK_F9))
+            {
+                i32 loadedScore = 0;
+                const auto res = SaveGameManager::loadFromFile("Content/Saves/quicksave.achsave", *m_scene, &loadedScore);
+                if (res)
+                {
+                    if (m_audio) m_audio->playEffect(SoundEffect::RelicChime, 0.6f, 0.92f);
+                    if (auto* dir = m_scene->directive()) dir->postBanner("Quick-Loaded Game State!", 2.8f);
+                }
+                else if (auto* dir = m_scene->directive())
+                {
+                    dir->postBanner("No Quick-Save Found Yet — Press F6 to Save!", 2.4f);
+                }
+            }
             if (m_input->isKeyPressed(VK_TAB) && m_possessedAvatar.isValid())
                 m_useAvatarCamera = !m_useAvatarCamera;
             if (m_input->isKeyPressed(VK_ESCAPE))
@@ -1054,8 +1105,10 @@ namespace acheron
                 // Tick Hot-Reloadable AcheronScript (.achs) Components!
                 updateScripts(simDt, true);
 
-                // Tick Autonomous AI Navigation Agents (A* Pathfinding)
-                m_scene->updateNavAgents(simDt);
+                // Tick Autonomous AI Navigation Agents, Triggers/Interactables & Multi-Genre Systems (Skill-Checks, Terror, Flashlight, Storm)!
+                m_scene->updateNavAgents(simDt, &ctx);
+                m_scene->updateTriggersAndInteractables(ctx, simDt);
+                m_scene->updateMultiGenreSystems(ctx, simDt);
 
                 m_scene->updateBehaviors(simDt, m_simElapsedTime, *m_assets);
                 m_scene->updateAnimations(simDt, *m_assets, true);
@@ -1072,6 +1125,9 @@ namespace acheron
                 EmberVFXSystem::update(*m_scene, editDt, static_cast<f32>(m_timer.elapsedSeconds()));
             }
 
+            // Tick Real WinSock2 UDP Networking & Entity Snapshot Replication!
+            m_network.tick(*m_scene, m_timer.unscaledDeltaTime());
+
             const ViewportRect vpRect = m_editorUI->viewportRect();
             const Extent2u renderVpExt = vpRect.isValid()
                 ? Extent2u{ static_cast<u32>((std::max)(1.0f, vpRect.width)), static_cast<u32>((std::max)(1.0f, vpRect.height)) }
@@ -1084,7 +1140,23 @@ namespace acheron
                 {
                     if (auto* avatar = dynamic_cast<Avatar*>(vc->instance.get()))
                     {
-                        camData = avatar->computeCameraData(*m_scene, renderVpExt);
+                        camData = avatar->computeCameraData(*m_scene, renderVpExt, m_assets.get());
+                        // Dynamic film autofocus: track aim target when aiming, or lock razor-sharp onto the Hero when exploring!
+                        if (m_renderer->settings().bokehDofEnabled)
+                        {
+                            f32 targetDist = 6.8f;
+                            if (avatar->isAiming())
+                            {
+                                const auto aimHit = PhysicsWorld::raycast(*m_scene, *m_assets, Ray{ camData.position, camData.forward }, m_possessedAvatar);
+                                targetDist = aimHit.hit ? std::clamp(aimHit.distance, 1.5f, 45.0f) : 12.0f;
+                            }
+                            else if (const auto* atr = m_scene->registry().tryGet<ecs::TransformComponent>(m_possessedAvatar))
+                            {
+                                targetDist = std::clamp(((atr->worldPosition + Vec3{ 0.0f, 1.25f, 0.0f }) - camData.position).length(), 1.5f, 24.0f);
+                            }
+                            auto& fd = m_renderer->settings().bokehFocusDistance;
+                            fd += (targetDist - fd) * std::clamp(m_timer.unscaledDeltaTime() * 14.0f, 0.0f, 1.0f);
+                        }
                     }
                 }
             }
@@ -1104,6 +1176,17 @@ namespace acheron
                         camData.proj     = Mat4::perspectiveLH(mt.sampledCameraFov * kDegToRad, aspect, 0.1f, 500.0f);
                     }
                 });
+
+            // Update Open-World Streaming Partition & Distance LOD around active camera!
+            m_worldPartition.update(*m_scene, camData.position);
+
+            // Sync 3D Spatial Audio Listener with active camera basis every frame!
+            if (m_audio)
+            {
+                Vec3 camRight = Vec3::cross(Vec3::unitY(), camData.forward);
+                camRight = (camRight.lengthSq() > 1e-6f) ? camRight.normalized() : Vec3::unitX();
+                m_audio->updateListener(camData.position, camData.forward, camRight);
+            }
 
             if (m_mode == EngineMode::Edit && m_selectedEntity.isValid() && m_scene->registry().isAlive(m_selectedEntity))
             {

@@ -164,6 +164,10 @@ namespace acheron
         std::string m_consoleFilter;
         i32 m_consoleLevelFilter{ 0 };
 
+        // Multiplayer UDP Connect Target state
+        std::string m_netConnectIp{ "127.0.0.1" };
+        i32 m_netPort{ 27015 };
+
         // Live GPU/FPS Sparkline Ring Buffer
         std::array<f32, 120> m_fpsHistory{};
         std::array<f32, 120> m_gpuHistory{};

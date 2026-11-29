@@ -15,7 +15,8 @@ namespace acheron
         AetherMist,
         GoldenMotes,
         DashShockwave,
-        Snowfall
+        Snowfall,
+        FloatingPetals
     };
 
     struct EmberParticle

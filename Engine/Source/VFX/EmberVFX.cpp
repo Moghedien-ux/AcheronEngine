@@ -151,6 +151,25 @@ namespace acheron
                 s.colorStart     = { 0.92f, 0.96f, 1.00f, 0.85f };
                 s.colorEnd       = { 0.92f, 0.96f, 1.00f, 0.00f };
                 break;
+
+            case EmberPreset::FloatingPetals:
+                s.additiveBlend  = false;
+                s.emitRate       = 22.0f;
+                s.maxParticles   = 150;
+                s.spawnRadius    = 7.5f;
+                s.baseVelocity   = { 0.48f, -0.38f, 0.22f };
+                s.speedJitter    = 0.25f;
+                s.spreadAngleDeg = 38.0f;
+                s.gravity        = { 0.06f, -0.12f, 0.03f };
+                s.drag           = 0.32f;
+                s.turbulence     = 1.55f;
+                s.lifeMin        = 4.2f; s.lifeMax = 7.4f;
+                s.sizeStart      = 0.075f; s.sizeEnd = 0.055f;
+                s.softness       = 0.10f;
+                s.hdrBoost       = 0.92f; // Stays crisp sakura pink below bloom threshold!
+                s.colorStart     = { 1.00f, 0.56f, 0.70f, 0.96f };
+                s.colorEnd       = { 0.96f, 0.40f, 0.56f, 0.00f };
+                break;
         }
         return s;
     }

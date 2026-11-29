@@ -63,7 +63,9 @@ namespace acheron::rhi
             rt.SrcBlendAlpha         = D3D12_BLEND_ONE;
             rt.DestBlendAlpha        = desc.additiveBlend ? D3D12_BLEND_ONE : D3D12_BLEND_INV_SRC_ALPHA;
             rt.BlendOpAlpha          = D3D12_BLEND_OP_ADD;
-            rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+            rt.RenderTargetWriteMask = desc.preserveAlphaWrite
+                ? (D3D12_COLOR_WRITE_ENABLE_RED | D3D12_COLOR_WRITE_ENABLE_GREEN | D3D12_COLOR_WRITE_ENABLE_BLUE)
+                : D3D12_COLOR_WRITE_ENABLE_ALL;
         }
 
         pso.DepthStencilState.DepthEnable    = desc.depthEnable ? TRUE : FALSE;
