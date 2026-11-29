@@ -152,6 +152,7 @@ namespace acheron
 
         [[nodiscard]] std::vector<ecs::EntityId> rootEntities() const;
         [[nodiscard]] ecs::EntityId findPrimaryAvatar() const;
+        [[nodiscard]] ecs::EntityId findEntityByName(std::string_view name) const;
 
     private:
         void updateTransformRecursive(ecs::EntityId e, const Mat4& parentWorld, const Quat& parentRot, const Vec3& parentScale);

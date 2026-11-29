@@ -30,7 +30,8 @@ float4 PSMain(VSOut input) : SV_Target
         gSunColorAndShadowBias.rgb,
         true,
         gCameraPosAndTime.w * gCloudAndWindParams.y,
-        gCloudAndWindParams.x);
+        gCloudAndWindParams.x,
+        true);
 
     return float4(col, 1.0);
 }

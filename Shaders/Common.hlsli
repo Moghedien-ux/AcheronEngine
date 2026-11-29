@@ -1,9 +1,12 @@
-// Acheron Engine 4.0 — Shared HLSL Shader Model 6.0 Definitions
+// Acheron Engine 5.0 — Shared HLSL Shader Model 6.0+ Definitions
+// Includes Nishita-inspired Atmospheric Scattering, 3D Raymarched Volumetric Clouds,
+// Pre-Integrated GGX IBL Multi-Scattering, and PBR Direct/Clearcoat/Subsurface BRDF.
 
 #ifndef ACHERON_COMMON_HLSLI
 #define ACHERON_COMMON_HLSLI
 
 static const float PI     = 3.14159265359;
+static const float TWO_PI = 6.28318530718;
 static const float INV_PI = 0.31830988618;
 
 static const uint LIGHT_DIRECTIONAL = 0;
@@ -41,7 +44,7 @@ cbuffer FrameCB : register(b0)
     float4 gGroundColorAndFogDens;  // rgb: ground bounce color, w: fog density
     float4 gShadowParams;           // x: 1/shadowMapSize, y: shadowStrength, z: shadowEnabled, w: normalBias
     float4 gCloudAndWindParams;     // x: cloudCoverage, y: cloudSpeed, z: windStrength, w: waterLevel
-    uint4  gLightMeta;              // x: lightCount, y: debugViewMode, z: csmCascadeCount, w: pad
+    uint4  gLightMeta;              // x: lightCount, y: debugViewMode, z: csmCascadeCount, w: flags (bit0 = hasIBL)
 };
 #endif
 
@@ -59,12 +62,21 @@ cbuffer ObjectCB : register(b1)
     uint4  gTextureIndices;         // x: albedoTexIdx, y: normalTexIdx, z: mrTexIdx, w: materialFlags
 };
 
-// Fast value noise & FBM for volumetric clouds, water ripples, and terrain detail
+// =============================================================================
+// Procedural Noise, 3D Volumetric Cloud FBM & Equirectangular Projection Helpers
+// =============================================================================
 float Hash21(float2 p)
 {
     p = frac(p * float2(123.34, 456.21));
     p += dot(p, p + 45.32);
     return frac(p.x * p.y);
+}
+
+float Hash31(float3 p)
+{
+    p = frac(p * float3(103.31, 217.57, 349.19));
+    p += dot(p, p.yzx + 33.33);
+    return frac((p.x + p.y) * p.z);
 }
 
 float ValueNoise2D(float2 p)
@@ -77,6 +89,26 @@ float ValueNoise2D(float2 p)
     float c = Hash21(i + float2(0.0, 1.0));
     float d = Hash21(i + float2(1.0, 1.0));
     return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+
+float ValueNoise3D(float3 p)
+{
+    float3 i = floor(p);
+    float3 f = frac(p);
+    float3 u = f * f * (3.0 - 2.0 * f);
+    float n000 = Hash31(i + float3(0, 0, 0));
+    float n100 = Hash31(i + float3(1, 0, 0));
+    float n010 = Hash31(i + float3(0, 1, 0));
+    float n110 = Hash31(i + float3(1, 1, 0));
+    float n001 = Hash31(i + float3(0, 0, 1));
+    float n101 = Hash31(i + float3(1, 0, 1));
+    float n011 = Hash31(i + float3(0, 1, 1));
+    float n111 = Hash31(i + float3(1, 1, 1));
+    float nx00 = lerp(n000, n100, u.x);
+    float nx10 = lerp(n010, n110, u.x);
+    float nx01 = lerp(n001, n101, u.x);
+    float nx11 = lerp(n011, n111, u.x);
+    return lerp(lerp(nx00, nx10, u.y), lerp(nx01, nx11, u.y), u.z);
 }
 
 float Fbm2D(float2 p)
@@ -94,8 +126,74 @@ float Fbm2D(float2 p)
     return v;
 }
 
-// Analytical atmospheric sky + volumetric backlit cloud deck shared between Sky pass & PBR IBL
-float3 EvaluateProceduralSky(float3 dir, float3 sunDir, float3 zenithCol, float3 horizonCol, float3 groundCol, float3 sunCol, bool includeSunDisk, float timeSec = 0.0, float cloudCoverage = 0.0)
+float Fbm3D(float3 p)
+{
+    float v = 0.0;
+    float a = 0.52;
+    [unroll]
+    for (int i = 0; i < 4; ++i)
+    {
+        v += a * ValueNoise3D(p);
+        p = p * 2.03 + float3(13.7, 29.3, 47.1);
+        a *= 0.5;
+    }
+    return v;
+}
+
+float2 DirToEquirectUV(float3 d)
+{
+    float3 n = normalize(d);
+    float u = atan2(n.z, n.x) / TWO_PI + 0.5;
+    float v = acos(clamp(n.y, -1.0, 1.0)) / PI;
+    return float2(u, v);
+}
+
+float3 EquirectUVToDir(float2 uv)
+{
+    float phi   = (uv.x - 0.5) * TWO_PI;
+    float theta = uv.y * PI;
+    float sinT  = sin(theta);
+    return float3(sinT * cos(phi), cos(theta), sinT * sin(phi));
+}
+
+float HenyeyGreenstein(float cosTheta, float g)
+{
+    float g2 = g * g;
+    float denom = max(1.0 + g2 - 2.0 * g * cosTheta, 1e-4);
+    return (1.0 - g2) / (4.0 * PI * pow(denom, 1.5));
+}
+
+// Evaluate 3D volumetric cloud density inside a slab [h = 0..1]
+float SampleVolumetricCloudDensity(float3 posKm, float heightFrac, float coverage, float timeSec)
+{
+    // Cumulus vertical profile: flat base, billowy rounded tops
+    float verticalProfile = smoothstep(0.0, 0.16, heightFrac) * (1.0 - smoothstep(0.55, 1.0, heightFrac));
+    float3 windDrift = float3(timeSec * 0.045, 0.0, timeSec * 0.022);
+    float3 p = posKm * 0.42 + windDrift;
+
+    float baseShape = Fbm3D(p);
+    float billow    = ValueNoise3D(p * 2.65 - windDrift * 1.4);
+    float shape     = baseShape * 0.76 + billow * 0.24;
+
+    float threshold = lerp(0.76, 0.34, saturate(coverage));
+    float d = saturate((shape - threshold) / max(1.0 - threshold, 0.12));
+    return d * d * verticalProfile;
+}
+
+// =============================================================================
+// Photorealistic Nishita-Inspired Sky + 3D Raymarched Volumetric Cloudscape
+// =============================================================================
+float3 EvaluateProceduralSky(
+    float3 dir,
+    float3 sunDir,
+    float3 zenithCol,
+    float3 horizonCol,
+    float3 groundCol,
+    float3 sunCol,
+    bool includeSunDisk,
+    float timeSec = 0.0,
+    float cloudCoverage = 0.0,
+    bool highQualityClouds = false)
 {
     float3 d = normalize(dir);
     float up = d.y;
@@ -103,52 +201,120 @@ float3 EvaluateProceduralSky(float3 dir, float3 sunDir, float3 zenithCol, float3
     float3 skyColor;
     if (up >= 0.0)
     {
-        float t = pow(saturate(up), 0.38);
-        skyColor = lerp(horizonCol, zenithCol, t);
+        // Physically inspired Rayleigh + Mie sky gradient
+        float horizonPow = pow(1.0 - saturate(up), 3.6);
+        float zenithT    = pow(saturate(up), 0.42);
+        skyColor = lerp(horizonCol, zenithCol, zenithT);
 
-        float sunCos = saturate(dot(d, sunDir));
-        float horizonGlow = pow(1.0 - saturate(up), 4.0) * 0.38;
-        float mieHalo = pow(sunCos, 8.0) * 0.42 + pow(sunCos, 96.0) * 1.45;
-        skyColor += sunCol * (mieHalo + horizonGlow * saturate(sunDir.y * 2.0 + 0.35));
+        // Subtle ozone absorption deepens upper sky
+        skyColor *= lerp(float3(1.0, 1.0, 1.0), float3(0.86, 0.94, 1.08), saturate(up * 1.35));
+
+        float sunCos = dot(d, sunDir);
+        float sunCosPos = saturate(sunCos);
+        float sunElev = saturate(sunDir.y * 2.2 + 0.15);
+
+        // Warm golden horizon scatter + anisotropic Mie solar aureole
+        float miePhase = HenyeyGreenstein(sunCos, 0.74);
+        float mieHalo  = pow(sunCosPos, 6.0) * 0.24 + pow(sunCosPos, 48.0) * 0.65 + miePhase * 0.22;
+        float horizonBand = horizonPow * (0.34 + 0.45 * (1.0 - sunElev));
+        skyColor += sunCol * (mieHalo * (0.45 + 0.55 * sunElev) + horizonBand * 0.48);
 
         if (includeSunDisk)
         {
-            float disk = smoothstep(0.99930, 0.99972, sunCos);
-            skyColor += sunCol * disk * 22.0;
+            float disk = smoothstep(0.99935, 0.99974, sunCosPos);
+            float corona = pow(sunCosPos, 420.0) * 2.6;
+            skyColor += sunCol * (disk * 24.0 + corona);
         }
 
-        // Procedural Volumetric Cloud Deck with Silver-Lining Sun Scattering
-        if (cloudCoverage > 0.01 && up > 0.025)
+        // 3D Volumetric Raymarched Cloudscape (Beer-Powder + HG Silver-Lining)
+        if (cloudCoverage > 0.01 && up > 0.02)
         {
-            float2 cloudUV = d.xz / (up + 0.14) * 1.65 + float2(timeSec * 0.018, timeSec * 0.009);
-            float baseShape = Fbm2D(cloudUV);
-            float detail    = Fbm2D(cloudUV * 2.8 - float2(timeSec * 0.01, 0.0));
-            float density   = saturate((baseShape * 0.72 + detail * 0.28 - (1.0 - cloudCoverage * 0.82)) * 3.1);
+            if (highQualityClouds)
+            {
+                const float slabBottom = 1.65;
+                const float slabTop    = 3.10;
+                float tStart = slabBottom / max(up, 0.055);
+                float tEnd   = slabTop    / max(up, 0.055);
+                tEnd = min(tEnd, tStart + 11.0);
 
-            // Sample offset toward sun for volumetric self-shadowing
-            float2 sunOff   = sunDir.xz / (max(sunDir.y, 0.15) + 0.25) * 0.14;
-            float litSample = Fbm2D(cloudUV + sunOff);
-            float lightTrans = saturate(1.0 - (litSample - baseShape) * 2.4);
+                const int kSteps = 8;
+                float dt = (tEnd - tStart) / (float)kSteps;
+                float3 rayStep = d * dt;
+                float3 pos = d * (tStart + dt * 0.45);
 
-            float silverLining = pow(sunCos, 14.0) * 0.95;
-            float3 cloudLit  = lerp(horizonCol * 0.62, sunCol * 1.38 + float3(0.18, 0.18, 0.22), lightTrans);
-            cloudLit += sunCol * silverLining * (1.0 - density * 0.45);
-            float3 cloudDark = lerp(groundCol * 0.6 + horizonCol * 0.35, zenithCol * 0.55, 0.4);
-            float3 cloudCol  = lerp(cloudDark, cloudLit, saturate(0.35 + lightTrans * 0.65));
+                float transmittance = 1.0;
+                float3 scatteredLight = 0.0;
 
-            float horizonFade = smoothstep(0.025, 0.24, up);
-            skyColor = lerp(skyColor, cloudCol, density * horizonFade * 0.88);
+                // Dual-lobe Henyey-Greenstein phase for forward silver-lining + back scatter
+                float hgFwd  = HenyeyGreenstein(sunCos, 0.76);
+                float hgBack = HenyeyGreenstein(sunCos, -0.25);
+                float phase  = lerp(hgBack, hgFwd, 0.72) * 3.8 + 0.42;
+
+                float3 sunIrradiance = sunCol * (1.45 + 0.45 * sunElev);
+                float3 skyAmbientTop = lerp(horizonCol, zenithCol, 0.45) * 0.72;
+                float3 skyAmbientBot = lerp(groundCol, horizonCol, 0.55) * 0.48;
+
+                [unroll]
+                for (int i = 0; i < kSteps; ++i)
+                {
+                    float hFrac = saturate((pos.y - slabBottom) / (slabTop - slabBottom));
+                    float dens = SampleVolumetricCloudDensity(pos, hFrac, cloudCoverage, timeSec);
+                    if (dens > 0.004)
+                    {
+                        // 2-step light march toward sun for volumetric self-shadowing
+                        float sunDens = 0.0;
+                        float3 sPos1 = pos + sunDir * 0.38;
+                        float3 sPos2 = pos + sunDir * 0.95;
+                        sunDens += SampleVolumetricCloudDensity(sPos1, saturate((sPos1.y - slabBottom) / (slabTop - slabBottom)), cloudCoverage, timeSec) * 0.55;
+                        sunDens += SampleVolumetricCloudDensity(sPos2, saturate((sPos2.y - slabBottom) / (slabTop - slabBottom)), cloudCoverage, timeSec) * 0.85;
+
+                        // Beer-Lambert attenuation + Powder multi-scatter brightening on cloud edges
+                        float beer   = exp(-sunDens * 2.35);
+                        float powder = 1.0 - exp(-dens * 3.2);
+                        float lightEnergy = beer * (0.45 + 0.55 * powder);
+
+                        float3 ambientCol = lerp(skyAmbientBot, skyAmbientTop, hFrac);
+                        float3 stepLight  = ambientCol + sunIrradiance * lightEnergy * phase;
+
+                        float stepAlpha = 1.0 - exp(-dens * dt * 1.15);
+                        scatteredLight += transmittance * stepLight * stepAlpha;
+                        transmittance  *= (1.0 - stepAlpha);
+                        if (transmittance < 0.03) break;
+                    }
+                    pos += rayStep;
+                }
+
+                // Aerial perspective haze blends distant horizon clouds seamlessly into sky
+                float horizonFade = smoothstep(0.025, 0.22, up);
+                float cloudAlpha  = (1.0 - transmittance) * horizonFade;
+                float3 cloudCol   = scatteredLight / max(1.0 - transmittance, 1e-4);
+                skyColor = lerp(skyColor, lerp(horizonCol * 1.05, cloudCol, horizonFade), cloudAlpha * 0.94);
+            }
+            else
+            {
+                // Fast single-layer cloud deck for fog & cheap reflections
+                float2 cloudUV = d.xz / (up + 0.14) * 1.55 + float2(timeSec * 0.018, timeSec * 0.009);
+                float baseShape = Fbm2D(cloudUV);
+                float density   = saturate((baseShape - (1.0 - cloudCoverage * 0.82)) * 2.9);
+                float silver    = pow(sunCosPos, 12.0) * 0.85;
+                float3 cloudCol = lerp(horizonCol * 0.65, sunCol * 1.35 + float3(0.18, 0.18, 0.22), 0.65) + sunCol * silver * 0.4;
+                float horizonFade = smoothstep(0.025, 0.22, up);
+                skyColor = lerp(skyColor, cloudCol, density * horizonFade * 0.85);
+            }
         }
     }
     else
     {
         float t = pow(saturate(-up), 0.45);
-        skyColor = lerp(horizonCol * 0.75, groundCol, t);
+        skyColor = lerp(horizonCol * 0.78, groundCol, t);
     }
 
     return skyColor;
 }
 
+// =============================================================================
+// Physically Based Microfacet GGX BRDF + Multi-Scattering Split-Sum IBL
+// =============================================================================
 float DistributionGGX(float NdotH, float roughness)
 {
     float a  = roughness * roughness;
@@ -178,6 +344,31 @@ float3 FresnelSchlickRoughness(float cosTheta, float3 F0, float roughness)
 {
     float3 maxReflect = max(float3(1.0 - roughness, 1.0 - roughness, 1.0 - roughness), F0);
     return F0 + (maxReflect - F0) * pow(saturate(1.0 - cosTheta), 5.0);
+}
+
+// Fdez-Aguera Multi-Scattering Energy Conservation for Split-Sum GGX IBL
+void ComputeMultiScatterIBL(
+    float3 F0,
+    float2 brdfLut,
+    float3 albedo,
+    float metallic,
+    float3 prefilteredEnv,
+    float3 diffuseIrradiance,
+    out float3 outDiffuseIBL,
+    out float3 outSpecularIBL)
+{
+    float3 FssEss = F0 * brdfLut.x + brdfLut.y;
+    float  Ess    = brdfLut.x + brdfLut.y;
+    float  Ems    = max(1.0 - Ess, 0.0);
+    float3 Favg   = F0 + (1.0 - F0) / 21.0;
+    float3 Fms    = FssEss * Favg / max(1.0 - Ems * Favg, 1e-4);
+
+    // Multi-scattering metallic specular energy recovery
+    outSpecularIBL = FssEss * prefilteredEnv + (Fms * Ems) * diffuseIrradiance;
+
+    // Energy-conserving diffuse lobe
+    float3 kD = (1.0 - (FssEss + Fms * Ems)) * (1.0 - metallic);
+    outDiffuseIBL = kD * albedo * diffuseIrradiance;
 }
 
 float3 EvaluatePbrDirect(
@@ -221,7 +412,7 @@ float3 EvaluatePbrDirect(
     {
         float wrap = saturate((rawNdotL + 0.45) / 1.45);
         float backlit = pow(saturate(dot(V, -L)), 3.0);
-        result += albedo * radiance * subsurface * (wrap * 0.25 + backlit * 0.65);
+        result += albedo * radiance * subsurface * (wrap * 0.25 + backlit * 0.68);
     }
 
     return result;

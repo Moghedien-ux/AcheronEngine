@@ -118,6 +118,11 @@ namespace acheron
         f32 attackTimer{ 0.0f };
         f32 emoteTimer{ 0.0f };
 
+        f32 walkThreshold{ 0.45f };
+        f32 runThreshold{ 7.5f };
+        f32 crossFadeDuration{ 0.18f };
+        f32 ikWeight{ 0.85f };
+
         std::string idleClip{ "Idle" };
         std::string walkClip{ "Walk" };
         std::string runClip{ "Run" };
@@ -132,8 +137,8 @@ namespace acheron
             if (isDashing)          { return dashClip; }
             if (!isGrounded)        { return jumpClip; }
             if (emoteTimer > 0.0f)  { emoteTimer = (std::max)(0.0f, emoteTimer - dt); return emoteClip; }
-            if (moveSpeed > 7.5f)   { return runClip; }
-            if (moveSpeed > 0.45f)  { return walkClip; }
+            if (moveSpeed > runThreshold)  { return runClip; }
+            if (moveSpeed > walkThreshold) { return walkClip; }
             return idleClip;
         }
     };
@@ -172,7 +177,12 @@ namespace acheron
         Vec3 scale{ 1.0f, 1.0f, 1.0f };
         Vec4 colorTint{ 1.0f, 1.0f, 1.0f, 1.0f };
         EaseMode ease{ EaseMode::SmoothStep };
+        f32 lightIntensity{ -1.0f };
+        Vec3 lightColor{ 1.0f, 0.92f, 0.78f };
+        f32 emissiveStrength{ -1.0f };
+        f32 cameraFov{ 60.0f };
     };
 
     f32 evaluateEase(EaseMode mode, f32 t) noexcept;
+    void sampleMotionKeyframes(const std::vector<MotionKeyframe>& keys, f32 time, MotionKeyframe& outSample) noexcept;
 }

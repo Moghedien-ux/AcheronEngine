@@ -1,8 +1,13 @@
+// Acheron Engine 5.0 — Forward PBR Shader with Pre-Integrated Multi-Scattering IBL,
+// 4-Cascade PCF Shadows, Courtyard Cobblestone + Triplanar Terrain, Beer-Lambert Caustics Water & Foliage Wind.
+
 #include "Common.hlsli"
 
-StructuredBuffer<GpuLight>           gLights       : register(t0, space0);
-Texture2D<float>                     gShadowMap    : register(t1, space0);
-StructuredBuffer<row_major float4x4> gBoneMatrices : register(t2, space0);
+StructuredBuffer<GpuLight>           gLights        : register(t0, space0);
+Texture2D<float>                     gShadowMap     : register(t1, space0);
+StructuredBuffer<row_major float4x4> gBoneMatrices  : register(t2, space0);
+Texture2D<float2>                    gBrdfLut       : register(t3, space0);
+Texture2D<float4>                    gEnvMap        : register(t4, space0);
 Texture2D                            gTextures[256] : register(t0, space1);
 
 SamplerState           gAnisoWrap   : register(s0);
@@ -52,6 +57,62 @@ static const float2 kCascadeAtlasOffsets[4] =
     float2(0.5, 0.5)
 };
 
+// Roughness-aware equirectangular HDR environment filter (L1-cached 5-tap + hemisphere irradiance blend)
+float3 SamplePrefilteredEnv(float3 R, float roughness, float3 irradiance)
+{
+    float2 uv = DirToEquirectUV(R);
+    float spread = roughness * roughness * 0.075;
+    float3 env = gEnvMap.SampleLevel(gLinearClamp, uv, 0).rgb;
+    if (roughness > 0.12)
+    {
+        float3 s1 = gEnvMap.SampleLevel(gLinearClamp, float2(frac(uv.x + spread), clamp(uv.y + spread * 0.6, 0.01, 0.99)), 0).rgb;
+        float3 s2 = gEnvMap.SampleLevel(gLinearClamp, float2(frac(uv.x - spread), clamp(uv.y + spread * 0.6, 0.01, 0.99)), 0).rgb;
+        float3 s3 = gEnvMap.SampleLevel(gLinearClamp, float2(frac(uv.x + spread), clamp(uv.y - spread * 0.6, 0.01, 0.99)), 0).rgb;
+        float3 s4 = gEnvMap.SampleLevel(gLinearClamp, float2(frac(uv.x - spread), clamp(uv.y - spread * 0.6, 0.01, 0.99)), 0).rgb;
+        float3 blurred = (env * 2.0 + s1 + s2 + s3 + s4) / 6.0;
+        env = lerp(env, blurred, saturate((roughness - 0.12) * 2.2));
+    }
+    return lerp(env, irradiance, pow(roughness, 1.85) * 0.82);
+}
+
+// Procedural Courtyard Flagstone / Cobblestone Ashlar Block Pattern (for Terrain Splat G)
+void EvaluateCobblestone(float2 xz, out float3 col, out float rough, out float2 grad)
+{
+    float2 p = xz * 0.62;
+    float row = floor(p.y);
+    float2 st = float2(p.x + frac(row * 0.5) * 1.0, p.y);
+    float2 cell = floor(st);
+    float2 f = frac(st);
+
+    // Subtle per-stone warp so joints look hand-carved
+    float warp = (ValueNoise2D(xz * 1.45) - 0.5) * 0.085;
+    float2 fc = saturate(f + warp);
+
+    float edgeX = min(fc.x, 1.0 - fc.x);
+    float edgeY = min(fc.y, 1.0 - fc.y);
+    float joint = min(edgeX, edgeY);
+
+    float stoneMask = smoothstep(0.045, 0.115, joint);
+    float bevel     = smoothstep(0.045, 0.175, joint);
+    float stoneRand = Hash21(cell + float2(13.7, 29.1));
+    float micro     = Fbm2D(xz * 2.4);
+
+    float3 stoneBase = lerp(float3(0.36, 0.34, 0.31), float3(0.55, 0.51, 0.44), stoneRand);
+    stoneBase *= (0.84 + micro * 0.32) * (0.86 + bevel * 0.14);
+
+    // Moss & dark earth mortar between flagstones
+    float mossPatch = smoothstep(0.42, 0.72, Fbm2D(xz * 0.45));
+    float3 mortarCol = lerp(float3(0.16, 0.14, 0.11), float3(0.14, 0.25, 0.10), mossPatch);
+
+    col   = lerp(mortarCol, stoneBase, stoneMask);
+    rough = lerp(0.94, 0.54 + micro * 0.22, stoneMask);
+
+    // Analytical bevel gradient for crisp carved stone relief normals
+    float gx = (fc.x < 0.16) ? (1.0 - fc.x / 0.16) : ((fc.x > 0.84) ? -(fc.x - 0.84) / 0.16 : 0.0);
+    float gy = (fc.y < 0.16) ? (1.0 - fc.y / 0.16) : ((fc.y > 0.84) ? -(fc.y - 0.84) / 0.16 : 0.0);
+    grad = float2(gx, gy) * (0.45 + 0.35 * stoneMask);
+}
+
 float SampleCascadeShadow(uint cascadeIdx, float3 worldPos, float3 N, float3 L)
 {
     float NdotL = saturate(dot(N, L));
@@ -68,13 +129,13 @@ float SampleCascadeShadow(uint cascadeIdx, float3 worldPos, float3 N, float3 L)
     float bias = gSunColorAndShadowBias.w * cascadeScale * max(0.30, 1.0 - NdotL);
     float refDepth = ndc.z - bias;
 
-    float angle = frac(sin(dot(worldPos.xz, float2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
+    float angle = frac(sin(dot(worldPos.xz, float2(12.9898, 78.233))) * 43758.5453) * TWO_PI;
     float s = sin(angle);
     float c = cos(angle);
     float2x2 rot = float2x2(c, -s, s, c);
 
     float2 atlasOffset = kCascadeAtlasOffsets[cascadeIdx];
-    float radius = gShadowParams.x * 1.95; // Atlas texel size
+    float radius = gShadowParams.x * 1.95;
     float lit = 0.0;
     [unroll]
     for (int i = 0; i < 16; ++i)
@@ -126,7 +187,7 @@ PSInput VSMain(VSInput input)
     float3 rawN = mul(float4(localN, 0.0), gNormalMatrix).xyz;
     float3 N = (dot(rawN, rawN) > 1e-8) ? normalize(rawN) : float3(0.0, 1.0, 0.0);
 
-    // Foliage organic GPU wind sway (weighted by vertex color alpha!)
+    // Foliage organic GPU wind sway (weighted by vertex color alpha)
     if ((gTextureIndices.w & MAT_FLAG_FOLIAGE_WIND) != 0)
     {
         float t = gCameraPosAndTime.w;
@@ -196,6 +257,7 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 
     float3 N = normalize(input.normal);
     if (!isFrontFace) N = -N;
+    float3 V = normalize(gCameraPosAndTime.xyz - input.worldPos);
 
     float3 albedo;
     float metallic   = saturate(gPbrParams.x);
@@ -207,50 +269,66 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
     float opacity    = gBaseColor.a;
 
     // -------------------------------------------------------------------------
-    // Special Surface A: 4-Layer Triplanar Landscape Splatting (Grass / Path / Cliff Rock / Snow)
+    // Special Surface A: 4-Layer Triplanar Landscape + Carved Courtyard Cobblestones
     // -------------------------------------------------------------------------
     if ((gTextureIndices.w & MAT_FLAG_TERRAIN_SPLAT) != 0)
     {
         float3 wp = input.worldPos;
         float slope = 1.0 - saturate(N.y);
 
-        // Painted RGBA splat weights (R=Grass, G=Dirt/StonePath, B=CliffRock, A=AlpineSnow)
+        // Painted RGBA splat weights (R=Meadow Grass, G=Carved Cobblestone Courtyard, B=Stratified Cliff Granite, A=Alpine Snow)
         float4 splat = max(input.color, 0.0001);
-        // Auto-blend cliff rock on steep slopes & snow on high peaks
-        splat.b += smoothstep(0.22, 0.48, slope) * 2.2;
-        splat.a += smoothstep(9.5, 14.5, wp.y) * saturate(1.0 - slope * 1.4) * 1.5;
+        splat.b += smoothstep(0.20, 0.46, slope) * 2.5;
+        splat.a += smoothstep(9.2, 14.2, wp.y) * saturate(1.0 - slope * 1.45) * 1.65;
         splat /= max(splat.r + splat.g + splat.b + splat.a, 1e-4);
 
-        // Multi-scale procedural + triplanar texture detail
-        float nMicro = Fbm2D(wp.xz * 0.45);
-        float nMacro = Fbm2D(wp.xz * 0.065);
-        float triX   = Fbm2D(wp.zy * 0.38);
-        float triZ   = Fbm2D(wp.xy * 0.38);
-        float3 triW  = abs(N);
+        // Multi-scale organic + triplanar detail
+        float nMicro  = Fbm2D(wp.xz * 0.52);
+        float nBlade  = ValueNoise2D(wp.xz * 3.8);
+        float nMacro  = Fbm2D(wp.xz * 0.062);
+
+        // Stratified triplanar granite cliffs
+        float strata  = 0.5 + 0.5 * sin(wp.y * 2.4 + Fbm2D(wp.xz * 0.25) * 4.5);
+        float triX    = Fbm2D(float2(wp.z * 0.34, wp.y * 0.52));
+        float triZ    = Fbm2D(float2(wp.x * 0.34, wp.y * 0.52));
+        float3 triW   = abs(N);
         triW = triW / max(triW.x + triW.y + triW.z, 1e-4);
-        float rockPattern = triX * triW.x + nMicro * triW.y + triZ * triW.z;
+        float rockPattern = (triX * triW.x + nMicro * triW.y + triZ * triW.z) * 0.72 + strata * 0.28;
 
-        float3 grassCol = lerp(float3(0.14, 0.30, 0.11), float3(0.28, 0.46, 0.16), saturate(nMacro * 0.7 + nMicro * 0.45));
-        float3 pathCol  = lerp(float3(0.42, 0.36, 0.27), float3(0.58, 0.52, 0.42), nMicro);
-        float3 cliffCol = lerp(float3(0.24, 0.25, 0.27), float3(0.48, 0.46, 0.43), rockPattern);
-        float3 snowCol  = lerp(float3(0.84, 0.90, 0.96), float3(0.98, 0.99, 1.00), nMicro);
+        // Lush alpine meadow grass with subtle sunlit clover/moss variation
+        float3 grassDeep = float3(0.11, 0.26, 0.08);
+        float3 grassLush = float3(0.26, 0.44, 0.14);
+        float3 grassWarm = float3(0.32, 0.40, 0.14);
+        float3 grassCol  = lerp(grassDeep, grassLush, saturate(nMacro * 0.65 + nMicro * 0.45));
+        grassCol = lerp(grassCol, grassWarm, smoothstep(0.62, 0.88, nMacro) * 0.45) * (0.85 + nBlade * 0.26);
 
-        // Wet shoreline darkening near water level
-        float shoreWet = 1.0 - smoothstep(gCloudAndWindParams.w - 0.3, gCloudAndWindParams.w + 1.4, wp.y);
+        // Carved Courtyard Cobblestone Flagstones
+        float3 cobbleCol;
+        float  cobbleRough;
+        float2 cobbleGrad;
+        EvaluateCobblestone(wp.xz, cobbleCol, cobbleRough, cobbleGrad);
 
-        albedo = grassCol * splat.r + pathCol * splat.g + cliffCol * splat.b + snowCol * splat.a;
-        albedo = lerp(albedo, float3(0.48, 0.44, 0.34), shoreWet * 0.65);
-        roughness = lerp(0.86 * splat.r + 0.78 * splat.g + 0.90 * splat.b + 0.42 * splat.a, 0.28, shoreWet);
+        // Stratified Cliff Granite & Crystalline Alpine Snow
+        float3 cliffCol = lerp(float3(0.21, 0.22, 0.25), float3(0.50, 0.47, 0.43), rockPattern);
+        float  sparkle  = pow(ValueNoise2D(wp.xz * 18.0 + V.xz * 2.5), 14.0) * 0.65;
+        float3 snowCol  = lerp(float3(0.80, 0.88, 0.96), float3(0.99, 0.99, 1.00), nMicro) + sparkle;
+
+        // Wet shoreline gravel & darkening near alpine water level
+        float shoreWet = 1.0 - smoothstep(gCloudAndWindParams.w - 0.35, gCloudAndWindParams.w + 1.45, wp.y);
+
+        albedo = grassCol * splat.r + cobbleCol * splat.g + cliffCol * splat.b + snowCol * splat.a;
+        albedo = lerp(albedo, float3(0.38, 0.35, 0.28), shoreWet * 0.72);
+        roughness = lerp(0.86 * splat.r + cobbleRough * splat.g + 0.90 * splat.b + 0.36 * splat.a, 0.22, shoreWet);
         metallic = 0.0;
 
-        // Perturb terrain normal with micro-detail normal map
-        float3 mapN = gTextures[NonUniformResourceIndex(normalIdx)].Sample(gAnisoWrap, wp.xz * 0.22).xyz * 2.0 - 1.0;
-        mapN.xy *= 0.65 + splat.b * 0.75;
+        // Perturb terrain normal with high-res micro-detail + cobblestone mortar relief
+        float3 mapN = gTextures[NonUniformResourceIndex(normalIdx)].Sample(gAnisoWrap, wp.xz * 0.26).xyz * 2.0 - 1.0;
+        mapN.xy = mapN.xy * (0.68 + splat.b * 0.82) + cobbleGrad * splat.g * 0.75;
         float3x3 TBN = float3x3(normalize(input.tangent), normalize(input.bitangent), N);
         N = normalize(mul(mapN, TBN));
     }
     // -------------------------------------------------------------------------
-    // Special Surface B: Animated Gerstner Water with Capillary Ripples & Foam
+    // Special Surface B: Beer-Lambert Alpine Water with Caustics & Foam
     // -------------------------------------------------------------------------
     else if ((gTextureIndices.w & MAT_FLAG_WATER) != 0)
     {
@@ -259,21 +337,32 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
         float2 uv2 = input.worldPos.xz * 0.19 - float2(t * 0.032, -t * 0.048);
         float3 n1 = gTextures[NonUniformResourceIndex(normalIdx)].Sample(gAnisoWrap, uv1).xyz * 2.0 - 1.0;
         float3 n2 = gTextures[NonUniformResourceIndex(normalIdx)].Sample(gAnisoWrap, uv2).xyz * 2.0 - 1.0;
-        float3 rippleN = normalize(float3((n1.xy + n2.xy) * 0.36, 1.0));
+        float3 rippleN = normalize(float3((n1.xy + n2.xy) * 0.42, 1.0));
         float3x3 TBN = float3x3(normalize(input.tangent), normalize(input.bitangent), N);
         N = normalize(mul(rippleN, TBN));
 
-        float foamNoise = Fbm2D(input.worldPos.xz * 0.35 + float2(t * 0.15, -t * 0.10));
-        float crestFoam = smoothstep(0.66, 0.86, foamNoise) * 0.25;
-        albedo    = lerp(gBaseColor.rgb, float3(0.88, 0.95, 0.98), crestFoam);
+        // Animated dual-layer underwater caustics + Beer-Lambert deep turquoise absorption
+        float c1 = ValueNoise2D(input.worldPos.xz * 0.95 + float2(t * 0.35, -t * 0.22));
+        float c2 = ValueNoise2D(input.worldPos.xz * 1.45 - float2(t * 0.28, t * 0.38));
+        float caustic = pow(saturate(1.0 - abs(c1 - c2) * 3.8), 3.0) * 0.38;
+
+        float distToCenter = length(input.worldPos.xz);
+        float depthProxy = saturate(distToCenter * 0.045);
+        float3 shallowCol = float3(0.08, 0.46, 0.50);
+        float3 deepCol    = float3(0.02, 0.14, 0.24);
+        float3 waterBody  = lerp(shallowCol, deepCol, depthProxy) + float3(0.18, 0.55, 0.62) * caustic;
+
+        float foamNoise = Fbm2D(input.worldPos.xz * 0.36 + float2(t * 0.16, -t * 0.11));
+        float crestFoam = smoothstep(0.64, 0.86, foamNoise) * 0.28;
+        albedo    = lerp(waterBody, float3(0.90, 0.96, 0.99), crestFoam);
         metallic  = 0.02;
-        roughness = lerp(0.055, 0.35, crestFoam);
-        clearcoat = 0.95;
+        roughness = lerp(0.045, 0.34, crestFoam);
+        clearcoat = 0.96;
         ccRough   = 0.04;
-        opacity   = saturate(0.76 + crestFoam * 0.22);
+        opacity   = saturate(0.74 + crestFoam * 0.24);
     }
     // -------------------------------------------------------------------------
-    // Standard PBR Surface (Bindless Albedo + Normal + Metallic/Roughness + Clearcoat)
+    // Standard PBR Surface (Bindless 512x512 Albedo + Normal + MR + Clearcoat)
     // -------------------------------------------------------------------------
     else
     {
@@ -294,7 +383,6 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
         }
     }
 
-    float3 V = normalize(gCameraPosAndTime.xyz - input.worldPos);
     float3 F0 = lerp(float3(0.04, 0.04, 0.04), albedo, metallic);
 
     float3 sunDir = normalize(gSunDirAndIntensity.xyz);
@@ -361,50 +449,47 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
         }
     }
 
-    // 3. Sky & Cloud IBL Reflections
+    // 3. Pre-Integrated Split-Sum GGX IBL + Fdez-Aguera Multi-Scattering Energy Conservation
     float NdotV = max(dot(N, V), 1e-4);
     float3 R = reflect(-V, N);
-    float3 F_ibl = FresnelSchlickRoughness(NdotV, F0, roughness);
-    float3 kD_ibl = (1.0 - F_ibl) * (1.0 - metallic);
 
     float hemiT = N.y * 0.5 + 0.5;
     float3 irradiance = lerp(gGroundColorAndFogDens.rgb, lerp(gSkyHorizonAndFogStart.rgb, gSkyZenithAndAmbient.rgb, saturate(N.y)), hemiT);
-    float3 diffuseIBL = irradiance * albedo * kD_ibl;
+    float2 brdf = gBrdfLut.SampleLevel(gLinearClamp, float2(NdotV, roughness), 0);
+    float3 prefilteredEnv = SamplePrefilteredEnv(R, roughness, irradiance);
 
-    float3 sharpRefl = EvaluateProceduralSky(R, sunDir, gSkyZenithAndAmbient.rgb, gSkyHorizonAndFogStart.rgb,
-                                             gGroundColorAndFogDens.rgb, gSunColorAndShadowBias.rgb, false,
-                                             gCameraPosAndTime.w * gCloudAndWindParams.y, gCloudAndWindParams.x * 0.7);
-    float3 prefilteredEnv = lerp(sharpRefl, irradiance, roughness * roughness);
-    float3 specularIBL = prefilteredEnv * F_ibl * (1.0 - roughness * 0.62);
+    float3 diffuseIBL, specularIBL;
+    ComputeMultiScatterIBL(F0, brdf, albedo, metallic, prefilteredEnv, irradiance, diffuseIBL, specularIBL);
 
     if (clearcoat > 0.001)
     {
         float Fc = (0.04 + 0.96 * pow(saturate(1.0 - NdotV), 5.0)) * clearcoat;
-        float3 ccRefl = lerp(sharpRefl, irradiance, ccRough * ccRough);
+        float3 ccRefl = SamplePrefilteredEnv(R, ccRough, irradiance);
         specularIBL = specularIBL * (1.0 - Fc) + ccRefl * Fc;
     }
 
     float3 ambientLo = (diffuseIBL + specularIBL) * gSkyZenithAndAmbient.w * ao;
 
-    // Water Fresnel boost for crystal-clear alpine reflections
+    // Water Fresnel boost for mirror-sharp alpine sky & cloud reflections
     if ((gTextureIndices.w & MAT_FLAG_WATER) != 0)
     {
-        float waterFresnel = 0.06 + 0.94 * pow(1.0 - NdotV, 4.2);
-        ambientLo = lerp(ambientLo, sharpRefl * 1.15, waterFresnel * 0.72);
-        opacity = saturate(lerp(0.68, 0.96, waterFresnel));
+        float waterFresnel = 0.05 + 0.95 * pow(1.0 - NdotV, 4.4);
+        float3 sharpWaterRefl = SamplePrefilteredEnv(R, 0.04, irradiance);
+        ambientLo = lerp(ambientLo, sharpWaterRefl * 1.18, waterFresnel * 0.78);
+        opacity = saturate(lerp(0.68, 0.97, waterFresnel));
     }
 
     // 4. Emissive
     float3 emissive = gEmissiveAndStrength.rgb * gEmissiveAndStrength.w;
     float3 color = directLo + ambientLo + emissive;
 
-    // 5. Exponential Height + Distance Atmospheric Fog
+    // 5. Exponential Height + Distance Atmospheric Aerial Perspective Fog
     float fogDensity = gGroundColorAndFogDens.w;
     if (fogDensity > 1e-5)
     {
         float dist = length(input.worldPos - gCameraPosAndTime.xyz);
         float fogDist = max(0.0, dist - gSkyHorizonAndFogStart.w);
-        float heightAtten = exp(-max(input.worldPos.y - 1.5, 0.0) * 0.045);
+        float heightAtten = exp(-max(input.worldPos.y - 1.5, 0.0) * 0.042);
         float fogFactor = 1.0 - exp(-fogDist * fogDensity * (0.45 + 0.55 * heightAtten));
         float3 viewDir = normalize(input.worldPos - gCameraPosAndTime.xyz);
         float3 fogColor = EvaluateProceduralSky(viewDir, sunDir, gSkyZenithAndAmbient.rgb, gSkyHorizonAndFogStart.rgb,

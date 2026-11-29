@@ -1519,4 +1519,49 @@ namespace acheron
         }
         return t;
     }
+
+    void sampleMotionKeyframes(const std::vector<MotionKeyframe>& keys, f32 time, MotionKeyframe& outSample) noexcept
+    {
+        if (keys.empty()) return;
+        if (keys.size() == 1 || time <= keys.front().time)
+        {
+            outSample = keys.front();
+            return;
+        }
+        if (time >= keys.back().time)
+        {
+            outSample = keys.back();
+            return;
+        }
+
+        for (usize i = 0; i + 1 < keys.size(); ++i)
+        {
+            if (time >= keys[i].time && time <= keys[i + 1].time)
+            {
+                const f32 span = (std::max)(1e-5f, keys[i + 1].time - keys[i].time);
+                const f32 rawU = (time - keys[i].time) / span;
+                const f32 u    = evaluateEase(keys[i].ease, rawU);
+
+                outSample.time             = time;
+                outSample.position         = Vec3::lerp(keys[i].position, keys[i + 1].position, u);
+                outSample.rotationDeg      = Vec3::lerp(keys[i].rotationDeg, keys[i + 1].rotationDeg, u);
+                outSample.scale            = Vec3::lerp(keys[i].scale, keys[i + 1].scale, u);
+                const Vec4& c0 = keys[i].colorTint;
+                const Vec4& c1 = keys[i + 1].colorTint;
+                outSample.colorTint        = { c0.x + (c1.x - c0.x) * u, c0.y + (c1.y - c0.y) * u,
+                                               c0.z + (c1.z - c0.z) * u, c0.w + (c1.w - c0.w) * u };
+                outSample.lightIntensity   = (keys[i].lightIntensity >= 0.0f && keys[i + 1].lightIntensity >= 0.0f)
+                                                ? (keys[i].lightIntensity + (keys[i + 1].lightIntensity - keys[i].lightIntensity) * u)
+                                                : keys[i].lightIntensity;
+                outSample.lightColor       = Vec3::lerp(keys[i].lightColor, keys[i + 1].lightColor, u);
+                outSample.emissiveStrength = (keys[i].emissiveStrength >= 0.0f && keys[i + 1].emissiveStrength >= 0.0f)
+                                                ? (keys[i].emissiveStrength + (keys[i + 1].emissiveStrength - keys[i].emissiveStrength) * u)
+                                                : keys[i].emissiveStrength;
+                outSample.cameraFov        = keys[i].cameraFov + (keys[i + 1].cameraFov - keys[i].cameraFov) * u;
+                outSample.ease             = keys[i].ease;
+                return;
+            }
+        }
+        outSample = keys.back();
+    }
 }

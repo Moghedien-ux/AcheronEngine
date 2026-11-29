@@ -5,6 +5,7 @@
 #include <Acheron/ECS/Entity.h>
 #include <Acheron/Gameplay/GameplayFramework.h>
 #include <Acheron/Math/Math.h>
+#include <Acheron/Scripting/AcheronScript.h>
 #include <Acheron/Scripting/ConduitGraph.h>
 #include <Acheron/VFX/EmberVFX.h>
 #include <array>
@@ -109,6 +110,10 @@ namespace acheron::ecs
         bool playing{ true };
         bool looping{ true };
         bool animateColor{ false };
+        bool animateLight{ false };
+        bool animateCamera{ false };
+        bool previewCamera{ false };
+        f32 sampledCameraFov{ 60.0f };
     };
 
     struct VesselComponent
@@ -304,6 +309,17 @@ namespace acheron::ecs
     struct ConduitComponent
     {
         ConduitGraph graph;
+    };
+
+    struct ScriptComponent
+    {
+        std::string scriptPath;        // Project-relative or absolute path to .achs AcheronScript file
+        bool enabled{ true };
+        bool started{ false };
+        bool compileOk{ false };
+        std::string lastError;
+        i64 lastWriteStamp{ 0 };       // Filesystem write-time tick for live hot-reload
+        std::shared_ptr<AcheronScriptVM> vm;
     };
 
     struct NavAgentComponent

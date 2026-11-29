@@ -1,4 +1,6 @@
-// Acheron Engine 4.0 — Cinematic Post-Processing: GTAO, Volumetric Sun Shafts, Bokeh DoF, Bloom, FXAA, ACES/AgX Grading
+// Acheron Engine 5.0 — Cinematic Post-Processing:
+// DXR 1.1 RT Soft Shadows + RTAO/GI Composite, Compute GTAO, Volumetric Sun Shafts,
+// Bokeh DoF, Compute Bloom, FXAA, Contrast-Adaptive Sharpening (CAS), ACES/AgX Film Grading.
 
 cbuffer PostProcessCB : register(b0)
 {
@@ -7,7 +9,7 @@ cbuffer PostProcessCB : register(b0)
     float gVignetteStrength;
     float gGamma;
 
-    uint  gTonemapMode;       // 0 = ACES Filmic, 1 = AgX, 2 = Reinhard, 3 = Raw Linear
+    uint  gTonemapMode;        // 0 = ACES Filmic, 1 = AgX, 2 = Reinhard, 3 = Raw Linear
     float gChromaticAberration;
     float gContrast;
     float gSaturation;
@@ -19,12 +21,17 @@ cbuffer PostProcessCB : register(b0)
 
     float gSunScreenX;
     float gSunScreenY;
-    float gGodRayIntensity;   // > 0 when sun is in front of camera
+    float gGodRayIntensity;    // > 0 when sun is in front of camera
     float gDofStrength;
 
-    float gDofFocusDepth;     // Normalized depth focus (0..1) or linear focus
-    float gColorTemperature;  // -1 (cool) .. +1 (warm)
-    uint  gDebugViewMode;     // 7 = SSAO visual debug
+    float gDofFocusDepth;
+    float gColorTemperature;   // -1 (cool) .. +1 (warm)
+    uint  gDebugViewMode;      // 7 = GTAO, 8 = DXR RT Shadows, 9 = DXR RT AO, 10 = DXR Sky Bounce
+    float gCasSharpening;      // Contrast-Adaptive Sharpening strength (0..1)
+
+    float gRtShadowStrength;   // > 0 when Hardware DXR 1.1 RT Soft Shadows active
+    float gRtAoStrength;       // > 0 when Hardware DXR 1.1 RTAO active
+    float gRtBounceStrength;   // > 0 for subtle DXR Sky Bounce GI lift
     float gPad0;
 };
 
@@ -32,6 +39,7 @@ Texture2D<float4> gHdrScene : register(t0);
 Texture2D<float4> gBloomTex : register(t1);
 Texture2D<float>  gSsaoTex  : register(t2);
 Texture2D<float>  gDepthTex : register(t3);
+Texture2D<float4> gRtGiTex  : register(t4);
 SamplerState      gLinear   : register(s0);
 
 struct VSOut
@@ -97,14 +105,47 @@ float3 SampleSceneHdr(float2 uv)
         }
     }
 
-    // Apply Compute GTAO smoothly (preserve sky & intense emissive highlights!)
-    if (gSsaoStrength > 0.001 && depth < 0.9998)
+    if (depth < 0.9998)
     {
-        float ao = gSsaoTex.Sample(gLinear, uv);
         float lum = dot(hdr, float3(0.2126, 0.7152, 0.0722));
-        float emissiveProtect = saturate((lum - 1.2) * 0.65);
-        float aoMul = lerp(lerp(1.0, ao, gSsaoStrength), 1.0, emissiveProtect);
-        hdr *= aoMul;
+        float emissiveProtect = saturate((lum - 1.35) * 0.65);
+
+        // Hardware DXR 1.1 RT Soft Shadows + RT Ambient Occlusion + Sky Bounce GI
+        if (gRtShadowStrength > 0.001 || gRtAoStrength > 0.001 || gRtBounceStrength > 0.001)
+        {
+            float4 rt = gRtGiTex.Sample(gLinear, uv);
+            float valid = saturate(rt.a * 2.0);
+
+            // Contact-hardening RT soft sun shadow reinforcement
+            if (gRtShadowStrength > 0.001)
+            {
+                float rtSh = lerp(1.0, lerp(0.54, 1.0, rt.r), gRtShadowStrength * valid);
+                hdr *= lerp(rtSh, 1.0, emissiveProtect);
+            }
+
+            // Hardware DXR Ambient Occlusion (true 3D geometry occlusion!)
+            if (gRtAoStrength > 0.001)
+            {
+                float rtAo = lerp(1.0, rt.g, gRtAoStrength * valid);
+                hdr *= lerp(rtAo, 1.0, emissiveProtect);
+            }
+
+            // Sky Bounce GI indirect color richness
+            if (gRtBounceStrength > 0.001)
+            {
+                float3 skyLift = float3(0.68, 0.84, 1.05) * (rt.b * 0.085 * gRtBounceStrength * valid);
+                hdr += hdr * skyLift * (1.0 - emissiveProtect);
+            }
+        }
+
+        // Compute GTAO (blended subtly alongside RTAO or standalone on non-DXR GPUs)
+        if (gSsaoStrength > 0.001)
+        {
+            float ao = gSsaoTex.Sample(gLinear, uv);
+            float effectiveSsao = (gRtAoStrength > 0.001) ? (gSsaoStrength * 0.35) : gSsaoStrength;
+            float aoMul = lerp(lerp(1.0, ao, effectiveSsao), 1.0, emissiveProtect);
+            hdr *= aoMul;
+        }
     }
 
     return hdr;
@@ -163,6 +204,24 @@ float3 ApplyFxaa(float2 uv, float3 rgbM)
     return (lumaB < lumaMin || lumaB > lumaMax) ? rgbA : rgbB;
 }
 
+// Contrast-Adaptive Sharpening (CAS) — crisp stone/foliage/armor detail with zero edge haloing
+float3 ApplyCasSharpening(float2 uv, float3 centerCol, float strength)
+{
+    float2 px = float2(gInvScreenX, gInvScreenY);
+    float3 n = TonemapSample(uv + float2( 0.0, -px.y));
+    float3 s = TonemapSample(uv + float2( 0.0,  px.y));
+    float3 e = TonemapSample(uv + float2( px.x,  0.0));
+    float3 w = TonemapSample(uv + float2(-px.x,  0.0));
+
+    float minG = min(centerCol.g, min(min(n.g, s.g), min(e.g, w.g)));
+    float maxG = max(centerCol.g, max(max(n.g, s.g), max(e.g, w.g)));
+    float amp  = sqrt(saturate(min(minG, 2.0 - maxG) / max(maxG, 1e-4)));
+    float weight = -amp * lerp(0.08, 0.185, saturate(strength));
+
+    float3 sharpened = (centerCol + (n + s + e + w) * weight) / max(1.0 + 4.0 * weight, 0.25);
+    return saturate(sharpened);
+}
+
 float4 PSMain(VSOut input) : SV_Target
 {
     float2 uv = input.uv;
@@ -173,11 +232,30 @@ float4 PSMain(VSOut input) : SV_Target
         float ao = gSsaoTex.Sample(gLinear, uv);
         return float4(ao, ao, ao, 1.0);
     }
+    if (gDebugViewMode == 8)
+    {
+        float sh = gRtGiTex.Sample(gLinear, uv).r;
+        return float4(sh, sh, sh, 1.0);
+    }
+    if (gDebugViewMode == 9)
+    {
+        float rtao = gRtGiTex.Sample(gLinear, uv).g;
+        return float4(rtao, rtao, rtao, 1.0);
+    }
+    if (gDebugViewMode == 10)
+    {
+        float bounce = gRtGiTex.Sample(gLinear, uv).b;
+        return float4(bounce * 0.72, bounce * 0.88, bounce, 1.0);
+    }
 
     float3 color = TonemapSample(uv);
     if (gFxaaEnabled > 0.5)
     {
         color = ApplyFxaa(uv, color);
+    }
+    if (gCasSharpening > 0.001)
+    {
+        color = ApplyCasSharpening(uv, color, gCasSharpening);
     }
 
     // Screen-Space Volumetric Sun Shafts (Crepuscular God-Rays)

@@ -1,64 +1,63 @@
-# Acheron Engine 4.0 — DirectX 12 & C++23 3D Game Engine
+# Acheron Engine 6.0 — Native DirectX 12 Studio & Hardware DXR 1.1 Engine
 
-**Acheron Engine 4.0** is a modern, from-scratch Windows 64-bit 3D game engine and studio editor built on **DirectX 12 (Shader Model 6.0+)**, **C++23**, **HLSL 2021 via DXC**, and **SIMD DirectXMath**.
-
----
-
-## Core Systems & Studio Features
-
-### 1. Next-Generation DirectX 12 Multi-Pass Rendering Pipeline
-- **4-Cascade Directional Shadow Maps (CSM)** in a `2048×2048` 2×2 texel-snapped atlas with 16-tap rotated Poisson PCF and wind-animated foliage shadows.
-- **Physically Based Forward+ Renderer** with Cook-Torrance GGX, **Clearcoat** dielectric layer, **Subsurface Scattering (SSS)** translucency, bindless textures (`Texture2D[256]`), multi-material submesh dispatch, and 64 dynamic lights.
-- **Compute GTAO (Screen-Space Ambient Occlusion)** + 2-pass depth-aware bilateral blur in `cs_6_0`.
-- **Volumetric Atmospheric Sky, Moving Backlit Volumetric Clouds & Crepuscular Sun Shafts (God-Rays)**.
-- **Animated Gerstner-Wave Water Surface** with dual-layer capillary ripples, shoreline foam, and Fresnel sky reflections.
-- **4-Layer Triplanar Landscape Splatting** (Meadow Grass, Stone Path, Cliff Rock, Alpine Snow) with wet shoreline blending.
-- **Ember HDR GPU-Instanced Particle & VFX Engine** (Additive & Alpha billboards for campfires, arcane sparks, dash shockwaves, dust motes, mist, snowfall).
-- **Cinematic Post-Processing**: Compute HDR Bloom, Bokeh Depth-of-Field, FXAA, Color Temperature Grading, ACES Filmic / AgX / Reinhard tonemapping, and live `F5` HLSL hot-reload.
-
-### 2. Sculpted Multi-Material Characters, 2-Bone IK & Skeletal Skinning
-- **Valkyrie Sentinel**: 23-bone sculpted multi-material armored hero (titanium plate, carbon undersuit, gilded trim, glowing cyan visor/core, flowing 3-bone animated crimson cape, beveled energy greatsword) with 7 animation clips (`Idle`, `Walk`, `Run`, `Jump`, `Attack`, `Dash`, `EmoteWave`).
-- **Aether Golem**: 17-bone sculpted basalt-and-gold guardian NPC with spinning molten chest core (`Golem_Idle`, `Golem_Walk`, `Golem_Slam`).
-- **Analytical 2-Bone Foot IK** conforming feet to sloped landscape terrain + **Animation State Machine** cross-fading.
-- **Detailed Architectural & Nature Meshes**: Fluted classical columns, curved voussoir ruined arches, basalt runic obelisks, wind-animated oak & alpine pine trees, ridged boulders, forged iron braziers, crystal clusters, relic artifacts, and grass tufts.
-- **Zero-Dependency glTF 2.0 / `.glb` & Wavefront `.obj` Importers** with multi-material submeshes, embedded WIC textures, skeletal skins, and animation clips (drag-and-drop onto viewport).
-
-### 3. Visual Node Editors: *Conduit* Visual Scripting & *Prism* Shader Graph
-- **Acheron Conduit**: Interactive node-based visual scripting canvas (`OnBeginPlay`, `OnTick`, `OnKeyPressed`, `OnAvatarNear`, `Branch`, `Sequence`, `DoOnce`, `FlipFlop`, math/queries, entity transforms, VFX bursts, audio, banners, scoring) with live Play-Mode execution and active-node glow.
-- **Prism Shader Graph**: Interactive node-based PBR material shader canvas (`UVCoords`, `Time`, `Fresnel`, `VoronoiCells`, `SimplexNoise`, `WavePulse`, `PannerUV`, math/blending) that **generates HLSL 2021 code and compiles live via DXC into a real DirectX 12 PSO** bound directly to scene materials.
-
-### 4. Extensible C++23 Gameplay Framework & Class Forge
-- Custom runtime reflection (`ACH_CLASS`, `ACH_REGISTER_CLASS`, `ClassRegistry`) exposing user-derived C++ properties automatically in the Inspector and scene serializer.
-- Derive custom C++ classes from **`Vessel`** (entity controller), **`Avatar`** (playable character with locomotion, combat & camera rig), and **`RealmDirective`** (world/match rules & HUD).
-- Built-in **C++ Class Forge** generates ready-to-compile `.h` / `.cpp` files directly into `Sandbox/GameClasses/`.
-
-### 5. Interactive World Building, Physics & A* AI Navigation
-- **Real-Time Landscape Sculptor & Splat Layer Painter**: 129×129 editable heightfield with viewport brush cursor (`Raise`, `Lower`, `Smooth`, `Flatten`, `Noise`, `Paint Grass/Path/Rock/Snow`) and live GPU mesh rebuilding.
-- **Foliage & Prop Scatter Brush**: Paint organic trees, rocks, grass, and ruins directly across terrain.
-- **3D Rigid-Body & Heightfield Physics**: 120 Hz fixed-step impulse solver with OBB/Sphere/Capsule/Trigger colliders and exact bilinear heightfield terrain collision.
-- **Auto-Baked A* AI Navigation Grid (`NavGrid`)**: Slope, water, and obstacle-aware pathfinding driving autonomous patrolling NPCs with optional visual NavMesh overlay.
+**Acheron Engine 6.0** is a modern C++23 / DirectX 12 / Hardware Raytracing (DXR 1.1) 3D game engine and authoring suite featuring a **100% custom, from-scratch Native DirectX 12 GPU SDF Studio UI (`AcheronUI`)** with zero external UI libraries, viewport-bounded rendering, and full production authoring tools.
 
 ---
 
-## Building & Running
+## Key Capabilities
+
+### Native DirectX 12 Hardware SDF Studio UI (`AcheronUI` + `AcheronFont`)
+- **Zero External UI Dependencies**: Built completely from scratch directly on DirectX 12 (`Shaders/AcheronUI.hlsl` + triple-buffered persistently mapped upload vertex buffers + 4-layer Z compositor + scissor clipping).
+- **Win32 TrueType 2× Supersampled GPU Font Atlas (`AcheronFont`)**: Packs 4 crisp font faces (`Segoe UI Regular`, `SemiBold`, `Small`, and `Consolas Mono`) into a `1024×1024` RGBA8 bindless GPU texture.
+- **Bounded Resizable 3D Viewport & Interactive 3D Orientation ViewCube**:
+  - The 3D scene renders strictly inside the center Studio Viewport rectangle (expanding to full window in `--standalone` or `F11` Clean Mode), surrounded by resizable splitter panels for **Realm Outliner**, **Entity Inspector**, and the **12-Tab Studio Workbench**.
+  - Floating glassmorphic Viewport Shading & Camera Bar + interactive **3D Orientation ViewCube** that snaps the camera to any cardinal axis (`+X/-X/+Y/-Y/+Z/-Z`).
+- **Rich Native Studio Widgets**: GPU HSV Color Picker popups, live bindless GPU texture thumbnails, double-click numeric scrubbers, syntax-highlighted monospace Code Editor with line numbers, GPU Sparkline Area Plots, and interactive glowing cubic Bezier node-graph canvases.
+
+### Next-Generation DirectX 12 & Hardware DXR 1.1 Rendering
+- **Hardware DirectX Raytracing (DXR 1.1 Inline `RayQuery`, SM 6.5)**:
+  - Lazy per-mesh GPU BLAS builder + triple-buffered per-frame TLAS manager (`D3D12Raytracing`).
+  - Half-resolution **RT Soft Area Sun Shadows**, **RT Ambient Occlusion (RTAO)**, and **RT Sky Bounce GI** with a 2-pass depth-aware **5×5 A-Trous Spatial Denoiser**.
+- **Pre-Integrated Physically Based IBL & Multi-Scattering Metal BRDF**:
+  - GPU compute-generated `128×128` RG16F GGX Split-Sum BRDF LUT + `256×128` HDR atmospheric sky & volumetric cloud environment map (`IBLPrefilter.hlsl`).
+- **3D Raymarched Volumetric Cloudscape, 512×512 PBR Textures & Post-Processing**:
+  - Carved weathered ashlar limestone, brushed titanium, hardwood, terracotta brick, cobblestone splatting, Beer-Lambert caustics water, CAS sharpening, FXAA, Compute HDR Bloom, Compute GTAO, Volumetric Sun Shafts, Bokeh DoF, ACES Filmic & AgX tone mapping, and PSO/Mesh/Material draw-batch sorting.
+
+### Full Production Authoring Subsystems
+- **Landscape Sculptor & Multi-Species Foliage Brush**:
+  - 11 live brushes including **Hydraulic/Thermal Erosion**, **Ramp/Road Grading (`A → B` elevation + cobblestone splat)**, ridged noise, falloff curve, Terrain Undo/Redo stack, and binary `.achterrain` sidecar persistence.
+  - Multi-species Foliage Brush with **Shift+Drag Erase**, slope filtering, and live A* `NavMesh` re-baking.
+- **Conduit Visual Scripting (33+ Nodes) & `.achconduit` Persistence**:
+  - Zoomable/pannable GPU dot-grid canvas with live glowing Bezier wire execution pulses, timers, cooldown gates, graph-scoped float variables, light/material/physics/orb actions, and JSON save/load.
+- **Prism Node Shader Graph & `.achprism` Persistence**:
+  - Visual PBR shader graph with `SampleTexture`, `WorldNormal`, `Smoothstep`, `Clamp`, `CheckerPattern`, Voronoi & FBM noise compiling live via DXC SM 6.0 into custom D3D12 PSOs, plus syntax-highlighted HLSL preview.
+- **Multi-Track Level Sequencer**:
+  - 4-lane timeline animating **Transform**, **Color Tint**, **Light (Intensity + Color)**, and **Cinematic Camera Track (Position/Rotation/FOV + live Preview Camera toggle)** with draggable diamond keyframes and ease curves.
+- **Animation & Rig Studio**:
+  - Interactive skeleton bone hierarchy viewer, clip switcher & frame scrubber, one-click pose preview, and configurable `AnimStateMachine` thresholds (`Walk`, `Run`, `CrossFade`, 2-Bone Foot IK weight).
+- **Entity Inspector, Script Studio IDE (`.achs`), Class Forge & Standalone Packager**:
+  - Per-submesh material slot overrides, full Collider editor with **Fit Collider to Mesh Bounds**, AI waypoint authoring, Audio SFX test playback, drag-and-drop Outliner reparenting, syntax-highlighted `.achs` Script IDE (`Ctrl+S` hot-reload), async live C++23 project builder, and one-click Windows x64 Standalone Game Packager.
+
+---
+
+## Building & Running (Windows x64 / MSVC / Ninja)
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-Run tests:
-```powershell
-.\build\AcheronEngine.exe --run-tests
-```
-
-Launch Acheron Studio 4.0:
-```powershell
-.\build\AcheronEngine.exe
-```
-
-### Keybindings
-- **Studio Camera**: Hold `RMB` + `WASD` / `Q` / `E` to fly; scroll to adjust speed; `F` focus selected entity.
-- **Gizmos & Tools**: `W` / `E` / `R` Move/Rotate/Scale; switch between `Select`, `Landscape`, and `Foliage` modes in the top toolbar.
-- **Play Realm (`Play Realm` button)**: `WASD` move, `Shift` sprint, `Space` jump / double-jump, `E` air-dash shockwave, `F` greatsword slash, `H` wave emote, `G` launch kinetic orb, `V` 1st/3rd person camera, `Tab` switch Avatar/FreeCam, `Esc` stop Play Mode.
-- **Utilities**: `F5` hot-reload HLSL shaders, `F11` clean viewport toggle, `F12` screenshot, `Ctrl+Z` / `Ctrl+Y` Undo/Redo, drag-and-drop `.glb`/`.gltf`/`.obj`/`.png`/`.jpg`/`.achscene`.
+### Command-Line Options
+| Flag | Description |
+|---|---|
+| `--run-tests` | Executes all 35+ automated engine, native UI shader/font, DXR shader, terrain, Conduit/Prism, Sequencer, script VM, and packager self-tests |
+| `--standalone` | Launches directly in clean playable game mode with full-window 3D viewport |
+| `--scene <path>` | Loads a specific `.achscene` file (and sidecar `.achterrain`) on startup |
+| `--play` | Starts directly in Play Mode |
+| `--d3d-debug` | Enables the DirectX 12 Debug Layer |
+| `--gpu-validation` | Enables D3D12 Debug Layer + GPU-Based Validation (GBV) |
+| `--preset <0..4>` | Selects startup realm (`0=Citadel Highland Valley`, `1=Arena Relic Trial`, `2=Citadel Siege`, `3=Alpine Peaks`, `4=Material Lab`) |
+| `--tab <0..11>` | Opens a specific Studio Workbench tab on boot (`0=Content`, `1=Script IDE`, `2=Conduit`, `3=Prism`, `4=World`, `5=Sequencer`, `6=Surfaces`, `7=Rig Studio`, `8=Class Forge`, `9=Lighting & DXR`, `10=Telemetry`, `11=Console`) |
+| `--debug-view <0..10>` | Selects shading buffer visualization (`8=DXR RT Shadows`, `9=DXR RT AO`, `10=DXR Sky Bounce`) |
+| `--smoke-test <N>` | Runs `N` GPU frames and exits with validation error count |
+| `--screenshot <path>` | Captures a BMP frame on the final smoke-test frame |

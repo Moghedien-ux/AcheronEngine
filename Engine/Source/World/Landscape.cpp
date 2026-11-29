@@ -2,6 +2,7 @@
 #include <Acheron/Assets/AssetManager.h>
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 
 namespace acheron
 {
@@ -64,6 +65,8 @@ namespace acheron
         active = false;
         heights.clear();
         splats.clear();
+        m_undoStack.clear();
+        m_redoStack.clear();
     }
 
     void LandscapeData::generateCitadelValley(u32 seed)
@@ -262,7 +265,8 @@ namespace acheron
         bool modified = false;
 
         std::vector<f32> prevHeights;
-        if (brush.mode == LandscapeBrushMode::Smooth) prevHeights = heights;
+        if (brush.mode == LandscapeBrushMode::Smooth || brush.mode == LandscapeBrushMode::HydraulicErode)
+            prevHeights = heights;
 
         for (u32 gz = 0; gz < gridSize; ++gz)
         {
@@ -277,7 +281,7 @@ namespace acheron
                 const f32 d2 = dx * dx + dz * dz;
                 if (d2 > r2) continue;
 
-                const f32 falloff = std::pow(1.0f - std::sqrt(d2) / r, 1.6f);
+                const f32 falloff = std::pow(1.0f - std::sqrt(d2) / r, (std::max)(0.25f, brush.falloff));
                 const usize idx = static_cast<usize>(gz) * gridSize + gx;
                 modified = true;
 
@@ -294,10 +298,45 @@ namespace acheron
                         break;
                     case LandscapeBrushMode::NoiseErode:
                     {
-                        const f32 n = (fbm2D(wx * 0.25f, wz * 0.25f, 991, 3) - 0.5f) * 2.0f;
+                        const f32 n = (ridged2D(wx * 0.14f, wz * 0.14f, 991) - 0.35f) * 2.2f;
                         heights[idx] += n * str * falloff * 1.6f;
                         break;
                     }
+                    case LandscapeBrushMode::HydraulicErode:
+                    {
+                        // Thermal + hydraulic slope transport: erodes steep ridges and deposits talus in gullies
+                        const f32 hC = prevHeights[idx];
+                        f32 maxDiff = 0.0f, sumLow = 0.0f;
+                        int lowCnt = 0;
+                        const int oxs[4] = { -1, 1, 0, 0 };
+                        const int ozs[4] = { 0, 0, -1, 1 };
+                        for (int k = 0; k < 4; ++k)
+                        {
+                            const i32 nx = std::clamp(static_cast<i32>(gx) + oxs[k], 0, static_cast<i32>(gridSize - 1));
+                            const i32 nz = std::clamp(static_cast<i32>(gz) + ozs[k], 0, static_cast<i32>(gridSize - 1));
+                            const f32 nh = prevHeights[static_cast<usize>(nz) * gridSize + static_cast<usize>(nx)];
+                            const f32 diff = hC - nh;
+                            if (diff > 0.12f)
+                            {
+                                maxDiff = (std::max)(maxDiff, diff);
+                                sumLow += nh;
+                                ++lowCnt;
+                            }
+                        }
+                        if (lowCnt > 0)
+                        {
+                            const f32 avgLow = sumLow / static_cast<f32>(lowCnt);
+                            const f32 erodeAmt = (hC - avgLow) * std::clamp(str * falloff * 0.65f, 0.0f, 0.45f);
+                            heights[idx] -= erodeAmt;
+                            // Expose cliff rock splat along eroded ridges
+                            const f32 rockAdd = std::clamp(maxDiff * 0.25f * falloff, 0.0f, 0.35f);
+                            splats[idx].z = (std::min)(1.0f, splats[idx].z + rockAdd);
+                            splats[idx].x = (std::max)(0.0f, splats[idx].x - rockAdd * 0.7f);
+                        }
+                        break;
+                    }
+                    case LandscapeBrushMode::RampRoad:
+                        break;
                     case LandscapeBrushMode::Smooth:
                     {
                         f32 avg = 0.0f;
@@ -395,5 +434,125 @@ namespace acheron
     {
         if (!active) return;
         assets.registerMesh(buildMesh(meshName));
+    }
+
+    bool LandscapeData::sculptRamp(const Vec3& startPos, const Vec3& endPos, f32 halfWidth, bool paintCobble)
+    {
+        if (!active || heights.size() < static_cast<usize>(gridSize) * gridSize) return false;
+        const Vec2 a{ startPos.x, startPos.z };
+        const Vec2 b{ endPos.x, endPos.z };
+        const Vec2 ab = b - a;
+        const f32 lenSq = ab.x * ab.x + ab.y * ab.y;
+        if (lenSq < 0.25f) return false;
+
+        pushUndoSnapshot();
+        const f32 outerW = (std::max)(1.5f, halfWidth * 1.85f);
+        bool modified = false;
+
+        for (u32 gz = 0; gz < gridSize; ++gz)
+        {
+            const f32 wz = (static_cast<f32>(gz) / static_cast<f32>(gridSize - 1) - 0.5f) * worldDepth;
+            for (u32 gx = 0; gx < gridSize; ++gx)
+            {
+                const f32 wx = (static_cast<f32>(gx) / static_cast<f32>(gridSize - 1) - 0.5f) * worldWidth;
+                const Vec2 p{ wx, wz };
+                const f32 t = std::clamp(((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / lenSq, 0.0f, 1.0f);
+                const Vec2 proj{ a.x + ab.x * t, a.y + ab.y * t };
+                const f32 dist = std::sqrt((p.x - proj.x) * (p.x - proj.x) + (p.y - proj.y) * (p.y - proj.y));
+                if (dist > outerW) continue;
+
+                const f32 targetH = startPos.y + (endPos.y - startPos.y) * t;
+                const f32 blend = 1.0f - smoothstep(halfWidth * 0.55f, outerW, dist);
+                const usize idx = static_cast<usize>(gz) * gridSize + gx;
+                heights[idx] = heights[idx] + (targetH - heights[idx]) * blend;
+                if (paintCobble)
+                {
+                    const f32 pb = 1.0f - smoothstep(halfWidth * 0.45f, halfWidth * 1.15f, dist);
+                    splats[idx].x *= (1.0f - pb * 0.88f);
+                    splats[idx].y = (std::max)(splats[idx].y, pb * 0.94f);
+                }
+                modified = true;
+            }
+        }
+        return modified;
+    }
+
+    void LandscapeData::pushUndoSnapshot()
+    {
+        if (!active || heights.empty()) return;
+        m_undoStack.push_back(Snapshot{ heights, splats });
+        if (m_undoStack.size() > kMaxTerrainUndo) m_undoStack.pop_front();
+        m_redoStack.clear();
+    }
+
+    bool LandscapeData::undo()
+    {
+        if (m_undoStack.empty()) return false;
+        m_redoStack.push_back(Snapshot{ heights, splats });
+        heights = std::move(m_undoStack.back().heights);
+        splats  = std::move(m_undoStack.back().splats);
+        m_undoStack.pop_back();
+        return true;
+    }
+
+    bool LandscapeData::redo()
+    {
+        if (m_redoStack.empty()) return false;
+        m_undoStack.push_back(Snapshot{ heights, splats });
+        heights = std::move(m_redoStack.back().heights);
+        splats  = std::move(m_redoStack.back().splats);
+        m_redoStack.pop_back();
+        return true;
+    }
+
+    Result<void> LandscapeData::saveToFile(const std::string& filePath) const
+    {
+        if (!active || heights.empty()) return std::unexpected("No active landscape to save.");
+        std::ofstream out(filePath, std::ios::binary | std::ios::trunc);
+        if (!out.is_open()) return std::unexpected("Cannot open terrain file for writing: " + filePath);
+
+        const u32 magic = 0x54484341u; // 'ACHT'
+        const u32 ver   = 1u;
+        out.write(reinterpret_cast<const char*>(&magic), sizeof(magic));
+        out.write(reinterpret_cast<const char*>(&ver), sizeof(ver));
+        out.write(reinterpret_cast<const char*>(&gridSize), sizeof(gridSize));
+        out.write(reinterpret_cast<const char*>(&worldWidth), sizeof(worldWidth));
+        out.write(reinterpret_cast<const char*>(&worldDepth), sizeof(worldDepth));
+        out.write(reinterpret_cast<const char*>(heights.data()), static_cast<std::streamsize>(heights.size() * sizeof(f32)));
+        out.write(reinterpret_cast<const char*>(splats.data()), static_cast<std::streamsize>(splats.size() * sizeof(Vec4)));
+        return out.good() ? Result<void>{} : std::unexpected("Failed writing terrain file: " + filePath);
+    }
+
+    Result<void> LandscapeData::loadFromFile(const std::string& filePath)
+    {
+        std::ifstream in(filePath, std::ios::binary);
+        if (!in.is_open()) return std::unexpected("Cannot open terrain file: " + filePath);
+
+        u32 magic = 0, ver = 0, gs = 0;
+        f32 ww = 0.0f, wd = 0.0f;
+        in.read(reinterpret_cast<char*>(&magic), sizeof(magic));
+        in.read(reinterpret_cast<char*>(&ver), sizeof(ver));
+        in.read(reinterpret_cast<char*>(&gs), sizeof(gs));
+        in.read(reinterpret_cast<char*>(&ww), sizeof(ww));
+        in.read(reinterpret_cast<char*>(&wd), sizeof(wd));
+        if (!in.good() || magic != 0x54484341u || gs < 5 || gs > 513)
+            return std::unexpected("Invalid .achterrain header: " + filePath);
+
+        const usize count = static_cast<usize>(gs) * gs;
+        std::vector<f32> h(count);
+        std::vector<Vec4> s(count);
+        in.read(reinterpret_cast<char*>(h.data()), static_cast<std::streamsize>(count * sizeof(f32)));
+        in.read(reinterpret_cast<char*>(s.data()), static_cast<std::streamsize>(count * sizeof(Vec4)));
+        if (!in.good()) return std::unexpected("Truncated .achterrain payload: " + filePath);
+
+        gridSize   = gs;
+        worldWidth = ww;
+        worldDepth = wd;
+        heights    = std::move(h);
+        splats     = std::move(s);
+        active     = true;
+        m_undoStack.clear();
+        m_redoStack.clear();
+        return {};
     }
 }

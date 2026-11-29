@@ -121,13 +121,13 @@ namespace acheron
         m_vertexBuffer.createStatic(device,
             m_vertices.data(),
             static_cast<u64>(m_vertices.size()) * sizeof(Vertex),
-            D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER,
+            D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
             wName + L"_VB");
 
         m_indexBuffer.createStatic(device,
             m_indices.data(),
             static_cast<u64>(m_indices.size()) * sizeof(u32),
-            D3D12_RESOURCE_STATE_INDEX_BUFFER,
+            D3D12_RESOURCE_STATE_INDEX_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
             wName + L"_IB");
     }
 

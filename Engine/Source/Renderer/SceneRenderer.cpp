@@ -2,7 +2,6 @@
 #include <Acheron/Core/Logger.h>
 #include <Acheron/Core/Profiler.h>
 #include <Acheron/ECS/Components.h>
-#include <Acheron/VFX/EmberVFX.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -16,14 +15,6 @@ namespace acheron
         constexpr u32 kMatFlagTerrainSplat = 2u;
         constexpr u32 kMatFlagWater        = 4u;
         constexpr u32 kMatFlagFoliageWind  = 8u;
-
-        struct alignas(16) GpuLightData
-        {
-            Vec4 positionAndType;
-            Vec4 directionAndRange;
-            Vec4 colorAndIntensity;
-            Vec4 spotParams;
-        };
 
         struct alignas(16) FrameCBData
         {
@@ -72,6 +63,25 @@ namespace acheron
             Vec4 camUp;
         };
 
+        struct alignas(16) IblCBData
+        {
+            Vec4 sunDirAndIntensity;
+            Vec4 sunColorAndTime;
+            Vec4 skyZenithAndCoverage;
+            Vec4 skyHorizonAndSpeed;
+            Vec4 groundColorAndDim;
+            u32  texDims[4];
+        };
+
+        struct alignas(16) RtGiCBData
+        {
+            Mat4 invViewProj;
+            Vec4 cameraPosAndTime;
+            Vec4 sunDirAndSoftness;
+            Vec4 rtParams;
+            Vec4 texSizeAndStep;
+        };
+
         struct alignas(16) SsaoCBData
         {
             Mat4 invProj;
@@ -112,6 +122,11 @@ namespace acheron
             f32 dofFocusDepth;
             f32 colorTemperature;
             u32 debugViewMode;
+            f32 casSharpening;
+
+            f32 rtShadowStrength;
+            f32 rtAoStrength;
+            f32 rtBounceStrength;
             f32 pad0;
         };
 
@@ -163,7 +178,6 @@ namespace acheron
             const Mat4 lightProj = Mat4::orthographicLH(orthoHalf * 2.0f, orthoHalf * 2.0f, 0.5f, orthoHalf * 6.5f + 60.0f);
             Mat4 vp = lightView * lightProj;
 
-            // Texel-snap cascade origin to eliminate shadow shimmering on camera motion
             const Vec3 originShadow = vp.transformPoint(Vec3::zero());
             const f32 halfRes = static_cast<f32>(tileRes) * 0.5f;
             const f32 tx = originShadow.x * halfRes;
@@ -179,14 +193,30 @@ namespace acheron
         : m_device(device)
         , m_swapChain(swapChain)
         , m_cmdCtx(device)
+        , m_rtScene(device)
     {
-        m_uploadRing.initialize(m_device, 24ull * 1024 * 1024); // 24 MB per frame in flight
+        m_uploadRing.initialize(m_device, 24ull * 1024 * 1024);
+
+        m_opaqueItems.reserve(256);
+        m_waterItems.reserve(16);
+        m_rtInstances.reserve(256);
+        m_gpuLights.reserve(64);
+        m_addParticles.reserve(512);
+        m_alphaParticles.reserve(512);
 
         createRootSignatures();
         if (!compilePipelines())
         {
             throw EngineException("Initial DirectX 12 shader/PSO compilation failed.");
         }
+
+        // Pre-Integrated IBL GPU Textures (128x128 GGX BRDF LUT + 256x128 HDR Sky Environment Map)
+        m_brdfLut = rhi::GpuTexture::createRenderTarget(
+            m_device, 128, 128, DXGI_FORMAT_R16G16_FLOAT,
+            { 0.0f, 0.0f, 0.0f, 1.0f }, true, L"Acheron_BrdfLut");
+        m_envMap = rhi::GpuTexture::createRenderTarget(
+            m_device, 256, 128, DXGI_FORMAT_R16G16B16A16_FLOAT,
+            { 0.15f, 0.25f, 0.45f, 1.0f }, true, L"Acheron_SkyEnvMap");
 
         m_shadowMap = rhi::GpuTexture::createDepthStencil(
             m_device, kShadowMapSize, kShadowMapSize,
@@ -196,8 +226,9 @@ namespace acheron
         const auto ext = m_swapChain.extent();
         createRenderTargets(ext.width, ext.height);
 
-        ACH_LOG_INFO("Renderer", "DX12 Engine 4.0 Pipeline ready ({}x{}, 4-Cascade CSM, Compute GTAO, Volumetric Clouds, Water, Ember VFX, Bloom, FXAA).",
-            ext.width, ext.height);
+        m_stats.dxrSupported = m_rtScene.isSupported();
+        ACH_LOG_INFO("Renderer", "DX12 Engine 6.0 Pipeline ready ({}x{}, DXR 1.1: {}, Pre-Integrated IBL, 3D Volumetric Clouds, 4-Cascade CSM, CAS + FXAA).",
+            ext.width, ext.height, m_rtScene.isSupported() ? "ENABLED" : "Fallback");
     }
 
     SceneRenderer::~SceneRenderer()
@@ -232,7 +263,7 @@ namespace acheron
             m_shadowRS = rhi::createRootSignature(m_device.device(), desc, L"RS_ShadowDepth");
         }
 
-        // 2. PBR Forward Root Signature (Bindless + Dynamic Lights + CSM Atlas + Bone Palette)
+        // 2. PBR Forward Root Signature (Bindless + Lights + CSM + Bones + Pre-Integrated BRDF LUT + HDR EnvMap)
         {
             D3D12_DESCRIPTOR_RANGE1 shadowRange{};
             shadowRange.RangeType          = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -248,7 +279,21 @@ namespace acheron
             bindlessRange.RegisterSpace      = 1;
             bindlessRange.Flags              = D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_VOLATILE;
 
-            D3D12_ROOT_PARAMETER1 params[6]{};
+            D3D12_DESCRIPTOR_RANGE1 brdfRange{};
+            brdfRange.RangeType          = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+            brdfRange.NumDescriptors     = 1;
+            brdfRange.BaseShaderRegister = 3;
+            brdfRange.RegisterSpace      = 0;
+            brdfRange.Flags              = D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE;
+
+            D3D12_DESCRIPTOR_RANGE1 envRange{};
+            envRange.RangeType          = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+            envRange.NumDescriptors     = 1;
+            envRange.BaseShaderRegister = 4;
+            envRange.RegisterSpace      = 0;
+            envRange.Flags              = D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE;
+
+            D3D12_ROOT_PARAMETER1 params[8]{};
             params[0].ParameterType             = D3D12_ROOT_PARAMETER_TYPE_CBV;
             params[0].Descriptor.ShaderRegister = 0;
             params[0].ShaderVisibility          = D3D12_SHADER_VISIBILITY_ALL;
@@ -276,6 +321,16 @@ namespace acheron
             params[5].Descriptor.ShaderRegister = 2;
             params[5].Descriptor.RegisterSpace  = 0;
             params[5].ShaderVisibility          = D3D12_SHADER_VISIBILITY_VERTEX;
+
+            params[6].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+            params[6].DescriptorTable.NumDescriptorRanges = 1;
+            params[6].DescriptorTable.pDescriptorRanges   = &brdfRange;
+            params[6].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_PIXEL;
+
+            params[7].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+            params[7].DescriptorTable.NumDescriptorRanges = 1;
+            params[7].DescriptorTable.pDescriptorRanges   = &envRange;
+            params[7].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_PIXEL;
 
             D3D12_STATIC_SAMPLER_DESC samplers[3] = {
                 makeStaticSampler(0, D3D12_FILTER_ANISOTROPIC, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL, 16),
@@ -341,7 +396,84 @@ namespace acheron
             m_debugLineRS = rhi::createRootSignature(m_device.device(), desc, L"RS_DebugLines");
         }
 
-        // 6. Compute GTAO / SSAO Root Signature (b0 CBV + t0 depth + t1 ssaoIn + u0 ssaoOut)
+        // 6. Compute Pre-Integrated IBL Root Signature (b0 CBV + u0 UAV)
+        {
+            D3D12_DESCRIPTOR_RANGE1 uavRange{};
+            uavRange.RangeType          = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
+            uavRange.NumDescriptors     = 1;
+            uavRange.BaseShaderRegister = 0;
+            uavRange.Flags              = D3D12_DESCRIPTOR_RANGE_FLAG_DATA_VOLATILE;
+
+            D3D12_ROOT_PARAMETER1 params[2]{};
+            params[0].ParameterType             = D3D12_ROOT_PARAMETER_TYPE_CBV;
+            params[0].Descriptor.ShaderRegister = 0;
+            params[0].ShaderVisibility          = D3D12_SHADER_VISIBILITY_ALL;
+
+            params[1].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+            params[1].DescriptorTable.NumDescriptorRanges = 1;
+            params[1].DescriptorTable.pDescriptorRanges   = &uavRange;
+            params[1].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
+
+            D3D12_VERSIONED_ROOT_SIGNATURE_DESC desc{};
+            desc.Version                = D3D_ROOT_SIGNATURE_VERSION_1_1;
+            desc.Desc_1_1.NumParameters = _countof(params);
+            desc.Desc_1_1.pParameters   = params;
+            m_iblRS = rhi::createRootSignature(m_device.device(), desc, L"RS_IBLPrefilter");
+        }
+
+        // 7. Hardware DXR 1.1 RTGI & A-Trous Denoiser Root Signature (b0 + t0 + t1 + u0 + s0)
+        {
+            D3D12_DESCRIPTOR_RANGE1 srv0Range{};
+            srv0Range.RangeType          = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+            srv0Range.NumDescriptors     = 1;
+            srv0Range.BaseShaderRegister = 0;
+            srv0Range.Flags              = D3D12_DESCRIPTOR_RANGE_FLAG_NONE;
+
+            D3D12_DESCRIPTOR_RANGE1 srv1Range{};
+            srv1Range.RangeType          = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+            srv1Range.NumDescriptors     = 1;
+            srv1Range.BaseShaderRegister = 1;
+            srv1Range.Flags              = D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE;
+
+            D3D12_DESCRIPTOR_RANGE1 uavRange{};
+            uavRange.RangeType          = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
+            uavRange.NumDescriptors     = 1;
+            uavRange.BaseShaderRegister = 0;
+            uavRange.Flags              = D3D12_DESCRIPTOR_RANGE_FLAG_DATA_VOLATILE;
+
+            D3D12_ROOT_PARAMETER1 params[4]{};
+            params[0].ParameterType             = D3D12_ROOT_PARAMETER_TYPE_CBV;
+            params[0].Descriptor.ShaderRegister = 0;
+            params[0].ShaderVisibility          = D3D12_SHADER_VISIBILITY_ALL;
+
+            params[1].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+            params[1].DescriptorTable.NumDescriptorRanges = 1;
+            params[1].DescriptorTable.pDescriptorRanges   = &srv0Range;
+            params[1].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
+
+            params[2].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+            params[2].DescriptorTable.NumDescriptorRanges = 1;
+            params[2].DescriptorTable.pDescriptorRanges   = &srv1Range;
+            params[2].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
+
+            params[3].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+            params[3].DescriptorTable.NumDescriptorRanges = 1;
+            params[3].DescriptorTable.pDescriptorRanges   = &uavRange;
+            params[3].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
+
+            D3D12_STATIC_SAMPLER_DESC sampler = makeStaticSampler(
+                0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL);
+
+            D3D12_VERSIONED_ROOT_SIGNATURE_DESC desc{};
+            desc.Version                    = D3D_ROOT_SIGNATURE_VERSION_1_1;
+            desc.Desc_1_1.NumParameters     = _countof(params);
+            desc.Desc_1_1.pParameters       = params;
+            desc.Desc_1_1.NumStaticSamplers = 1;
+            desc.Desc_1_1.pStaticSamplers   = &sampler;
+            m_rtGiRS = rhi::createRootSignature(m_device.device(), desc, L"RS_DXR_RaytracedGI");
+        }
+
+        // 8. Compute GTAO / SSAO Root Signature
         {
             D3D12_DESCRIPTOR_RANGE1 depthRange{};
             depthRange.RangeType          = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -393,7 +525,7 @@ namespace acheron
             m_ssaoRS = rhi::createRootSignature(m_device.device(), desc, L"RS_ComputeGTAO");
         }
 
-        // 7. Compute Bloom Root Signature
+        // 9. Compute Bloom Root Signature
         {
             D3D12_DESCRIPTOR_RANGE1 srvRange{};
             srvRange.RangeType      = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -433,10 +565,10 @@ namespace acheron
             m_bloomRS = rhi::createRootSignature(m_device.device(), desc, L"RS_ComputeBloom");
         }
 
-        // 8. Post-Processing Root Signature (b0 CBV + t0 hdr + t1 bloom + t2 ssao + t3 depth)
+        // 10. Post-Processing Root Signature (b0 CBV + t0 hdr + t1 bloom + t2 ssao + t3 depth + t4 rtgi)
         {
-            D3D12_DESCRIPTOR_RANGE1 ranges[4]{};
-            for (u32 i = 0; i < 4; ++i)
+            D3D12_DESCRIPTOR_RANGE1 ranges[5]{};
+            for (u32 i = 0; i < 5; ++i)
             {
                 ranges[i].RangeType          = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
                 ranges[i].NumDescriptors     = 1;
@@ -444,12 +576,12 @@ namespace acheron
                 ranges[i].Flags              = D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE;
             }
 
-            D3D12_ROOT_PARAMETER1 params[5]{};
+            D3D12_ROOT_PARAMETER1 params[6]{};
             params[0].ParameterType             = D3D12_ROOT_PARAMETER_TYPE_CBV;
             params[0].Descriptor.ShaderRegister = 0;
             params[0].ShaderVisibility          = D3D12_SHADER_VISIBILITY_PIXEL;
 
-            for (u32 i = 0; i < 4; ++i)
+            for (u32 i = 0; i < 5; ++i)
             {
                 params[i + 1].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
                 params[i + 1].DescriptorTable.NumDescriptorRanges = 1;
@@ -472,27 +604,46 @@ namespace acheron
 
     bool SceneRenderer::compilePipelines()
     {
-        auto shVS     = m_shaderCompiler.compileFromFile(L"ShadowDepth.hlsl",    L"VSMain", L"vs_6_0");
-        auto pbrVS    = m_shaderCompiler.compileFromFile(L"PBRForward.hlsl",     L"VSMain", L"vs_6_0");
-        auto pbrPS    = m_shaderCompiler.compileFromFile(L"PBRForward.hlsl",     L"PSMain", L"ps_6_0");
-        auto skyVS    = m_shaderCompiler.compileFromFile(L"SkyAtmosphere.hlsl",  L"VSMain", L"vs_6_0");
-        auto skyPS    = m_shaderCompiler.compileFromFile(L"SkyAtmosphere.hlsl",  L"PSMain", L"ps_6_0");
-        auto ptVS     = m_shaderCompiler.compileFromFile(L"Particles.hlsl",      L"VSMain", L"vs_6_0");
-        auto ptPS     = m_shaderCompiler.compileFromFile(L"Particles.hlsl",      L"PSMain", L"ps_6_0");
-        auto dbgVS    = m_shaderCompiler.compileFromFile(L"DebugLines.hlsl",     L"VSMain", L"vs_6_0");
-        auto dbgPS    = m_shaderCompiler.compileFromFile(L"DebugLines.hlsl",     L"PSMain", L"ps_6_0");
-        auto ssaoCS   = m_shaderCompiler.compileFromFile(L"SSAO.hlsl",           L"CSMain", L"cs_6_0");
-        auto ssaoBlCS = m_shaderCompiler.compileFromFile(L"SSAO.hlsl",           L"CSBlur", L"cs_6_0");
-        auto blPreCS  = m_shaderCompiler.compileFromFile(L"BloomPrefilter.hlsl", L"CSMain", L"cs_6_0");
-        auto blBlrCS  = m_shaderCompiler.compileFromFile(L"BloomBlur.hlsl",      L"CSMain", L"cs_6_0");
-        auto ppVS     = m_shaderCompiler.compileFromFile(L"PostProcess.hlsl",    L"VSMain", L"vs_6_0");
-        auto ppPS     = m_shaderCompiler.compileFromFile(L"PostProcess.hlsl",    L"PSMain", L"ps_6_0");
+        auto shVS     = m_shaderCompiler.compileFromFile(L"ShadowDepth.hlsl",        L"VSMain",    L"vs_6_0");
+        auto pbrVS    = m_shaderCompiler.compileFromFile(L"PBRForward.hlsl",         L"VSMain",    L"vs_6_0");
+        auto pbrPS    = m_shaderCompiler.compileFromFile(L"PBRForward.hlsl",         L"PSMain",    L"ps_6_0");
+        auto skyVS    = m_shaderCompiler.compileFromFile(L"SkyAtmosphere.hlsl",      L"VSMain",    L"vs_6_0");
+        auto skyPS    = m_shaderCompiler.compileFromFile(L"SkyAtmosphere.hlsl",      L"PSMain",    L"ps_6_0");
+        auto ptVS     = m_shaderCompiler.compileFromFile(L"Particles.hlsl",          L"VSMain",    L"vs_6_0");
+        auto ptPS     = m_shaderCompiler.compileFromFile(L"Particles.hlsl",          L"PSMain",    L"ps_6_0");
+        auto dbgVS    = m_shaderCompiler.compileFromFile(L"DebugLines.hlsl",         L"VSMain",    L"vs_6_0");
+        auto dbgPS    = m_shaderCompiler.compileFromFile(L"DebugLines.hlsl",         L"PSMain",    L"ps_6_0");
+        auto iblLutCS = m_shaderCompiler.compileFromFile(L"IBLPrefilter.hlsl",       L"CSBrdfLut", L"cs_6_0");
+        auto iblEnvCS = m_shaderCompiler.compileFromFile(L"IBLPrefilter.hlsl",       L"CSEnvMap",  L"cs_6_0");
+        auto rtDnCS   = m_shaderCompiler.compileFromFile(L"RaytracedGIDenoise.hlsl", L"CSDenoise", L"cs_6_0");
+        auto ssaoCS   = m_shaderCompiler.compileFromFile(L"SSAO.hlsl",               L"CSMain",    L"cs_6_0");
+        auto ssaoBlCS = m_shaderCompiler.compileFromFile(L"SSAO.hlsl",               L"CSBlur",    L"cs_6_0");
+        auto blPreCS  = m_shaderCompiler.compileFromFile(L"BloomPrefilter.hlsl",     L"CSMain",    L"cs_6_0");
+        auto blBlrCS  = m_shaderCompiler.compileFromFile(L"BloomBlur.hlsl",          L"CSMain",    L"cs_6_0");
+        auto ppVS     = m_shaderCompiler.compileFromFile(L"PostProcess.hlsl",        L"VSMain",    L"vs_6_0");
+        auto ppPS     = m_shaderCompiler.compileFromFile(L"PostProcess.hlsl",        L"PSMain",    L"ps_6_0");
 
-        if (!shVS || !pbrVS || !pbrPS || !skyVS || !skyPS || !ptVS || !ptPS ||
-            !dbgVS || !dbgPS || !ssaoCS || !ssaoBlCS || !blPreCS || !blBlrCS || !ppVS || !ppPS)
+        if (!shVS || !pbrVS || !pbrPS || !skyVS || !skyPS || !ptVS || !ptPS || !dbgVS || !dbgPS ||
+            !iblLutCS || !iblEnvCS || !rtDnCS || !ssaoCS || !ssaoBlCS || !blPreCS || !blBlrCS || !ppVS || !ppPS)
         {
             ACH_LOG_ERROR("Renderer", "Shader compilation failed; retaining previous PSOs.");
             return false;
+        }
+
+        // Optional Hardware DXR 1.1 Inline RayQuery Compute Shader (Shader Model 6.5)
+        rhi::ComPtr<ID3D12PipelineState> newRtGiPso;
+        if (m_rtScene.isSupported())
+        {
+            auto rtGiCS = m_shaderCompiler.compileFromFile(L"RaytracedGI.hlsl", L"CSMain", L"cs_6_5");
+            if (rtGiCS)
+            {
+                newRtGiPso = rhi::createComputePso(m_device.device(), m_rtGiRS.Get(), *rtGiCS, L"PSO_DXR_RaytracedGI");
+                ACH_LOG_INFO("DXR", "Compiled Hardware DXR 1.1 RayQuery shader (SM 6.5) -> PSO_DXR_RaytracedGI.");
+            }
+            else
+            {
+                ACH_LOG_WARN("DXR", "DXR 1.1 SM 6.5 compile warning: {} (continuing without RTGI pass).", rtGiCS.error());
+            }
         }
 
         m_cachedPbrVs = *pbrVS;
@@ -503,7 +654,7 @@ namespace acheron
             d.rootSignature        = m_shadowRS.Get();
             d.vs                   = *shVS;
             d.inputLayout          = kMeshInputLayout;
-            d.cullMode             = D3D12_CULL_MODE_NONE; // Captures double-sided foliage & capes
+            d.cullMode             = D3D12_CULL_MODE_NONE;
             d.depthBias            = 48;
             d.slopeScaledDepthBias = 1.8f;
             d.numRenderTargets     = 0;
@@ -512,7 +663,7 @@ namespace acheron
             m_shadowPso            = rhi::createGraphicsPso(m_device.device(), d);
         }
 
-        // PBR Forward PSO variants (Solid, Double-Sided, Alpha Water, Wireframe)
+        // PBR Forward PSO variants
         {
             rhi::GraphicsPsoDesc d{};
             d.rootSignature = m_pbrRS.Get();
@@ -542,7 +693,7 @@ namespace acheron
             m_pbrWireframePso  = rhi::createGraphicsPso(m_device.device(), d);
         }
 
-        // Volumetric Sky & Clouds PSO
+        // Volumetric Sky & 3D Clouds PSO
         {
             rhi::GraphicsPsoDesc d{};
             d.rootSignature = m_skyRS.Get();
@@ -558,7 +709,7 @@ namespace acheron
             m_skyPso        = rhi::createGraphicsPso(m_device.device(), d);
         }
 
-        // Ember HDR Particles PSOs (Additive & Alpha)
+        // Ember HDR Particles PSOs
         {
             rhi::GraphicsPsoDesc d{};
             d.rootSignature = m_particleRS.Get();
@@ -603,7 +754,11 @@ namespace acheron
             m_debugLineOverlayPso = rhi::createGraphicsPso(m_device.device(), d);
         }
 
-        // Compute GTAO + Bloom PSOs
+        // Compute IBL, DXR 1.1, GTAO & Bloom PSOs
+        m_iblBrdfLutPso     = rhi::createComputePso(m_device.device(), m_iblRS.Get(),   *iblLutCS, L"PSO_IBL_BrdfLut");
+        m_iblEnvMapPso      = rhi::createComputePso(m_device.device(), m_iblRS.Get(),   *iblEnvCS, L"PSO_IBL_EnvMap");
+        m_rtGiPso           = std::move(newRtGiPso);
+        m_rtDenoisePso      = rhi::createComputePso(m_device.device(), m_rtGiRS.Get(),  *rtDnCS,   L"PSO_DXR_Denoise");
         m_ssaoGenPso        = rhi::createComputePso(m_device.device(), m_ssaoRS.Get(),  *ssaoCS,   L"PSO_GTAO_Gen");
         m_ssaoBlurPso       = rhi::createComputePso(m_device.device(), m_ssaoRS.Get(),  *ssaoBlCS, L"PSO_GTAO_Blur");
         m_bloomPrefilterPso = rhi::createComputePso(m_device.device(), m_bloomRS.Get(), *blPreCS,  L"PSO_BloomPrefilterCS");
@@ -624,6 +779,8 @@ namespace acheron
             m_postProcessPso = rhi::createGraphicsPso(m_device.device(), d);
         }
 
+        m_brdfLutDirty = true;
+        m_envMapDirty  = true;
         return true;
     }
 
@@ -665,7 +822,7 @@ namespace acheron
         m_cmdCtx.waitForAllFrames();
         m_device.waitForGpuIdle();
         const bool ok = compilePipelines();
-        if (ok) ACH_LOG_INFO("Renderer", "Live DXC SM 6.0 shader hot-reload succeeded!");
+        if (ok) ACH_LOG_INFO("Renderer", "Live DXC SM 6.0/6.5 shader hot-reload succeeded!");
         return ok;
     }
 
@@ -685,6 +842,13 @@ namespace acheron
 
         const u32 halfW = (std::max)(width / 2, 1u);
         const u32 halfH = (std::max)(height / 2, 1u);
+
+        m_rtGiA = rhi::GpuTexture::createRenderTarget(
+            m_device, halfW, halfH, DXGI_FORMAT_R16G16B16A16_FLOAT,
+            { 1.0f, 1.0f, 1.0f, 0.0f }, true, L"Acheron_RtGiA");
+        m_rtGiB = rhi::GpuTexture::createRenderTarget(
+            m_device, halfW, halfH, DXGI_FORMAT_R16G16B16A16_FLOAT,
+            { 1.0f, 1.0f, 1.0f, 0.0f }, true, L"Acheron_RtGiB");
 
         m_ssaoRaw = rhi::GpuTexture::createRenderTarget(
             m_device, halfW, halfH, DXGI_FORMAT_R16_FLOAT,
@@ -721,7 +885,6 @@ namespace acheron
             debug.drawGrid(20.0f, 1.0f, scene.environment().groundPlaneY + 0.004f);
         }
 
-        // Optional AI NavMesh Grid & Active Agent Paths
         scene.navGrid().drawDebug(debug);
         if (scene.navGrid().showDebugOverlay)
         {
@@ -736,7 +899,6 @@ namespace acheron
 
         const auto& reg = scene.registry();
 
-        // Skeleton Bone Overlay
         reg.each<ecs::TransformComponent, ecs::AnimatorComponent>(
             [&](ecs::EntityId e, const auto& tr, const auto& anim) {
                 if (!anim.drawSkeleton || !anim.hasValidPose) return;
@@ -758,7 +920,6 @@ namespace acheron
                 }
             });
 
-        // Motion Track Keyframe Path Preview
         if (selectedEntity.isValid() && reg.isAlive(selectedEntity))
         {
             if (const auto* mt = reg.tryGet<ecs::MotionTrackComponent>(selectedEntity); mt && mt->keyframes.size() >= 2)
@@ -851,8 +1012,9 @@ namespace acheron
         f32 elapsedTime,
         ecs::EntityId selectedEntity,
         DebugRenderer& debugRenderer,
-        const std::function<void(ID3D12GraphicsCommandList*)>& uiPassCallback,
-        const std::string& screenshotOutPath)
+        const std::function<void(ID3D12GraphicsCommandList*, u32)>& uiPassCallback,
+        const std::string& screenshotOutPath,
+        const ViewportRect& targetViewport)
     {
         ACH_PROFILE_SCOPE("RenderFrame");
 
@@ -866,9 +1028,71 @@ namespace acheron
         const Extent2u vpExt = m_swapChain.extent();
         const auto& env = scene.environment();
         const auto& reg = scene.registry();
+        const Vec3 sunDir = env.sunDirection();
 
         ID3D12DescriptorHeap* heaps[] = { m_device.srvHeap().native() };
         cmd->SetDescriptorHeaps(1, heaps);
+
+        // =====================================================================
+        // PASS 0: Pre-Integrated Split-Sum GGX BRDF LUT (once) & Sky EnvMap IBL
+        // =====================================================================
+        const bool sunChanged = (sunDir - m_lastSunDir).lengthSq() > 1e-5f ||
+                                std::abs(env.cloudCoverage - m_lastCloudCov) > 0.005f ||
+                                (elapsedTime - m_lastEnvUpdateTime) > 0.35f;
+        if (m_brdfLutDirty || m_envMapDirty || sunChanged)
+        {
+            m_cmdCtx.beginGpuPass("IBLPrefilter");
+            cmd->SetComputeRootSignature(m_iblRS.Get());
+
+            if (m_brdfLutDirty)
+            {
+                m_cmdCtx.transition(m_brdfLut.native(), m_brdfLut.state(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+                m_cmdCtx.flushBarriers();
+
+                IblCBData cb{};
+                cb.texDims[0] = 128; cb.texDims[1] = 128;
+                const auto alloc = m_uploadRing.allocateConstant(frameSlot, cb);
+                cmd->SetPipelineState(m_iblBrdfLutPso.Get());
+                cmd->SetComputeRootConstantBufferView(0, alloc.gpuAddress);
+                cmd->SetComputeRootDescriptorTable(1, m_brdfLut.uav().gpu);
+                cmd->Dispatch(128 / 8, 128 / 8, 1);
+
+                m_cmdCtx.transition(m_brdfLut.native(), m_brdfLut.state(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+                m_brdfLutDirty = false;
+            }
+
+            m_cmdCtx.transition(m_envMap.native(), m_envMap.state(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            m_cmdCtx.flushBarriers();
+
+            IblCBData envCb{};
+            envCb.sunDirAndIntensity   = Vec4(sunDir, env.sunIntensity);
+            envCb.sunColorAndTime      = Vec4(env.sunColor, elapsedTime);
+            envCb.skyZenithAndCoverage = Vec4(env.skyZenith, env.cloudCoverage);
+            envCb.skyHorizonAndSpeed   = Vec4(env.skyHorizon, env.cloudSpeed);
+            envCb.groundColorAndDim    = Vec4(env.groundBounce, 0.0f);
+            envCb.texDims[0] = 256; envCb.texDims[1] = 128;
+            const auto envAlloc = m_uploadRing.allocateConstant(frameSlot, envCb);
+
+            cmd->SetPipelineState(m_iblEnvMapPso.Get());
+            cmd->SetComputeRootConstantBufferView(0, envAlloc.gpuAddress);
+            cmd->SetComputeRootDescriptorTable(1, m_envMap.uav().gpu);
+            cmd->Dispatch(256 / 8, 128 / 8, 1);
+
+            m_cmdCtx.transition(m_envMap.native(), m_envMap.state(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            m_cmdCtx.flushBarriers();
+            m_cmdCtx.endGpuPass();
+
+            m_envMapDirty       = false;
+            m_lastSunDir        = sunDir;
+            m_lastCloudCov      = env.cloudCoverage;
+            m_lastEnvUpdateTime = elapsedTime;
+        }
+        else
+        {
+            m_cmdCtx.transition(m_brdfLut.native(), m_brdfLut.state(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            m_cmdCtx.transition(m_envMap.native(),  m_envMap.state(),  D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            m_cmdCtx.flushBarriers();
+        }
 
         // Fallback identity bone palette for non-skinned meshes
         std::array<Mat4, kMaxBones> identityBones{};
@@ -876,24 +1100,10 @@ namespace acheron
         const auto identityBoneAlloc = m_uploadRing.allocate(frameSlot, sizeof(identityBones), 16);
         std::memcpy(identityBoneAlloc.cpuPtr, identityBones.data(), sizeof(identityBones));
 
-        struct DrawItem
-        {
-            const Mesh* mesh;
-            const Material* material;
-            u32 indexStart;
-            u32 indexCount;
-            D3D12_GPU_VIRTUAL_ADDRESS objCbAddr;
-            D3D12_GPU_VIRTUAL_ADDRESS bonePaletteAddr;
-            AABB worldAabb;
-            bool castShadows;
-            bool wireframe;
-            bool doubleSided;
-            bool isWater;
-        };
-
-        std::vector<DrawItem> opaqueItems;
-        std::vector<DrawItem> waterItems;
-        opaqueItems.reserve(reg.entityCount() * 2);
+        // Reuse persistent zero-allocation scratch vectors!
+        m_opaqueItems.clear();
+        m_waterItems.clear();
+        m_rtInstances.clear();
 
         const Mat4 viewProj = camera.view * camera.proj;
         const Frustum frustum = Frustum::fromViewProj(viewProj);
@@ -901,6 +1111,8 @@ namespace acheron
 
         const u32 fallbackWhiteIdx  = assets.bindlessIndexOf(assets.whiteTexture(), 0);
         const u32 fallbackNormalIdx = assets.bindlessIndexOf(assets.flatNormalTexture(), 1);
+        const bool wantDxr = m_rtScene.isSupported() && m_rtGiPso && m_settings.raytracingEnabled &&
+                             (m_settings.rtSoftShadows || m_settings.rtAmbientOcclusion);
 
         reg.each<ecs::TransformComponent, ecs::MeshRendererComponent>(
             [&](ecs::EntityId e, const auto& tr, const auto& mr) {
@@ -919,6 +1131,23 @@ namespace acheron
                     boneAddr = bAlloc.gpuAddress;
                 }
 
+                const Material* fallbackMat = assets.getMaterial(mr.material);
+                const bool primaryIsWater = (fallbackMat && fallbackMat->isWater);
+
+                // Register static opaque meshes (architecture, landscape, trees, rocks, props) in Hardware DXR 1.1 TLAS!
+                // Skinned characters keep razor-sharp skinned CSM shadows without bind-pose ray self-intersection.
+                const bool isTerrain = (fallbackMat && fallbackMat->isTerrainSplat);
+                if (wantDxr && !isSkinned && !primaryIsWater && (mr.castShadows || isTerrain))
+                {
+                    m_rtInstances.push_back(rhi::RtInstanceInput{
+                        .mesh         = mesh,
+                        .worldMatrix  = tr.worldMatrix,
+                        .instanceId   = e.index,
+                        .instanceMask = 0xFF,
+                        .isOpaque     = true
+                    });
+                }
+
                 AABB worldBox = mesh->bounds().transformed(tr.worldMatrix);
                 if (isSkinned && worldBox.isValid())
                 {
@@ -928,7 +1157,6 @@ namespace acheron
 
                 const Mat4 normalMat = tr.worldMatrix.inverse().transposed();
                 const auto& subMeshes = mesh->subMeshes();
-                const Material* fallbackMat = assets.getMaterial(mr.material);
 
                 auto pushSubmesh = [&](u32 idxStart, u32 idxCount, u32 matSlot, const std::string& defMatName) {
                     const Material* m = fallbackMat;
@@ -943,6 +1171,26 @@ namespace acheron
 
                     const bool wire = mr.wireframe || (m && m->wireframe) || m_settings.wireframeMode;
                     const bool isWater = (m && m->isWater);
+                    const bool dblSided = (m && m->doubleSided);
+
+                    ID3D12PipelineState* pso = m_pbrSolidPso.Get();
+                    if (isWater)
+                    {
+                        pso = m_pbrWaterPso.Get();
+                    }
+                    else if (wire)
+                    {
+                        pso = m_pbrWireframePso.Get();
+                    }
+                    else if (m && !m->prismShaderName.empty())
+                    {
+                        if (auto it = m_customMaterialPsos.find(m->prismShaderName); it != m_customMaterialPsos.end())
+                            pso = it->second.Get();
+                    }
+                    else if (dblSided)
+                    {
+                        pso = m_pbrDoubleSidedPso.Get();
+                    }
 
                     u32 flags = 0u;
                     if (isSkinned) flags |= kMatFlagSkinned;
@@ -973,6 +1221,7 @@ namespace acheron
                     obj.textureIndices[3]    = flags;
 
                     DrawItem di{
+                        .pso             = pso,
                         .mesh            = mesh,
                         .material        = m,
                         .indexStart      = idxStart,
@@ -982,11 +1231,11 @@ namespace acheron
                         .worldAabb       = worldBox,
                         .castShadows     = mr.castShadows && !isWater,
                         .wireframe       = wire,
-                        .doubleSided     = (m && m->doubleSided),
+                        .doubleSided     = dblSided,
                         .isWater         = isWater
                     };
-                    if (isWater) waterItems.push_back(di);
-                    else         opaqueItems.push_back(di);
+                    if (isWater) m_waterItems.push_back(di);
+                    else         m_opaqueItems.push_back(di);
                 };
 
                 if (subMeshes.empty())
@@ -1003,14 +1252,31 @@ namespace acheron
                 }
             });
 
-        // Gather Dynamic Scene Lights
-        std::vector<GpuLightData> gpuLights;
-        gpuLights.reserve(16);
+        // High-Performance State-Change Minimization: Sort draw items by (PSO -> Mesh -> Material)!
+        std::sort(m_opaqueItems.begin(), m_opaqueItems.end(), [](const DrawItem& a, const DrawItem& b) {
+            if (a.pso != b.pso) return a.pso < b.pso;
+            if (a.mesh != b.mesh) return a.mesh < b.mesh;
+            return a.material < b.material;
+        });
+
+        // =====================================================================
+        // PASS 0.5: Hardware DXR 1.1 TLAS Build (Triple-Buffered RT Acceleration Structure)
+        // =====================================================================
+        bool dxrActiveThisFrame = false;
+        if (wantDxr && !m_rtInstances.empty())
+        {
+            m_cmdCtx.beginGpuPass("DXR_TLASBuild");
+            dxrActiveThisFrame = m_rtScene.buildTlas(m_cmdCtx, frameSlot, m_rtInstances);
+            m_cmdCtx.endGpuPass();
+        }
+
+        // Gather Dynamic Scene Lights (zero-allocation scratch vector)
+        m_gpuLights.clear();
         reg.each<ecs::TransformComponent, ecs::LightComponent>(
             [&](ecs::EntityId e, const auto& tr, const auto& lc) {
                 const auto* tag = reg.tryGet<ecs::TagComponent>(e);
                 if ((tag && !tag->active) || !lc.enabled) return;
-                if (gpuLights.size() >= 64) return;
+                if (m_gpuLights.size() >= 64) return;
 
                 GpuLightData gl{};
                 gl.positionAndType   = Vec4(tr.worldPosition, static_cast<f32>(static_cast<u32>(lc.type)));
@@ -1019,16 +1285,15 @@ namespace acheron
                 gl.spotParams        = Vec4(std::cos(lc.innerConeDeg * kDegToRad),
                                             std::cos(lc.outerConeDeg * kDegToRad),
                                             lc.castShadows ? 1.0f : 0.0f, 0.0f);
-                gpuLights.push_back(gl);
+                m_gpuLights.push_back(gl);
             });
 
-        const u32 lightCount = static_cast<u32>(gpuLights.size());
-        if (gpuLights.empty()) gpuLights.push_back(GpuLightData{});
-        const auto lightsAlloc = m_uploadRing.allocate(frameSlot, gpuLights.size() * sizeof(GpuLightData), 16);
-        std::memcpy(lightsAlloc.cpuPtr, gpuLights.data(), gpuLights.size() * sizeof(GpuLightData));
+        const u32 lightCount = static_cast<u32>(m_gpuLights.size());
+        if (m_gpuLights.empty()) m_gpuLights.push_back(GpuLightData{});
+        const auto lightsAlloc = m_uploadRing.allocate(frameSlot, m_gpuLights.size() * sizeof(GpuLightData), 16);
+        std::memcpy(lightsAlloc.cpuPtr, m_gpuLights.data(), m_gpuLights.size() * sizeof(GpuLightData));
 
-        // 4-Cascade Shadow Atlas matrices centered ahead of the camera
-        const Vec3 sunDir = env.sunDirection();
+        // 4-Cascade Shadow Atlas matrices
         const f32 baseHalf = (std::max)(env.shadowOrthoHalfSize, 12.0f);
         const std::array<f32, 4> cascadeSplits = { 12.0f, 30.0f, 68.0f, 165.0f };
         const std::array<f32, 4> cascadeRadii  = { 11.0f, 24.0f, 52.0f, (std::max)(baseHalf * 3.8f, 110.0f) };
@@ -1063,12 +1328,13 @@ namespace acheron
         frameCB.lightMeta[0]          = lightCount;
         frameCB.lightMeta[1]          = static_cast<u32>(m_settings.debugViewMode);
         frameCB.lightMeta[2]          = 4u;
+        frameCB.lightMeta[3]          = 1u;
         const auto frameCbAlloc = m_uploadRing.allocateConstant(frameSlot, frameCB);
 
         u32 shadowDraws = 0, mainDraws = 0, totalTris = 0;
 
         // =====================================================================
-        // PASS 1: 4-Cascade Directional Shadow Atlas (2048x2048 -> 4 x 1024x1024)
+        // PASS 1: 4-Cascade Directional Shadow Atlas
         // =====================================================================
         if (env.shadowsEnabled)
         {
@@ -1096,15 +1362,20 @@ namespace acheron
                 const auto shCb = m_uploadRing.allocateConstant(frameSlot, ShadowCBData{ cascadeVPs[c], { elapsedTime, env.windStrength, 0.0f, 0.0f } });
                 cmd->SetGraphicsRootConstantBufferView(0, shCb.gpuAddress);
 
-                for (const auto& item : opaqueItems)
+                const Mesh* boundShadowMesh = nullptr;
+                for (const auto& item : m_opaqueItems)
                 {
                     if (!item.castShadows) continue;
-                    const auto vbv = item.mesh->vertexBufferView();
-                    const auto ibv = item.mesh->indexBufferView();
+                    if (item.mesh != boundShadowMesh)
+                    {
+                        const auto vbv = item.mesh->vertexBufferView();
+                        const auto ibv = item.mesh->indexBufferView();
+                        cmd->IASetVertexBuffers(0, 1, &vbv);
+                        cmd->IASetIndexBuffer(&ibv);
+                        boundShadowMesh = item.mesh;
+                    }
                     cmd->SetGraphicsRootConstantBufferView(1, item.objCbAddr);
                     cmd->SetGraphicsRootShaderResourceView(2, item.bonePaletteAddr);
-                    cmd->IASetVertexBuffers(0, 1, &vbv);
-                    cmd->IASetIndexBuffer(&ibv);
                     cmd->DrawIndexedInstanced(item.indexCount, 1, item.indexStart, 0, 0);
                     ++shadowDraws;
                 }
@@ -1121,7 +1392,7 @@ namespace acheron
         }
 
         // =====================================================================
-        // PASS 2: Main HDR PBR Forward Pass (Multi-Material + Prism PSOs + Skinning + Terrain + Foliage)
+        // PASS 2: Main HDR PBR Forward Pass (Sorted by PSO & Mesh + Pre-Integrated IBL)
         // =====================================================================
         m_cmdCtx.beginGpuPass("PBRForward");
         m_cmdCtx.transition(m_hdrColor.native(), m_hdrColor.state(), D3D12_RESOURCE_STATE_RENDER_TARGET);
@@ -1146,9 +1417,12 @@ namespace acheron
         cmd->SetGraphicsRootShaderResourceView(2, lightsAlloc.gpuAddress);
         cmd->SetGraphicsRootDescriptorTable(3, m_shadowMap.srv().gpu);
         cmd->SetGraphicsRootDescriptorTable(4, m_device.srvHeap().handleAt(0).gpu);
+        cmd->SetGraphicsRootDescriptorTable(6, m_brdfLut.srv().gpu);
+        cmd->SetGraphicsRootDescriptorTable(7, m_envMap.srv().gpu);
 
         ID3D12PipelineState* boundPso = nullptr;
-        for (const auto& item : opaqueItems)
+        const Mesh* boundMesh = nullptr;
+        for (const auto& item : m_opaqueItems)
         {
             if (m_settings.frustumCulling && !frustum.intersects(item.worldAabb))
             {
@@ -1156,33 +1430,22 @@ namespace acheron
                 continue;
             }
 
-            ID3D12PipelineState* wantPso = m_pbrSolidPso.Get();
-            if (item.wireframe)
+            if (item.pso != boundPso)
             {
-                wantPso = m_pbrWireframePso.Get();
+                cmd->SetPipelineState(item.pso);
+                boundPso = item.pso;
             }
-            else if (item.material && !item.material->prismShaderName.empty())
+            if (item.mesh != boundMesh)
             {
-                if (auto it = m_customMaterialPsos.find(item.material->prismShaderName); it != m_customMaterialPsos.end())
-                    wantPso = it->second.Get();
-            }
-            else if (item.doubleSided)
-            {
-                wantPso = m_pbrDoubleSidedPso.Get();
-            }
-
-            if (wantPso != boundPso)
-            {
-                cmd->SetPipelineState(wantPso);
-                boundPso = wantPso;
+                const auto vbv = item.mesh->vertexBufferView();
+                const auto ibv = item.mesh->indexBufferView();
+                cmd->IASetVertexBuffers(0, 1, &vbv);
+                cmd->IASetIndexBuffer(&ibv);
+                boundMesh = item.mesh;
             }
 
-            const auto vbv = item.mesh->vertexBufferView();
-            const auto ibv = item.mesh->indexBufferView();
             cmd->SetGraphicsRootConstantBufferView(1, item.objCbAddr);
             cmd->SetGraphicsRootShaderResourceView(5, item.bonePaletteAddr);
-            cmd->IASetVertexBuffers(0, 1, &vbv);
-            cmd->IASetIndexBuffer(&ibv);
             cmd->DrawIndexedInstanced(item.indexCount, 1, item.indexStart, 0, 0);
             ++mainDraws;
             totalTris += item.indexCount / 3;
@@ -1190,7 +1453,7 @@ namespace acheron
         m_cmdCtx.endGpuPass();
 
         // =====================================================================
-        // PASS 3: Volumetric Sky Atmosphere & Clouds
+        // PASS 3: Photorealistic Sky Atmosphere & 3D Raymarched Volumetric Clouds
         // =====================================================================
         m_cmdCtx.beginGpuPass("SkyAndClouds");
         cmd->SetGraphicsRootSignature(m_skyRS.Get());
@@ -1201,9 +1464,9 @@ namespace acheron
         m_cmdCtx.endGpuPass();
 
         // =====================================================================
-        // PASS 4: Animated Gerstner Water Pass (Alpha-Blended over Opaques + Sky)
+        // PASS 4: Beer-Lambert Gerstner Water Surface
         // =====================================================================
-        if (!waterItems.empty())
+        if (!m_waterItems.empty())
         {
             m_cmdCtx.beginGpuPass("WaterSurface");
             cmd->SetGraphicsRootSignature(m_pbrRS.Get());
@@ -1213,8 +1476,10 @@ namespace acheron
             cmd->SetGraphicsRootShaderResourceView(2, lightsAlloc.gpuAddress);
             cmd->SetGraphicsRootDescriptorTable(3, m_shadowMap.srv().gpu);
             cmd->SetGraphicsRootDescriptorTable(4, m_device.srvHeap().handleAt(0).gpu);
+            cmd->SetGraphicsRootDescriptorTable(6, m_brdfLut.srv().gpu);
+            cmd->SetGraphicsRootDescriptorTable(7, m_envMap.srv().gpu);
 
-            for (const auto& item : waterItems)
+            for (const auto& item : m_waterItems)
             {
                 const auto vbv = item.mesh->vertexBufferView();
                 const auto ibv = item.mesh->indexBufferView();
@@ -1232,9 +1497,10 @@ namespace acheron
         // =====================================================================
         // PASS 5: Ember HDR GPU-Instanced Particle VFX Pass
         // =====================================================================
-        std::vector<GpuParticleInstance> addParticles, alphaParticles;
-        EmberVFXSystem::gatherGpuInstances(scene, addParticles, alphaParticles);
-        const u32 totalParticles = static_cast<u32>(addParticles.size() + alphaParticles.size());
+        m_addParticles.clear();
+        m_alphaParticles.clear();
+        EmberVFXSystem::gatherGpuInstances(scene, m_addParticles, m_alphaParticles);
+        const u32 totalParticles = static_cast<u32>(m_addParticles.size() + m_alphaParticles.size());
         if (totalParticles > 0)
         {
             m_cmdCtx.beginGpuPass("EmberVFX");
@@ -1258,8 +1524,8 @@ namespace acheron
                 cmd->DrawInstanced(6, static_cast<UINT>(batch.size()), 0, 0);
                 ++mainDraws;
             };
-            drawBatch(alphaParticles, m_particleAlphaPso.Get());
-            drawBatch(addParticles,   m_particleAdditivePso.Get());
+            drawBatch(m_alphaParticles, m_particleAlphaPso.Get());
+            drawBatch(m_addParticles,   m_particleAdditivePso.Get());
             m_cmdCtx.endGpuPass();
         }
 
@@ -1292,14 +1558,82 @@ namespace acheron
             m_cmdCtx.endGpuPass();
         }
 
-        // Transition HDR Color & Main Depth to SRV for Compute GTAO, Bloom & PostProcess!
+        // Transition HDR Color & Main Depth to SRV for DXR 1.1 RTGI, Compute GTAO, Bloom & PostProcess
         m_cmdCtx.transition(m_hdrColor.native(), m_hdrColor.state(),
             D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         m_cmdCtx.transition(m_mainDepth.native(), m_mainDepth.state(),
             D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
         // =====================================================================
-        // PASS 7: Compute GTAO (Screen-Space Ambient Occlusion + Bilateral Blur)
+        // PASS 7: Hardware DXR 1.1 Inline RayQuery (RT Soft Shadows + RTAO + Sky Bounce GI) + A-Trous Denoiser
+        // =====================================================================
+        if (dxrActiveThisFrame)
+        {
+            m_cmdCtx.beginGpuPass("DXR_RaytracedGI");
+            const Extent2u rtExt = m_rtGiA.extent();
+            const u32 gx = (rtExt.width + 7) / 8;
+            const u32 gy = (rtExt.height + 7) / 8;
+
+            cmd->SetComputeRootSignature(m_rtGiRS.Get());
+            m_cmdCtx.transition(m_rtGiA.native(), m_rtGiA.state(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            m_cmdCtx.flushBarriers();
+
+            RtGiCBData rcb{};
+            rcb.invViewProj       = frameCB.invViewProj;
+            rcb.cameraPosAndTime  = Vec4(camera.position, elapsedTime);
+            rcb.sunDirAndSoftness = Vec4(sunDir, m_settings.rtShadowSoftness);
+            rcb.rtParams          = Vec4(m_settings.rtAoRadius,
+                                         static_cast<f32>(m_frameIndex),
+                                         m_settings.rtSoftShadows ? 1.0f : 0.0f,
+                                         m_settings.rtAmbientOcclusion ? 1.0f : 0.0f);
+            rcb.texSizeAndStep    = Vec4(static_cast<f32>(rtExt.width), static_cast<f32>(rtExt.height), 1.0f, 0.0f);
+            const auto rtCbAlloc  = m_uploadRing.allocateConstant(frameSlot, rcb);
+
+            // Step 1: Hardware DXR 1.1 Trace (cs_6_5) -> m_rtGiA
+            cmd->SetPipelineState(m_rtGiPso.Get());
+            cmd->SetComputeRootConstantBufferView(0, rtCbAlloc.gpuAddress);
+            cmd->SetComputeRootDescriptorTable(1, m_rtScene.tlasSrv(frameSlot).gpu);
+            cmd->SetComputeRootDescriptorTable(2, m_mainDepth.srv().gpu);
+            cmd->SetComputeRootDescriptorTable(3, m_rtGiA.uav().gpu);
+            cmd->Dispatch(gx, gy, 1);
+
+            // Step 2: 5x5 A-Trous Depth-Aware Denoise Pass 1 (step = 1) m_rtGiA -> m_rtGiB
+            m_cmdCtx.transition(m_rtGiA.native(), m_rtGiA.state(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            m_cmdCtx.transition(m_rtGiB.native(), m_rtGiB.state(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            m_cmdCtx.flushBarriers();
+
+            cmd->SetPipelineState(m_rtDenoisePso.Get());
+            cmd->SetComputeRootConstantBufferView(0, rtCbAlloc.gpuAddress);
+            cmd->SetComputeRootDescriptorTable(1, m_mainDepth.srv().gpu);
+            cmd->SetComputeRootDescriptorTable(2, m_rtGiA.srv().gpu);
+            cmd->SetComputeRootDescriptorTable(3, m_rtGiB.uav().gpu);
+            cmd->Dispatch(gx, gy, 1);
+
+            // Step 3: 5x5 A-Trous Depth-Aware Denoise Pass 2 (step = 2) m_rtGiB -> m_rtGiA
+            m_cmdCtx.transition(m_rtGiB.native(), m_rtGiB.state(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            m_cmdCtx.transition(m_rtGiA.native(), m_rtGiA.state(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            m_cmdCtx.flushBarriers();
+
+            rcb.texSizeAndStep.z = 2.0f;
+            const auto rtCbPass2 = m_uploadRing.allocateConstant(frameSlot, rcb);
+            cmd->SetComputeRootConstantBufferView(0, rtCbPass2.gpuAddress);
+            cmd->SetComputeRootDescriptorTable(1, m_mainDepth.srv().gpu);
+            cmd->SetComputeRootDescriptorTable(2, m_rtGiB.srv().gpu);
+            cmd->SetComputeRootDescriptorTable(3, m_rtGiA.uav().gpu);
+            cmd->Dispatch(gx, gy, 1);
+
+            m_cmdCtx.transition(m_rtGiA.native(), m_rtGiA.state(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            m_cmdCtx.flushBarriers();
+            m_cmdCtx.endGpuPass();
+        }
+        else
+        {
+            m_cmdCtx.transition(m_rtGiA.native(), m_rtGiA.state(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            m_cmdCtx.flushBarriers();
+        }
+
+        // =====================================================================
+        // PASS 8: Compute GTAO (Screen-Space Ambient Occlusion + Bilateral Blur)
         // =====================================================================
         if (m_settings.ssaoEnabled && m_settings.ssaoIntensity > 0.001f)
         {
@@ -1326,7 +1660,6 @@ namespace acheron
             cmd->SetComputeRootDescriptorTable(3, m_ssaoRaw.uav().gpu);
             cmd->Dispatch(gx, gy, 1);
 
-            // Horizontal Depth-Aware Bilateral Blur -> m_ssaoBlur
             m_cmdCtx.transition(m_ssaoRaw.native(),  m_ssaoRaw.state(),  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
             m_cmdCtx.transition(m_ssaoBlur.native(), m_ssaoBlur.state(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             m_cmdCtx.flushBarriers();
@@ -1338,7 +1671,6 @@ namespace acheron
             cmd->SetComputeRootDescriptorTable(3, m_ssaoBlur.uav().gpu);
             cmd->Dispatch(gx, gy, 1);
 
-            // Vertical Depth-Aware Bilateral Blur -> m_ssaoRaw
             m_cmdCtx.transition(m_ssaoBlur.native(), m_ssaoBlur.state(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
             m_cmdCtx.transition(m_ssaoRaw.native(),  m_ssaoRaw.state(),  D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             m_cmdCtx.flushBarriers();
@@ -1362,7 +1694,7 @@ namespace acheron
         }
 
         // =====================================================================
-        // PASS 8: Compute Shader HDR Bloom
+        // PASS 9: Compute Shader HDR Bloom
         // =====================================================================
         if (m_settings.bloomEnabled && m_settings.bloomIntensity > 1e-4f)
         {
@@ -1424,7 +1756,7 @@ namespace acheron
         }
 
         // =====================================================================
-        // PASS 9: Cinematic Post-Process (GTAO + Sun God-Rays + DoF + Bloom + FXAA + ACES/AgX)
+        // PASS 10: Cinematic Post-Process into Studio Viewport Rect
         // =====================================================================
         m_cmdCtx.beginGpuPass("PostProcess");
         ID3D12Resource* backBuffer = m_swapChain.currentBackBuffer();
@@ -1433,10 +1765,30 @@ namespace acheron
 
         const D3D12_CPU_DESCRIPTOR_HANDLE bbRtv = m_swapChain.currentRtv();
         cmd->OMSetRenderTargets(1, &bbRtv, FALSE, nullptr);
-        cmd->RSSetViewports(1, &vp);
-        cmd->RSSetScissorRects(1, &scissor);
 
-        // Project Sun onto screen space for volumetric crepuscular light shafts
+        // Clear full backbuffer to deep obsidian studio chrome before blitting the 3D scene into targetViewport
+        const f32 clearStudioBg[4] = { 0.043f, 0.051f, 0.071f, 1.0f };
+        cmd->ClearRenderTargetView(bbRtv, clearStudioBg, 0, nullptr);
+
+        D3D12_VIEWPORT ppVp = vp;
+        D3D12_RECT ppSc = scissor;
+        if (targetViewport.isValid())
+        {
+            const f32 vx = std::clamp(targetViewport.x, 0.0f, static_cast<f32>(vpExt.width - 1));
+            const f32 vy = std::clamp(targetViewport.y, 0.0f, static_cast<f32>(vpExt.height - 1));
+            const f32 vw = std::clamp(targetViewport.width, 1.0f, static_cast<f32>(vpExt.width) - vx);
+            const f32 vh = std::clamp(targetViewport.height, 1.0f, static_cast<f32>(vpExt.height) - vy);
+            ppVp = D3D12_VIEWPORT{ vx, vy, vw, vh, 0.0f, 1.0f };
+            ppSc = D3D12_RECT{
+                static_cast<LONG>(std::floor(vx)),
+                static_cast<LONG>(std::floor(vy)),
+                static_cast<LONG>(std::ceil(vx + vw)),
+                static_cast<LONG>(std::ceil(vy + vh))
+            };
+        }
+        cmd->RSSetViewports(1, &ppVp);
+        cmd->RSSetScissorRects(1, &ppSc);
+
         f32 sunUvX = 0.5f, sunUvY = 0.2f, activeGodRays = 0.0f;
         if (m_settings.godRaysEnabled && m_settings.godRayIntensity > 0.001f)
         {
@@ -1474,6 +1826,10 @@ namespace acheron
         pp.dofFocusDepth       = m_settings.dofFocusDepth;
         pp.colorTemperature    = m_settings.colorTemperature;
         pp.debugViewMode       = static_cast<u32>(m_settings.debugViewMode);
+        pp.casSharpening       = m_settings.casSharpening;
+        pp.rtShadowStrength    = (dxrActiveThisFrame && m_settings.rtSoftShadows) ? m_settings.rtShadowStrength : 0.0f;
+        pp.rtAoStrength        = (dxrActiveThisFrame && m_settings.rtAmbientOcclusion) ? m_settings.rtAoStrength : 0.0f;
+        pp.rtBounceStrength    = (dxrActiveThisFrame && m_settings.rtAmbientOcclusion) ? m_settings.rtBounceStrength : 0.0f;
         const auto ppAlloc = m_uploadRing.allocateConstant(frameSlot, pp);
 
         cmd->SetGraphicsRootSignature(m_postProcessRS.Get());
@@ -1483,18 +1839,21 @@ namespace acheron
         cmd->SetGraphicsRootDescriptorTable(2, m_bloomA.srv().gpu);
         cmd->SetGraphicsRootDescriptorTable(3, m_ssaoRaw.srv().gpu);
         cmd->SetGraphicsRootDescriptorTable(4, m_mainDepth.srv().gpu);
+        cmd->SetGraphicsRootDescriptorTable(5, m_rtGiA.srv().gpu);
         cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         cmd->DrawInstanced(3, 1, 0, 0);
         m_cmdCtx.endGpuPass();
 
         // =====================================================================
-        // PASS 10: Studio 4.0 UI Overlay
+        // PASS 11: Native DirectX 12 AcheronUI Studio Pass
         // =====================================================================
         if (uiPassCallback)
         {
-            m_cmdCtx.beginGpuPass("StudioUI");
+            m_cmdCtx.beginGpuPass("AcheronUI");
+            cmd->RSSetViewports(1, &vp);
+            cmd->RSSetScissorRects(1, &scissor);
             cmd->SetDescriptorHeaps(1, heaps);
-            uiPassCallback(cmd);
+            uiPassCallback(cmd, frameSlot);
             m_cmdCtx.endGpuPass();
         }
 
@@ -1518,6 +1877,10 @@ namespace acheron
         m_stats.activeLights        = lightCount;
         m_stats.activeParticles     = totalParticles;
         m_stats.debugLines          = static_cast<u32>((depthLines.size() + overlayLines.size()) / 2);
+        m_stats.blasCount           = m_rtScene.cachedBlasCount();
+        m_stats.tlasInstances       = dxrActiveThisFrame ? m_rtScene.lastInstanceCount() : 0u;
+        m_stats.dxrSupported        = m_rtScene.isSupported();
+        m_stats.dxrActive           = dxrActiveThisFrame;
         m_stats.uploadRingUsedBytes = m_uploadRing.usedBytes(frameSlot);
     }
 }

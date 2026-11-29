@@ -1,9 +1,14 @@
 #include <Acheron/Shaders/PrismGraph.h>
 #include <Acheron/Assets/AssetManager.h>
+#include <Acheron/Core/Json.h>
 #include <Acheron/Renderer/SceneRenderer.h>
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
 #include <sstream>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace acheron
@@ -22,6 +27,21 @@ namespace acheron
             char buf[96];
             std::snprintf(buf, sizeof(buf), "float3(%.4f, %.4f, %.4f)", v.x, v.y, v.z);
             return buf;
+        }
+
+        std::string escapePrismJson(const std::string& s)
+        {
+            std::string out;
+            out.reserve(s.size() + 8);
+            for (char c : s)
+            {
+                if (c == '\\') out += "\\\\";
+                else if (c == '"') out += "\\\"";
+                else if (c == '\n') out += "\\n";
+                else if (c == '\r') out += "\\r";
+                else out.push_back(c);
+            }
+            return out;
         }
 
         std::string castExpr(const std::string& expr, PrismPinType from, PrismPinType to)
@@ -70,6 +90,10 @@ namespace acheron
                 n.title = "World Position";
                 outPin("XYZ", PrismPinType::Vec3);
                 break;
+            case PrismNodeKind::WorldNormal:
+                n.title = "World Normal";
+                outPin("Nrm", PrismPinType::Vec3);
+                break;
             case PrismNodeKind::Fresnel:
                 n.title = "Fresnel Rim";
                 n.paramFloat = 3.2f;
@@ -86,6 +110,13 @@ namespace acheron
                 n.paramColor = { 0.18f, 0.86f, 1.0f };
                 outPin("RGB", PrismPinType::Vec3);
                 break;
+            case PrismNodeKind::SampleTexture:
+                n.title = "Sample Texture 2D";
+                n.paramString = "StoneAshlar_Albedo";
+                n.paramVec2   = { 1.0f, 1.0f };
+                inPin("UV", PrismPinType::Vec2, { 0, 0, 0 });
+                outPin("RGB", PrismPinType::Vec3);
+                break;
             case PrismNodeKind::SimplexNoise:
                 n.title = "Procedural FBM Noise";
                 n.paramFloat = 4.0f;
@@ -99,6 +130,12 @@ namespace acheron
                 inPin("UV", PrismPinType::Vec2, { 0, 0, 0 });
                 inPin("Scale", PrismPinType::Float, { 5.0f, 0, 0 });
                 outPin("Edges", PrismPinType::Float);
+                break;
+            case PrismNodeKind::CheckerPattern:
+                n.title = "Checker Pattern";
+                n.paramFloat = 6.0f;
+                inPin("UV", PrismPinType::Vec2, { 0, 0, 0 });
+                outPin("Mask", PrismPinType::Float);
                 break;
             case PrismNodeKind::WavePulse:
                 n.title = "Sine Wave Pulse";
@@ -119,6 +156,12 @@ namespace acheron
                 inPin("B", PrismPinType::Vec3, { 0, 0, 0 });
                 outPin("Out", PrismPinType::Vec3);
                 break;
+            case PrismNodeKind::Subtract:
+                n.title = "Subtract";
+                inPin("A", PrismPinType::Vec3, { 1, 1, 1 });
+                inPin("B", PrismPinType::Vec3, { 0, 0, 0 });
+                outPin("Out", PrismPinType::Vec3);
+                break;
             case PrismNodeKind::Multiply:
                 n.title = "Multiply";
                 inPin("A", PrismPinType::Vec3, { 1, 1, 1 });
@@ -131,6 +174,20 @@ namespace acheron
                 inPin("B", PrismPinType::Vec3, { 0.2f, 0.90f, 1.0f });
                 inPin("Alpha", PrismPinType::Float, { 0.5f, 0, 0 });
                 outPin("Out", PrismPinType::Vec3);
+                break;
+            case PrismNodeKind::Smoothstep:
+                n.title = "Smoothstep";
+                n.paramFloat  = 0.2f;
+                n.paramFloatB = 0.8f;
+                inPin("X", PrismPinType::Float, { 0.5f, 0, 0 });
+                outPin("Out", PrismPinType::Float);
+                break;
+            case PrismNodeKind::Clamp:
+                n.title = "Clamp";
+                n.paramFloat  = 0.0f;
+                n.paramFloatB = 1.0f;
+                inPin("X", PrismPinType::Float, { 0.5f, 0, 0 });
+                outPin("Out", PrismPinType::Float);
                 break;
             case PrismNodeKind::Pow:
                 n.title = "Power";
@@ -160,7 +217,6 @@ namespace acheron
         if (fromPinIndex >= fn->outputs.size() || toPinIndex >= tn->inputs.size()) return;
 
         const u32 toPinId = tn->inputs[toPinIndex].id;
-        // One incoming connection per input pin
         std::erase_if(links, [&](const PrismLink& l) { return l.toNode == toNode && l.toPin == toPinId; });
 
         links.push_back(PrismLink{
@@ -196,7 +252,7 @@ namespace acheron
         return nullptr;
     }
 
-    std::string PrismGraph::generateHlsl() const
+    std::string PrismGraph::generateHlsl(const AssetManager* assets) const
     {
         const PrismNode* master = nullptr;
         for (const auto& n : nodes)
@@ -244,6 +300,9 @@ namespace acheron
                 case PrismNodeKind::WorldPos:
                     expr = "input.worldPos";
                     break;
+                case PrismNodeKind::WorldNormal:
+                    expr = "N";
+                    break;
                 case PrismNodeKind::Fresnel:
                 {
                     const std::string pw = resolveInput(0, PrismPinType::Float, fmtFloat(n->paramFloat));
@@ -256,6 +315,23 @@ namespace acheron
                 case PrismNodeKind::ConstColor:
                     expr = fmtVec3(n->paramColor);
                     break;
+                case PrismNodeKind::SampleTexture:
+                {
+                    const std::string uv = resolveInput(0, PrismPinType::Vec2, "input.uv");
+                    std::string texIdxExpr = "gTextureIndices.x";
+                    if (assets && !n->paramString.empty())
+                    {
+                        const TextureHandle th = assets->findTexture(n->paramString);
+                        if (th.isValid())
+                        {
+                            const u32 bindIdx = assets->bindlessIndexOf(th, 0);
+                            if (bindIdx < 256) texIdxExpr = std::to_string(bindIdx) + "u";
+                        }
+                    }
+                    expr = "gTextures[NonUniformResourceIndex(" + texIdxExpr + ")].Sample(gAnisoWrap, (" + uv +
+                           ") * float2(" + fmtFloat(n->paramVec2.x) + ", " + fmtFloat(n->paramVec2.y) + ")).rgb";
+                    break;
+                }
                 case PrismNodeKind::SimplexNoise:
                 {
                     const std::string uv = resolveInput(0, PrismPinType::Vec2, "input.uv");
@@ -268,6 +344,12 @@ namespace acheron
                     const std::string uv = resolveInput(0, PrismPinType::Vec2, "input.uv");
                     const std::string sc = resolveInput(1, PrismPinType::Float, fmtFloat(n->paramFloat));
                     expr = "PrismVoronoi((" + uv + ") * (" + sc + "))";
+                    break;
+                }
+                case PrismNodeKind::CheckerPattern:
+                {
+                    const std::string uv = resolveInput(0, PrismPinType::Vec2, "input.uv");
+                    expr = "PrismChecker((" + uv + ") * " + fmtFloat(n->paramFloat) + ")";
                     break;
                 }
                 case PrismNodeKind::WavePulse:
@@ -290,6 +372,13 @@ namespace acheron
                     expr = "((" + a + ") + (" + b + "))";
                     break;
                 }
+                case PrismNodeKind::Subtract:
+                {
+                    const std::string a = resolveInput(0, PrismPinType::Vec3, "float3(1,1,1)");
+                    const std::string b = resolveInput(1, PrismPinType::Vec3, "float3(0,0,0)");
+                    expr = "((" + a + ") - (" + b + "))";
+                    break;
+                }
                 case PrismNodeKind::Multiply:
                 {
                     const std::string a = resolveInput(0, PrismPinType::Vec3, "float3(1,1,1)");
@@ -303,6 +392,18 @@ namespace acheron
                     const std::string b = resolveInput(1, PrismPinType::Vec3, fmtVec3(n->inputs[1].defaultValue));
                     const std::string t = resolveInput(2, PrismPinType::Float, fmtFloat(n->inputs[2].defaultValue.x));
                     expr = "lerp(" + a + ", " + b + ", saturate(" + t + "))";
+                    break;
+                }
+                case PrismNodeKind::Smoothstep:
+                {
+                    const std::string x = resolveInput(0, PrismPinType::Float, "0.5");
+                    expr = "smoothstep(" + fmtFloat(n->paramFloat) + ", " + fmtFloat(n->paramFloatB) + ", " + x + ")";
+                    break;
+                }
+                case PrismNodeKind::Clamp:
+                {
+                    const std::string x = resolveInput(0, PrismPinType::Float, "0.5");
+                    expr = "clamp(" + x + ", " + fmtFloat(n->paramFloat) + ", " + fmtFloat(n->paramFloatB) + ")";
                     break;
                 }
                 case PrismNodeKind::Pow:
@@ -367,6 +468,10 @@ namespace acheron
              << "    }\n"
              << "    return smoothstep(0.18, 0.02, md2 - md);\n"
              << "}\n\n"
+             << "float PrismChecker(float2 uv) {\n"
+             << "    float2 c = floor(uv);\n"
+             << "    return fmod(abs(c.x + c.y), 2.0);\n"
+             << "}\n\n"
              << "float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_Target {\n"
              << "    float3 N = normalize(input.normal); if (!isFrontFace) N = -N;\n"
              << "    float3 V = normalize(gCameraPosAndTime.xyz - input.worldPos);\n"
@@ -395,7 +500,7 @@ namespace acheron
 
     Result<void> PrismGraph::compileAndApply(SceneRenderer& renderer, AssetManager& assets)
     {
-        lastGeneratedHlsl = generateHlsl();
+        lastGeneratedHlsl = generateHlsl(&assets);
         auto res = renderer.compileCustomMaterialShader(name, lastGeneratedHlsl);
         if (!res)
         {
@@ -404,7 +509,6 @@ namespace acheron
             return std::unexpected(res.error());
         }
 
-        // Bind to target Material (create if it doesn't exist yet!)
         MaterialHandle mh = assets.findMaterial(targetMaterialName);
         if (!mh.isValid())
         {
@@ -420,6 +524,124 @@ namespace acheron
 
         lastCompileOk = true;
         lastCompileStatus = "Compiled HLSL SM 6.0 -> Live DX12 PSO '" + name + "' bound to '" + targetMaterialName + "'!";
+        return {};
+    }
+
+    Result<void> PrismGraph::saveToFile(const std::string& path) const
+    {
+        std::error_code ec;
+        const std::filesystem::path p(path);
+        if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
+
+        std::ostringstream out;
+        out << std::fixed << std::setprecision(4);
+        out << "{\n"
+            << "  \"format\": \"AcheronPrism\",\n"
+            << "  \"version\": 2,\n"
+            << "  \"name\": \"" << escapePrismJson(name) << "\",\n"
+            << "  \"targetMaterialName\": \"" << escapePrismJson(targetMaterialName) << "\",\n"
+            << "  \"nodes\": [\n";
+
+        for (usize i = 0; i < nodes.size(); ++i)
+        {
+            const auto& n = nodes[i];
+            out << "    {\n"
+                << "      \"id\": " << n.id << ",\n"
+                << "      \"kind\": " << static_cast<int>(n.kind) << ",\n"
+                << "      \"title\": \"" << escapePrismJson(n.title) << "\",\n"
+                << "      \"pos\": [" << n.pos.x << ", " << n.pos.y << "],\n"
+                << "      \"paramFloat\": " << n.paramFloat << ",\n"
+                << "      \"paramFloatB\": " << n.paramFloatB << ",\n"
+                << "      \"paramColor\": [" << n.paramColor.x << ", " << n.paramColor.y << ", " << n.paramColor.z << "],\n"
+                << "      \"paramVec2\": [" << n.paramVec2.x << ", " << n.paramVec2.y << "],\n"
+                << "      \"paramString\": \"" << escapePrismJson(n.paramString) << "\"\n"
+                << "    }" << (i + 1 < nodes.size() ? "," : "") << "\n";
+        }
+        out << "  ],\n"
+            << "  \"links\": [\n";
+
+        bool firstLink = true;
+        for (const auto& l : links)
+        {
+            const auto* fn = findNode(l.fromNode);
+            const auto* tn = findNode(l.toNode);
+            if (!fn || !tn) continue;
+            i32 fIdx = -1, tIdx = -1;
+            for (usize i = 0; i < fn->outputs.size(); ++i) if (fn->outputs[i].id == l.fromPin) fIdx = static_cast<i32>(i);
+            for (usize i = 0; i < tn->inputs.size();  ++i) if (tn->inputs[i].id  == l.toPin)   tIdx = static_cast<i32>(i);
+            if (fIdx < 0 || tIdx < 0) continue;
+
+            if (!firstLink) out << ",\n";
+            firstLink = false;
+            out << "    { \"fromNode\": " << l.fromNode << ", \"fromPinIdx\": " << fIdx
+                << ", \"toNode\": " << l.toNode << ", \"toPinIdx\": " << tIdx << " }";
+        }
+        out << "\n  ]\n}\n";
+
+        std::ofstream f(path, std::ios::binary | std::ios::trunc);
+        if (!f) return std::unexpected("Failed to open Prism file for writing: " + path);
+        const std::string text = out.str();
+        f.write(text.data(), static_cast<std::streamsize>(text.size()));
+        if (!f.good()) return std::unexpected("Failed to write Prism file: " + path);
+        return {};
+    }
+
+    Result<void> PrismGraph::loadFromFile(const std::string& path)
+    {
+        std::ifstream f(path, std::ios::binary);
+        if (!f) return std::unexpected("Failed to open Prism file: " + path);
+        std::ostringstream ss;
+        ss << f.rdbuf();
+
+        auto parsed = JsonValue::parse(ss.str());
+        if (!parsed || !parsed->isObject())
+            return std::unexpected("Invalid .achprism JSON: " + path);
+
+        const auto& root = *parsed;
+        clear();
+        if (root.contains("name"))               name = root["name"].asString();
+        if (root.contains("targetMaterialName")) targetMaterialName = root["targetMaterialName"].asString();
+
+        std::unordered_map<u32, u32> oldToNewId;
+        if (root.contains("nodes") && root["nodes"].isArray())
+        {
+            for (const auto& jn : root["nodes"].asArray())
+            {
+                if (!jn.isObject()) continue;
+                const u32 oldId = jn["id"].asUint(0);
+                const auto kind = static_cast<PrismNodeKind>(jn["kind"].asInt(0));
+                Vec2 pos{ 0.0f, 0.0f };
+                if (jn.contains("pos") && jn["pos"].size() >= 2)
+                    pos = { jn["pos"][0].asFloat(), jn["pos"][1].asFloat() };
+
+                PrismNode& nd = addNode(kind, pos);
+                if (jn.contains("title") && !jn["title"].asString().empty())
+                    nd.title = jn["title"].asString();
+                if (jn.contains("paramFloat"))  nd.paramFloat  = jn["paramFloat"].asFloat(nd.paramFloat);
+                if (jn.contains("paramFloatB")) nd.paramFloatB = jn["paramFloatB"].asFloat(nd.paramFloatB);
+                if (jn.contains("paramColor") && jn["paramColor"].size() >= 3)
+                    nd.paramColor = { jn["paramColor"][0].asFloat(), jn["paramColor"][1].asFloat(), jn["paramColor"][2].asFloat() };
+                if (jn.contains("paramVec2") && jn["paramVec2"].size() >= 2)
+                    nd.paramVec2 = { jn["paramVec2"][0].asFloat(), jn["paramVec2"][1].asFloat() };
+                if (jn.contains("paramString")) nd.paramString = jn["paramString"].asString();
+                oldToNewId[oldId] = nd.id;
+            }
+        }
+
+        if (root.contains("links") && root["links"].isArray())
+        {
+            for (const auto& jl : root["links"].asArray())
+            {
+                if (!jl.isObject()) continue;
+                const auto itF = oldToNewId.find(jl["fromNode"].asUint(0));
+                const auto itT = oldToNewId.find(jl["toNode"].asUint(0));
+                if (itF != oldToNewId.end() && itT != oldToNewId.end())
+                {
+                    addLink(itF->second, jl["fromPinIdx"].asUint(0), itT->second, jl["toPinIdx"].asUint(0));
+                }
+            }
+        }
+
         return {};
     }
 

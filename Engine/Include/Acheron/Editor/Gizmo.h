@@ -26,6 +26,7 @@ namespace acheron
         GizmoMode mode{ GizmoMode::Translate };
         GizmoSpace space{ GizmoSpace::World };
         bool enabled{ true };
+        bool snapToGrid{ false };
 
         // Update hover & drag interaction; returns true if the gizmo consumed mouse input this frame
         bool update(

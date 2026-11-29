@@ -5,6 +5,7 @@
 #include <Acheron/Gameplay/GameplayFramework.h>
 #include <Acheron/Math/Math.h>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace acheron
@@ -25,21 +26,34 @@ namespace acheron
         OnTick,
         OnKeyPressed,
         OnAvatarNear,
+        OnTimerInterval,
         // Flow
         Branch,
         Sequence,
         DoOnce,
         FlipFlop,
-        // Data & Math
+        CooldownGate,
+        // Data & Variables & Math
         GetTime,
         SinWave,
         MultiplyFloat,
+        MathAdd,
         CompareLess,
+        CompareGreater,
+        RandomRange,
         DistanceToAvatar,
+        GetVariable,
+        SetVariable,
         // Actions
         RotateEntity,
         HoverEntity,
         ScaleEntity,
+        MoveEntity,
+        SetLightIntensity,
+        SetLightColor,
+        SetColorTint,
+        ApplyImpulse,
+        SpawnOrb,
         BurstParticles,
         PlaySound,
         PostBanner,
@@ -73,6 +87,7 @@ namespace acheron
         // Runtime state (reset on Stop Play Mode)
         bool runtimeLatched{ false };
         bool runtimeToggle{ false };
+        f32 runtimeTimer{ 0.0f };
         f32 lastFiredElapsed{ -10.0f };
     };
 
@@ -83,6 +98,7 @@ namespace acheron
         u32 fromPin{ 0 };
         u32 toNode{ 0 };
         u32 toPin{ 0 };
+        f32 lastFiredElapsed{ -10.0f };
     };
 
     class ConduitGraph final
@@ -92,6 +108,7 @@ namespace acheron
         bool enabled{ true };
         std::vector<ConduitNode> nodes;
         std::vector<ConduitLink> links;
+        std::unordered_map<std::string, f32> variables;
         u32 nextId{ 1 };
 
         ConduitNode& addNode(ConduitNodeKind kind, Vec2 pos);
@@ -107,6 +124,10 @@ namespace acheron
         // Live runtime execution hooks
         void triggerBeginPlay(ecs::EntityId owner, GameplayContext& ctx);
         void tick(ecs::EntityId owner, GameplayContext& ctx, f32 dt);
+
+        // JSON persistence (.achconduit)
+        Result<void> saveToFile(const std::string& path) const;
+        Result<void> loadFromFile(const std::string& path);
 
         // Built-in visual script presets
         static ConduitGraph createProximityAltarPreset();

@@ -1,6 +1,7 @@
 #include <Acheron/Scene/SceneSerializer.h>
 #include <Acheron/Core/Logger.h>
 #include <Acheron/Physics/PhysicsWorld.h>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
@@ -148,6 +149,10 @@ namespace acheron
             if (const auto* cc = reg.tryGet<ecs::ConduitComponent>(e))
             {
                 out << "  CONDUIT " << (cc->graph.enabled ? 1 : 0) << " " << escapeStr(cc->graph.name) << "\n";
+            }
+            if (const auto* sc = reg.tryGet<ecs::ScriptComponent>(e); sc && !sc->scriptPath.empty())
+            {
+                out << "  SCRIPT " << (sc->enabled ? 1 : 0) << " " << escapeStr(sc->scriptPath) << "\n";
             }
             if (const auto* nav = reg.tryGet<ecs::NavAgentComponent>(e))
             {
@@ -385,6 +390,15 @@ namespace acheron
                     cc.graph.enabled = (en != 0);
                     reg.emplace<ecs::ConduitComponent>(current, std::move(cc));
                 }
+                else if (key == "SCRIPT")
+                {
+                    int en = 1; std::string path;
+                    ls >> en; std::getline(ls >> std::ws, path);
+                    ecs::ScriptComponent sc;
+                    sc.enabled    = (en != 0);
+                    sc.scriptPath = path;
+                    reg.emplace<ecs::ScriptComponent>(current, std::move(sc));
+                }
                 else if (key == "NAVAGENT")
                 {
                     int en = 1; usize count = 0;
@@ -418,6 +432,14 @@ namespace acheron
         if (!f.is_open()) return std::unexpected("Cannot open file for writing: " + filePath);
         f << serializeToString(scene, assets);
         if (!f.good()) return std::unexpected("Write error saving scene: " + filePath);
+
+        if (scene.landscape().active)
+        {
+            std::filesystem::path tp(filePath);
+            tp.replace_extension(".achterrain");
+            (void)scene.landscape().saveToFile(tp.string());
+        }
+
         ACH_LOG_INFO("Scene", "Saved scene '{}' to '{}'.", scene.name(), filePath);
         return {};
     }
@@ -428,6 +450,19 @@ namespace acheron
         if (!f.is_open()) return std::unexpected("Cannot open scene file: " + filePath);
         std::stringstream ss; ss << f.rdbuf();
         auto res = deserializeFromString(ss.str(), outScene, assets);
+
+        std::filesystem::path tp(filePath);
+        tp.replace_extension(".achterrain");
+        std::error_code ec;
+        if (res && std::filesystem::exists(tp, ec))
+        {
+            if (outScene.landscape().loadFromFile(tp.string()))
+            {
+                outScene.landscape().rebuildAndUpload(assets, "CitadelLandscape");
+                outScene.navGrid().bake(outScene);
+            }
+        }
+
         if (res) ACH_LOG_INFO("Scene", "Loaded scene '{}' from '{}'.", outScene.name(), filePath);
         return res;
     }

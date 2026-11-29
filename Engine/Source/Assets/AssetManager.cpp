@@ -283,7 +283,7 @@ namespace acheron
         m_flatNormalTex = registerTexture("FlatNormal",
             rhi::GpuTexture::createTexture2D(m_device, 1, 1, normalPx, false, false, L"Tex_FlatNormal"));
 
-        constexpr u32 kSize = 256;
+        constexpr u32 kSize = 512;
 
         // 1. Studio Grid Tile
         {
@@ -294,10 +294,10 @@ namespace acheron
                 for (u32 x = 0; x < kSize; ++x)
                 {
                     const f32 u = static_cast<f32>(x) / kSize, v = static_cast<f32>(y) / kSize;
-                    const bool majorBorder = (x < 3 || y < 3 || x >= kSize - 2 || y >= kSize - 2);
-                    const bool subBorder   = ((x % 64) < 2 || (y % 64) < 2);
-                    const bool checker     = (((x / 64) + (y / 64)) & 1) != 0;
-                    const f32 micro        = tileNoise(u, v, 32.0f, 101) * 0.06f;
+                    const bool majorBorder = (x < 4 || y < 4 || x >= kSize - 3 || y >= kSize - 3);
+                    const bool subBorder   = ((x % 128) < 2 || (y % 128) < 2);
+                    const bool checker     = (((x / 128) + (y / 128)) & 1) != 0;
+                    const f32 micro        = tileNoise(u, v, 48.0f, 101) * 0.06f;
 
                     f32 lum = checker ? 0.52f : 0.44f, hVal = 0.7f + micro, rough = checker ? 0.58f : 0.64f, ao = 1.0f;
                     if (subBorder)   { lum = 0.28f; hVal = 0.35f; rough = 0.85f; ao = 0.85f; }
@@ -312,38 +312,38 @@ namespace acheron
                     mr[idx + 0] = toByte(ao); mr[idx + 1] = toByte(rough); mr[idx + 2] = 0; mr[idx + 3] = 255;
                 }
             }
-            auto norm = heightToNormalMap(height, kSize, 3.0f);
+            auto norm = heightToNormalMap(height, kSize, 3.4f);
             registerTexture("GridTile_Albedo", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, albedo.data(), true, true, L"Tex_GridAlbedo"));
             registerTexture("GridTile_Normal", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, norm.data(), false, true, L"Tex_GridNormal"));
             registerTexture("GridTile_MR",     rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, mr.data(), false, true, L"Tex_GridMR"));
         }
 
-        // 2. Terracotta Brick
+        // 2. Terracotta Brick (512x512)
         {
             std::vector<u8> albedo(kSize * kSize * 4), mr(kSize * kSize * 4);
             std::vector<f32> height(kSize * kSize);
             for (u32 y = 0; y < kSize; ++y)
             {
-                const u32 row = y / 32, ly = y % 32;
+                const u32 row = y / 64, ly = y % 64;
                 for (u32 x = 0; x < kSize; ++x)
                 {
-                    const u32 sx = (x + (row & 1 ? 32 : 0)) % kSize, col = sx / 64, lx = sx % 64;
+                    const u32 sx = (x + (row & 1 ? 64 : 0)) % kSize, col = sx / 128, lx = sx % 128;
                     const f32 u = static_cast<f32>(x) / kSize, v = static_cast<f32>(y) / kSize;
-                    const f32 grain = tileNoise(u, v, 24.0f, 303) * 0.5f + tileNoise(u, v, 64.0f, 409) * 0.5f;
-                    const bool mortar = (ly < 4 || lx < 4);
+                    const f32 grain = tileNoise(u, v, 32.0f, 303) * 0.5f + tileNoise(u, v, 96.0f, 409) * 0.5f;
+                    const bool mortar = (ly < 6 || lx < 6);
                     Vec3 c; f32 hVal, rough, ao;
                     if (mortar)
                     {
-                        const f32 m = 0.56f + grain * 0.12f;
-                        c = { m, m * 0.96f, m * 0.90f }; hVal = 0.15f + grain * 0.08f; rough = 0.95f; ao = 0.65f;
+                        const f32 m = 0.54f + grain * 0.14f;
+                        c = { m, m * 0.96f, m * 0.90f }; hVal = 0.14f + grain * 0.08f; rough = 0.95f; ao = 0.62f;
                     }
                     else
                     {
                         const f32 bv = hash2(static_cast<i32>(col), static_cast<i32>(row), 777);
                         c = Vec3{ 0.54f + bv * 0.18f, 0.24f + bv * 0.09f, 0.17f + bv * 0.06f } * (0.85f + grain * 0.3f);
-                        const f32 bx = std::clamp(static_cast<f32>((std::min)(lx - 4, 63 - lx)) / 4.0f, 0.0f, 1.0f);
-                        const f32 by = std::clamp(static_cast<f32>((std::min)(ly - 4, 31 - ly)) / 4.0f, 0.0f, 1.0f);
-                        hVal = 0.6f + 0.3f * bx * by + grain * 0.1f; rough = 0.72f + grain * 0.16f; ao = 0.88f + 0.12f * bx * by;
+                        const f32 bx = std::clamp(static_cast<f32>((std::min)(lx - 6, 127 - lx)) / 8.0f, 0.0f, 1.0f);
+                        const f32 by = std::clamp(static_cast<f32>((std::min)(ly - 6, 63 - ly)) / 8.0f, 0.0f, 1.0f);
+                        hVal = 0.6f + 0.3f * bx * by + grain * 0.12f; rough = 0.72f + grain * 0.16f; ao = 0.88f + 0.12f * bx * by;
                     }
                     const usize idx = (static_cast<usize>(y) * kSize + x) * 4;
                     albedo[idx] = toByte(c.x); albedo[idx + 1] = toByte(c.y); albedo[idx + 2] = toByte(c.z); albedo[idx + 3] = 255;
@@ -351,36 +351,38 @@ namespace acheron
                     mr[idx] = toByte(ao); mr[idx + 1] = toByte(rough); mr[idx + 2] = 0; mr[idx + 3] = 255;
                 }
             }
-            auto norm = heightToNormalMap(height, kSize, 5.5f);
+            auto norm = heightToNormalMap(height, kSize, 6.2f);
             registerTexture("Brick_Albedo", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, albedo.data(), true, true, L"Tex_BrickAlbedo"));
             registerTexture("Brick_Normal", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, norm.data(), false, true, L"Tex_BrickNormal"));
             registerTexture("Brick_MR",     rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, mr.data(), false, true, L"Tex_BrickMR"));
         }
 
-        // 3. Brushed Metal
+        // 3. Brushed Titanium / Forged Metal (512x512 with fine scratches)
         {
             std::vector<u8> albedo(kSize * kSize * 4), mr(kSize * kSize * 4);
             std::vector<f32> height(kSize * kSize);
             for (u32 y = 0; y < kSize; ++y)
             {
-                const f32 streak = tileNoise(0.1f, static_cast<f32>(y) / kSize, 96.0f, 555);
+                const f32 streak = tileNoise(0.1f, static_cast<f32>(y) / kSize, 160.0f, 555);
                 for (u32 x = 0; x < kSize; ++x)
                 {
-                    const f32 fine = tileNoise(static_cast<f32>(x) / kSize, static_cast<f32>(y) / kSize * 8.0f, 16.0f, 888);
-                    const f32 s = 0.72f + streak * 0.14f + fine * 0.08f;
+                    const f32 u = static_cast<f32>(x) / kSize, v = static_cast<f32>(y) / kSize;
+                    const f32 fine    = tileNoise(u, v * 8.0f, 24.0f, 888);
+                    const f32 micro   = tileNoise(u, v, 64.0f, 709) * 0.06f;
+                    const f32 s = 0.72f + streak * 0.15f + fine * 0.08f + micro;
                     const usize idx = (static_cast<usize>(y) * kSize + x) * 4;
                     albedo[idx] = toByte(s); albedo[idx + 1] = toByte(s * 1.01f); albedo[idx + 2] = toByte(s * 1.04f); albedo[idx + 3] = 255;
-                    height[static_cast<usize>(y) * kSize + x] = streak * 0.6f + fine * 0.4f;
-                    mr[idx] = 255; mr[idx + 1] = toByte(0.20f + streak * 0.18f); mr[idx + 2] = 255; mr[idx + 3] = 255;
+                    height[static_cast<usize>(y) * kSize + x] = streak * 0.55f + fine * 0.35f + micro;
+                    mr[idx] = 255; mr[idx + 1] = toByte(0.18f + streak * 0.17f + fine * 0.06f); mr[idx + 2] = 255; mr[idx + 3] = 255;
                 }
             }
-            auto norm = heightToNormalMap(height, kSize, 1.8f);
+            auto norm = heightToNormalMap(height, kSize, 2.2f);
             registerTexture("BrushedMetal_Albedo", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, albedo.data(), true, true, L"Tex_MetalAlbedo"));
             registerTexture("BrushedMetal_Normal", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, norm.data(), false, true, L"Tex_MetalNormal"));
             registerTexture("BrushedMetal_MR",     rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, mr.data(), false, true, L"Tex_MetalMR"));
         }
 
-        // 4. Carbon Fiber
+        // 4. Carbon Fiber (512x512)
         {
             std::vector<u8> albedo(kSize * kSize * 4), mr(kSize * kSize * 4);
             std::vector<f32> height(kSize * kSize);
@@ -388,8 +390,8 @@ namespace acheron
             {
                 for (u32 x = 0; x < kSize; ++x)
                 {
-                    const bool horiz = (((x / 8) ^ (y / 8)) & 1) == 0;
-                    const f32 arch = horiz ? std::sin(static_cast<f32>(x % 8) / 8.0f * kPi) : std::sin(static_cast<f32>(y % 8) / 8.0f * kPi);
+                    const bool horiz = (((x / 16) ^ (y / 16)) & 1) == 0;
+                    const f32 arch = horiz ? std::sin(static_cast<f32>(x % 16) / 16.0f * kPi) : std::sin(static_cast<f32>(y % 16) / 16.0f * kPi);
                     const f32 base = 0.08f + arch * 0.14f;
                     const usize idx = (static_cast<usize>(y) * kSize + x) * 4;
                     albedo[idx] = toByte(base); albedo[idx + 1] = toByte(base * 1.05f); albedo[idx + 2] = toByte(base * 1.12f); albedo[idx + 3] = 255;
@@ -397,25 +399,25 @@ namespace acheron
                     mr[idx] = toByte(0.75f + 0.25f * arch); mr[idx + 1] = toByte(0.22f + (1.0f - arch) * 0.28f); mr[idx + 2] = toByte(0.25f); mr[idx + 3] = 255;
                 }
             }
-            auto norm = heightToNormalMap(height, kSize, 3.8f);
+            auto norm = heightToNormalMap(height, kSize, 4.2f);
             registerTexture("Carbon_Albedo", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, albedo.data(), true, true, L"Tex_CarbonAlbedo"));
             registerTexture("Carbon_Normal", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, norm.data(), false, true, L"Tex_CarbonNormal"));
             registerTexture("Carbon_MR",     rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, mr.data(), false, true, L"Tex_CarbonMR"));
         }
 
-        // 5. Hardwood Planks
+        // 5. Hardwood Planks (512x512)
         {
             std::vector<u8> albedo(kSize * kSize * 4), mr(kSize * kSize * 4);
             std::vector<f32> height(kSize * kSize);
             for (u32 y = 0; y < kSize; ++y)
             {
-                const u32 plank = y / 32, ly = y % 32;
+                const u32 plank = y / 64, ly = y % 64;
                 for (u32 x = 0; x < kSize; ++x)
                 {
                     const f32 u = static_cast<f32>(x) / kSize, v = static_cast<f32>(y) / kSize;
                     const f32 warp = tileNoise(u, v, 8.0f, 919 + plank * 17) * 0.18f;
                     const f32 rings = 0.5f + 0.5f * std::sin((v * 18.0f + warp * 8.0f + static_cast<f32>(plank) * 1.7f) * kTwoPi);
-                    const bool seam = (ly == 0 || ly == 31 || ((x + plank * 97) % 128) == 0);
+                    const bool seam = (ly < 2 || ly >= 62 || ((x + plank * 193) % 256) < 2);
                     const f32 pTone = 0.85f + hash2(static_cast<i32>(plank), 3, 211) * 0.25f;
                     Vec3 col = Vec3::lerp({ 0.28f, 0.16f, 0.08f }, { 0.54f, 0.34f, 0.18f }, rings) * pTone;
                     f32 hVal = 0.7f + rings * 0.2f, rough = 0.42f + (1.0f - rings) * 0.25f, ao = 1.0f;
@@ -426,19 +428,63 @@ namespace acheron
                     mr[idx] = toByte(ao); mr[idx + 1] = toByte(rough); mr[idx + 2] = 0; mr[idx + 3] = 255;
                 }
             }
-            auto norm = heightToNormalMap(height, kSize, 3.2f);
+            auto norm = heightToNormalMap(height, kSize, 3.6f);
             registerTexture("Wood_Albedo", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, albedo.data(), true, true, L"Tex_WoodAlbedo"));
             registerTexture("Wood_Normal", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, norm.data(), false, true, L"Tex_WoodNormal"));
             registerTexture("Wood_MR",     rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, mr.data(), false, true, L"Tex_WoodMR"));
         }
 
-        // 6. Bake signature world & studio procedural PBR texture packs
-        bakeProceduralTexture({ "HexTech",       ProceduralTexturePattern::HexTechPanel, { 0.11f, 0.13f, 0.18f }, { 0.14f, 0.74f, 0.88f }, 4.0f, 4.2f, 256 });
-        bakeProceduralTexture({ "Marble",        ProceduralTexturePattern::MarbleVeins,  { 0.90f, 0.90f, 0.92f }, { 0.28f, 0.32f, 0.40f }, 4.0f, 1.8f, 256 });
-        bakeProceduralTexture({ "Limestone",     ProceduralTexturePattern::MarbleVeins,  { 0.82f, 0.78f, 0.70f }, { 0.56f, 0.52f, 0.44f }, 5.0f, 3.6f, 256 });
-        bakeProceduralTexture({ "Basalt",        ProceduralTexturePattern::PlasmaMarble, { 0.14f, 0.15f, 0.18f }, { 0.28f, 0.30f, 0.35f }, 6.0f, 4.8f, 256 });
-        bakeProceduralTexture({ "AlpineStone",   ProceduralTexturePattern::PlasmaMarble, { 0.36f, 0.37f, 0.39f }, { 0.54f, 0.52f, 0.48f }, 5.0f, 5.2f, 256 });
-        bakeProceduralTexture({ "Bark",          ProceduralTexturePattern::WoodPlanks,   { 0.22f, 0.15f, 0.09f }, { 0.36f, 0.25f, 0.16f }, 6.0f, 5.5f, 256 });
+        // 6. Weathered Ashlar Limestone Blocks (512x512 — carved bevels, mortar & stone pitting for Ruins/Columns)
+        {
+            std::vector<u8> albedo(kSize * kSize * 4), mr(kSize * kSize * 4);
+            std::vector<f32> height(kSize * kSize);
+            for (u32 y = 0; y < kSize; ++y)
+            {
+                const u32 row = y / 128, ly = y % 128;
+                for (u32 x = 0; x < kSize; ++x)
+                {
+                    const u32 sx = (x + (row & 1 ? 128 : 0)) % kSize, col = sx / 256, lx = sx % 256;
+                    const f32 u = static_cast<f32>(x) / kSize, v = static_cast<f32>(y) / kSize;
+                    const f32 fbm   = tileFbm(u, v, 8.0f, 431);
+                    const f32 pits  = tileNoise(u, v, 64.0f, 617);
+                    const f32 moss  = std::clamp((tileFbm(u, v, 4.0f, 829) - 0.52f) * 3.0f, 0.0f, 1.0f);
+                    const bool mortar = (ly < 6 || lx < 6);
+                    Vec3 c; f32 hVal, rough, ao;
+                    if (mortar)
+                    {
+                        c = Vec3::lerp({ 0.34f, 0.32f, 0.28f }, { 0.22f, 0.30f, 0.16f }, moss * 0.65f);
+                        hVal = 0.10f + fbm * 0.08f; rough = 0.96f; ao = 0.56f;
+                    }
+                    else
+                    {
+                        const f32 tone = 0.88f + hash2(static_cast<i32>(col), static_cast<i32>(row), 911) * 0.20f;
+                        const f32 bx = std::clamp(static_cast<f32>((std::min)(lx - 6, 255 - lx)) / 12.0f, 0.0f, 1.0f);
+                        const f32 by = std::clamp(static_cast<f32>((std::min)(ly - 6, 127 - ly)) / 12.0f, 0.0f, 1.0f);
+                        const f32 pitDip = (pits < 0.18f) ? (0.18f - pits) * 1.4f : 0.0f;
+                        c = Vec3::lerp({ 0.64f, 0.60f, 0.52f }, { 0.86f, 0.82f, 0.73f }, fbm) * tone;
+                        c = Vec3::lerp(c, { 0.34f, 0.42f, 0.24f }, moss * (1.0f - by * 0.7f) * 0.40f);
+                        hVal = 0.56f + 0.30f * bx * by + fbm * 0.14f - pitDip * 0.28f;
+                        rough = std::clamp(0.66f + (1.0f - fbm) * 0.22f + pitDip * 0.20f, 0.40f, 0.96f);
+                        ao = std::clamp(0.78f + 0.22f * bx * by - pitDip * 0.25f, 0.45f, 1.0f);
+                    }
+                    const usize idx = (static_cast<usize>(y) * kSize + x) * 4;
+                    albedo[idx] = toByte(c.x); albedo[idx + 1] = toByte(c.y); albedo[idx + 2] = toByte(c.z); albedo[idx + 3] = 255;
+                    height[static_cast<usize>(y) * kSize + x] = hVal;
+                    mr[idx] = toByte(ao); mr[idx + 1] = toByte(rough); mr[idx + 2] = 0; mr[idx + 3] = 255;
+                }
+            }
+            auto norm = heightToNormalMap(height, kSize, 6.8f);
+            registerTexture("Limestone_Albedo", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, albedo.data(), true, true, L"Tex_LimestoneAlbedo"));
+            registerTexture("Limestone_Normal", rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, norm.data(), false, true, L"Tex_LimestoneNormal"));
+            registerTexture("Limestone_MR",     rhi::GpuTexture::createTexture2D(m_device, kSize, kSize, mr.data(), false, true, L"Tex_LimestoneMR"));
+        }
+
+        // 7. Bake high-res 512x512 signature world & studio procedural PBR texture packs
+        bakeProceduralTexture({ "HexTech",       ProceduralTexturePattern::HexTechPanel, { 0.11f, 0.13f, 0.18f }, { 0.14f, 0.74f, 0.88f }, 4.0f, 4.8f, 512 });
+        bakeProceduralTexture({ "Marble",        ProceduralTexturePattern::MarbleVeins,  { 0.90f, 0.90f, 0.92f }, { 0.28f, 0.32f, 0.40f }, 4.0f, 2.2f, 512 });
+        bakeProceduralTexture({ "Basalt",        ProceduralTexturePattern::PlasmaMarble, { 0.13f, 0.14f, 0.18f }, { 0.29f, 0.31f, 0.37f }, 6.0f, 5.6f, 512 });
+        bakeProceduralTexture({ "AlpineStone",   ProceduralTexturePattern::PlasmaMarble, { 0.34f, 0.36f, 0.38f }, { 0.56f, 0.53f, 0.48f }, 5.0f, 6.0f, 512 });
+        bakeProceduralTexture({ "Bark",          ProceduralTexturePattern::WoodPlanks,   { 0.20f, 0.14f, 0.08f }, { 0.38f, 0.26f, 0.16f }, 7.0f, 6.6f, 512 });
     }
 
     void AssetManager::createDefaultMaterials()
@@ -485,7 +531,7 @@ namespace acheron
         makeMat("AmberPlastic",   { 0.96f, 0.54f, 0.10f, 1.0f }, 0.0f, 0.32f, "White",               "FlatNormal",          "White");
 
         // World Architectural, Nature, Foliage, Cloth, Terrain Splat & Water PBR Materials
-        makeMat("CarvedLimestone",{ 0.92f, 0.88f, 0.80f, 1.0f }, 0.02f, 0.74f,"Limestone_Albedo",    "Limestone_Normal",    "White",           { 2.0f, 2.0f });
+        makeMat("CarvedLimestone",{ 0.94f, 0.90f, 0.82f, 1.0f }, 0.02f, 0.88f,"Limestone_Albedo",    "Limestone_Normal",    "Limestone_MR",    { 2.0f, 2.0f });
         makeMat("ObsidianBasalt", { 0.75f, 0.78f, 0.84f, 1.0f }, 0.22f, 0.52f,"Basalt_Albedo",       "Basalt_Normal",       "White",           { 2.0f, 2.0f }, {0,0,0}, 0.0f, 0.25f, 0.18f);
         makeMat("AlpineRock",     { 0.84f, 0.84f, 0.82f, 1.0f }, 0.02f, 0.86f,"AlpineStone_Albedo",  "AlpineStone_Normal",  "White",           { 2.0f, 2.0f });
         makeMat("ForgedIron",     { 0.24f, 0.25f, 0.28f, 1.0f }, 0.92f, 0.44f,"BrushedMetal_Albedo", "BrushedMetal_Normal", "BrushedMetal_MR", { 2.0f, 2.0f });

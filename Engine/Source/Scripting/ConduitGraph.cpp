@@ -1,14 +1,38 @@
 #include <Acheron/Scripting/ConduitGraph.h>
 #include <Acheron/Audio/AudioEngine.h>
+#include <Acheron/Core/Json.h>
 #include <Acheron/ECS/Components.h>
 #include <Acheron/Platform/Input.h>
 #include <Acheron/Scene/Scene.h>
 #include <Acheron/VFX/EmberVFX.h>
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
 
 namespace acheron
 {
+    namespace
+    {
+        std::string escapeConduitJson(const std::string& s)
+        {
+            std::string out;
+            out.reserve(s.size() + 8);
+            for (char c : s)
+            {
+                if (c == '\\') out += "\\\\";
+                else if (c == '"') out += "\\\"";
+                else if (c == '\n') out += "\\n";
+                else if (c == '\r') out += "\\r";
+                else if (c == '\t') out += "\\t";
+                else out.push_back(c);
+            }
+            return out;
+        }
+    }
+
     ConduitNode& ConduitGraph::addNode(ConduitNodeKind kind, Vec2 pos)
     {
         ConduitNode n{};
@@ -41,6 +65,12 @@ namespace acheron
                 outP("Exec", ConduitPinType::Exec);
                 outP("Dist", ConduitPinType::Float);
                 break;
+            case ConduitNodeKind::OnTimerInterval:
+                n.title = "Event: Timer Interval";
+                n.paramFloat = 2.0f;
+                outP("Exec", ConduitPinType::Exec);
+                outP("Elapsed", ConduitPinType::Float);
+                break;
             case ConduitNodeKind::Branch:
                 n.title = "Flow: Branch (If)";
                 inP("Exec", ConduitPinType::Exec);
@@ -65,19 +95,32 @@ namespace acheron
                 outP("A", ConduitPinType::Exec);
                 outP("B", ConduitPinType::Exec);
                 break;
+            case ConduitNodeKind::CooldownGate:
+                n.title = "Flow: Cooldown Gate";
+                n.paramFloat = 3.0f;
+                inP("Exec", ConduitPinType::Exec);
+                outP("Passed", ConduitPinType::Exec);
+                break;
             case ConduitNodeKind::GetTime:
                 n.title = "Query: Elapsed Time";
                 outP("Seconds", ConduitPinType::Float);
                 break;
             case ConduitNodeKind::SinWave:
                 n.title = "Math: Sine Wave";
-                n.paramFloat  = 2.0f; // freq
-                n.paramFloatB = 0.45f; // amp
+                n.paramFloat  = 2.0f;
+                n.paramFloatB = 0.45f;
                 inP("Input", ConduitPinType::Float);
                 outP("Value", ConduitPinType::Float);
                 break;
             case ConduitNodeKind::MultiplyFloat:
                 n.title = "Math: Multiply";
+                n.paramFloat = 1.0f;
+                inP("A", ConduitPinType::Float);
+                inP("B", ConduitPinType::Float);
+                outP("Out", ConduitPinType::Float);
+                break;
+            case ConduitNodeKind::MathAdd:
+                n.title = "Math: Add";
                 n.paramFloat = 1.0f;
                 inP("A", ConduitPinType::Float);
                 inP("B", ConduitPinType::Float);
@@ -89,9 +132,34 @@ namespace acheron
                 inP("A", ConduitPinType::Float);
                 outP("Result", ConduitPinType::Bool);
                 break;
+            case ConduitNodeKind::CompareGreater:
+                n.title = "Logic: A > B";
+                n.paramFloat = 1.0f;
+                inP("A", ConduitPinType::Float);
+                outP("Result", ConduitPinType::Bool);
+                break;
+            case ConduitNodeKind::RandomRange:
+                n.title = "Math: Random Range";
+                n.paramFloat  = 0.0f;
+                n.paramFloatB = 1.0f;
+                outP("Value", ConduitPinType::Float);
+                break;
             case ConduitNodeKind::DistanceToAvatar:
                 n.title = "Query: Dist To Avatar";
                 outP("Meters", ConduitPinType::Float);
+                break;
+            case ConduitNodeKind::GetVariable:
+                n.title = "Var: Get Float";
+                n.paramString = "energy";
+                outP("Value", ConduitPinType::Float);
+                break;
+            case ConduitNodeKind::SetVariable:
+                n.title = "Var: Set Float";
+                n.paramString = "energy";
+                n.paramFloat  = 1.0f;
+                inP("Exec", ConduitPinType::Exec);
+                inP("Value", ConduitPinType::Float);
+                outP("Next", ConduitPinType::Exec);
                 break;
             case ConduitNodeKind::RotateEntity:
                 n.title = "Action: Rotate Entity";
@@ -111,6 +179,43 @@ namespace acheron
                 n.paramFloat = 1.25f;
                 inP("Exec", ConduitPinType::Exec);
                 inP("Scale", ConduitPinType::Float);
+                outP("Next", ConduitPinType::Exec);
+                break;
+            case ConduitNodeKind::MoveEntity:
+                n.title = "Action: Move Velocity";
+                n.paramVec3 = { 0.0f, 0.0f, 1.5f };
+                inP("Exec", ConduitPinType::Exec);
+                outP("Next", ConduitPinType::Exec);
+                break;
+            case ConduitNodeKind::SetLightIntensity:
+                n.title = "Light: Set Intensity";
+                n.paramFloat = 24.0f;
+                inP("Exec", ConduitPinType::Exec);
+                inP("Intensity", ConduitPinType::Float);
+                outP("Next", ConduitPinType::Exec);
+                break;
+            case ConduitNodeKind::SetLightColor:
+                n.title = "Light: Set Color";
+                n.paramVec3 = { 0.30f, 0.86f, 1.0f };
+                inP("Exec", ConduitPinType::Exec);
+                outP("Next", ConduitPinType::Exec);
+                break;
+            case ConduitNodeKind::SetColorTint:
+                n.title = "Material: Set Tint";
+                n.paramVec3 = { 1.0f, 0.78f, 0.30f };
+                inP("Exec", ConduitPinType::Exec);
+                outP("Next", ConduitPinType::Exec);
+                break;
+            case ConduitNodeKind::ApplyImpulse:
+                n.title = "Physics: Apply Impulse";
+                n.paramVec3 = { 0.0f, 8.5f, 0.0f };
+                inP("Exec", ConduitPinType::Exec);
+                outP("Next", ConduitPinType::Exec);
+                break;
+            case ConduitNodeKind::SpawnOrb:
+                n.title = "Action: Launch Aether Orb";
+                n.paramVec3 = { 0.0f, 5.0f, 8.0f };
+                inP("Exec", ConduitPinType::Exec);
                 outP("Next", ConduitPinType::Exec);
                 break;
             case ConduitNodeKind::BurstParticles:
@@ -158,13 +263,12 @@ namespace acheron
         const u32 fPin = fn->outputs[fromPinIdx].id;
         const u32 tPin = tn->inputs[toPinIdx].id;
 
-        // Exec outputs connect 1-to-1; data inputs connect 1-to-1
         if (fn->outputs[fromPinIdx].type == ConduitPinType::Exec)
             std::erase_if(links, [&](const ConduitLink& l) { return l.fromNode == fromNode && l.fromPin == fPin; });
         else
             std::erase_if(links, [&](const ConduitLink& l) { return l.toNode == toNode && l.toPin == tPin; });
 
-        links.push_back({ nextId++, fromNode, fPin, toNode, tPin });
+        links.push_back({ nextId++, fromNode, fPin, toNode, tPin, -10.0f });
     }
 
     void ConduitGraph::removeLink(u32 linkId)
@@ -176,16 +280,23 @@ namespace acheron
     {
         nodes.clear();
         links.clear();
+        variables.clear();
         nextId = 1;
     }
 
     void ConduitGraph::resetRuntimeState()
     {
+        variables.clear();
         for (auto& n : nodes)
         {
             n.runtimeLatched   = false;
             n.runtimeToggle    = false;
+            n.runtimeTimer     = 0.0f;
             n.lastFiredElapsed = -10.0f;
+        }
+        for (auto& l : links)
+        {
+            l.lastFiredElapsed = -10.0f;
         }
     }
 
@@ -210,18 +321,20 @@ namespace acheron
         if (!n || inputIdx >= n->inputs.size()) return val;
 
         const u32 targetPin = n->inputs[inputIdx].id;
-        for (const auto& lk : links)
+        for (auto& lk : links)
         {
             if (lk.toNode == nodeId && lk.toPin == targetPin)
             {
                 auto* src = findNode(lk.fromNode);
                 if (!src) return val;
                 src->lastFiredElapsed = ctx.elapsedTime;
+                lk.lastFiredElapsed   = ctx.elapsedTime;
                 switch (src->kind)
                 {
                     case ConduitNodeKind::OnTick:
                         val.f = dt;
                         return val;
+                    case ConduitNodeKind::OnTimerInterval:
                     case ConduitNodeKind::GetTime:
                         val.f = ctx.elapsedTime;
                         return val;
@@ -239,7 +352,22 @@ namespace acheron
                         val.f = a.f * (b.f != 0.0f ? b.f : src->paramFloat);
                         return val;
                     }
+                    case ConduitNodeKind::MathAdd:
+                    {
+                        const auto a = evaluateInputData(src->id, 0, owner, ctx, dt, depth + 1);
+                        const auto b = evaluateInputData(src->id, 1, owner, ctx, dt, depth + 1);
+                        val.f = a.f + (b.f != 0.0f ? b.f : src->paramFloat);
+                        return val;
+                    }
+                    case ConduitNodeKind::RandomRange:
+                    {
+                        const f32 h = std::sin(ctx.elapsedTime * 127.1f + static_cast<f32>(src->id) * 311.7f) * 43758.5453f;
+                        const f32 frac = h - std::floor(h);
+                        val.f = src->paramFloat + frac * (src->paramFloatB - src->paramFloat);
+                        return val;
+                    }
                     case ConduitNodeKind::DistanceToAvatar:
+                    case ConduitNodeKind::OnAvatarNear:
                     {
                         f32 dist = 999.0f;
                         if (ctx.scene)
@@ -256,6 +384,20 @@ namespace acheron
                     {
                         const auto a = evaluateInputData(src->id, 0, owner, ctx, dt, depth + 1);
                         val.b = (a.f < src->paramFloat);
+                        return val;
+                    }
+                    case ConduitNodeKind::CompareGreater:
+                    {
+                        const auto a = evaluateInputData(src->id, 0, owner, ctx, dt, depth + 1);
+                        val.b = (a.f > src->paramFloat);
+                        return val;
+                    }
+                    case ConduitNodeKind::GetVariable:
+                    {
+                        if (const auto it = variables.find(src->paramString); it != variables.end())
+                            val.f = it->second;
+                        else
+                            val.f = src->paramFloat;
                         return val;
                     }
                     default: break;
@@ -275,10 +417,11 @@ namespace acheron
 
         const u32 outPinId = src->outputs[outExecPinIdx].id;
         u32 nextNodeId = 0;
-        for (const auto& lk : links)
+        for (auto& lk : links)
         {
             if (lk.fromNode == startNodeId && lk.fromPin == outPinId)
             {
+                lk.lastFiredElapsed = ctx.elapsedTime;
                 nextNodeId = lk.toNode;
                 break;
             }
@@ -317,6 +460,26 @@ namespace acheron
                 const bool takeA = !dst->runtimeToggle;
                 dst->runtimeToggle = !dst->runtimeToggle;
                 executeFrom(dst->id, takeA ? 0 : 1, owner, ctx, dt, depth + 1);
+                break;
+            }
+            case ConduitNodeKind::CooldownGate:
+            {
+                if (!dst->runtimeLatched || (ctx.elapsedTime - dst->runtimeTimer) >= (std::max)(0.05f, dst->paramFloat))
+                {
+                    dst->runtimeLatched = true;
+                    dst->runtimeTimer   = ctx.elapsedTime;
+                    executeFrom(dst->id, 0, owner, ctx, dt, depth + 1);
+                }
+                break;
+            }
+            case ConduitNodeKind::SetVariable:
+            {
+                const auto inVal = evaluateInputData(dst->id, 1, owner, ctx, dt, depth + 1);
+                const bool hasLink = std::any_of(links.begin(), links.end(), [&](const ConduitLink& l) {
+                    return l.toNode == dst->id && dst->inputs.size() > 1 && l.toPin == dst->inputs[1].id;
+                });
+                variables[dst->paramString] = hasLink ? inVal.f : dst->paramFloat;
+                executeFrom(dst->id, 0, owner, ctx, dt, depth + 1);
                 break;
             }
             case ConduitNodeKind::RotateEntity:
@@ -365,6 +528,82 @@ namespace acheron
                 executeFrom(dst->id, 0, owner, ctx, dt, depth + 1);
                 break;
             }
+            case ConduitNodeKind::MoveEntity:
+            {
+                if (ctx.scene)
+                {
+                    if (auto* tr = ctx.scene->registry().tryGet<ecs::TransformComponent>(owner))
+                    {
+                        tr->position += dst->paramVec3 * dt;
+                    }
+                }
+                executeFrom(dst->id, 0, owner, ctx, dt, depth + 1);
+                break;
+            }
+            case ConduitNodeKind::SetLightIntensity:
+            {
+                if (ctx.scene)
+                {
+                    if (auto* lgt = ctx.scene->registry().tryGet<ecs::LightComponent>(owner))
+                    {
+                        const auto inVal = evaluateInputData(dst->id, 1, owner, ctx, dt, depth + 1);
+                        const bool hasLink = std::any_of(links.begin(), links.end(), [&](const ConduitLink& l) {
+                            return l.toNode == dst->id && dst->inputs.size() > 1 && l.toPin == dst->inputs[1].id;
+                        });
+                        lgt->intensity = (std::max)(0.0f, hasLink ? inVal.f : dst->paramFloat);
+                    }
+                }
+                executeFrom(dst->id, 0, owner, ctx, dt, depth + 1);
+                break;
+            }
+            case ConduitNodeKind::SetLightColor:
+            {
+                if (ctx.scene)
+                {
+                    if (auto* lgt = ctx.scene->registry().tryGet<ecs::LightComponent>(owner))
+                    {
+                        lgt->color = dst->paramVec3;
+                    }
+                }
+                executeFrom(dst->id, 0, owner, ctx, dt, depth + 1);
+                break;
+            }
+            case ConduitNodeKind::SetColorTint:
+            {
+                if (ctx.scene)
+                {
+                    if (auto* mr = ctx.scene->registry().tryGet<ecs::MeshRendererComponent>(owner))
+                    {
+                        mr->colorTint = { dst->paramVec3.x, dst->paramVec3.y, dst->paramVec3.z, mr->colorTint.w };
+                    }
+                }
+                executeFrom(dst->id, 0, owner, ctx, dt, depth + 1);
+                break;
+            }
+            case ConduitNodeKind::ApplyImpulse:
+            {
+                if (ctx.scene)
+                {
+                    if (auto* rb = ctx.scene->registry().tryGet<ecs::RigidBodyComponent>(owner))
+                    {
+                        rb->velocity += dst->paramVec3;
+                    }
+                }
+                executeFrom(dst->id, 0, owner, ctx, dt, depth + 1);
+                break;
+            }
+            case ConduitNodeKind::SpawnOrb:
+            {
+                if (ctx.scene && ctx.launchOrb)
+                {
+                    if (const auto* tr = ctx.scene->registry().tryGet<ecs::TransformComponent>(owner))
+                    {
+                        ctx.launchOrb(tr->worldPosition + Vec3{ 0.0f, 1.4f, 0.0f }, dst->paramVec3);
+                    }
+                }
+                executeFrom(dst->id, 0, owner, ctx, dt, depth + 1);
+                break;
+            }
             case ConduitNodeKind::BurstParticles:
             {
                 if (ctx.scene)
@@ -384,7 +623,7 @@ namespace acheron
             }
             case ConduitNodeKind::PlaySound:
             {
-                if (ctx.audio) ctx.audio->playEffect(SoundEffect::UiClick, 0.6f);
+                if (ctx.audio) ctx.audio->playEffect(SoundEffect::UiClick, std::clamp(dst->paramFloat, 0.05f, 1.0f));
                 executeFrom(dst->id, 0, owner, ctx, dt, depth + 1);
                 break;
             }
@@ -419,30 +658,161 @@ namespace acheron
     void ConduitGraph::tick(ecs::EntityId owner, GameplayContext& ctx, f32 dt)
     {
         if (!enabled) return;
-        for (const auto& n : nodes)
+        for (usize i = 0; i < nodes.size(); ++i)
         {
-            if (n.kind == ConduitNodeKind::OnTick)
+            const ConduitNodeKind kind = nodes[i].kind;
+            const u32 nodeId           = nodes[i].id;
+            if (kind == ConduitNodeKind::OnTick)
             {
-                executeFrom(n.id, 0, owner, ctx, dt, 0);
+                executeFrom(nodeId, 0, owner, ctx, dt, 0);
             }
-            else if (n.kind == ConduitNodeKind::OnKeyPressed && ctx.input && !ctx.inputCapturedByUi)
+            else if (kind == ConduitNodeKind::OnTimerInterval)
             {
-                if (ctx.input->isKeyPressed(n.paramInt))
+                nodes[i].runtimeTimer += dt;
+                const f32 period = (std::max)(0.05f, nodes[i].paramFloat);
+                if (nodes[i].runtimeTimer >= period)
                 {
-                    executeFrom(n.id, 0, owner, ctx, dt, 0);
+                    nodes[i].runtimeTimer -= period;
+                    executeFrom(nodeId, 0, owner, ctx, dt, 0);
                 }
             }
-            else if (n.kind == ConduitNodeKind::OnAvatarNear && ctx.scene)
+            else if (kind == ConduitNodeKind::OnKeyPressed && ctx.input && !ctx.inputCapturedByUi)
+            {
+                if (ctx.input->isKeyPressed(nodes[i].paramInt))
+                {
+                    executeFrom(nodeId, 0, owner, ctx, dt, 0);
+                }
+            }
+            else if (kind == ConduitNodeKind::OnAvatarNear && ctx.scene)
             {
                 const auto av = ctx.scene->findPrimaryAvatar();
                 const auto* tOwn = ctx.scene->registry().tryGet<ecs::TransformComponent>(owner);
                 const auto* tAv  = av.isValid() ? ctx.scene->registry().tryGet<ecs::TransformComponent>(av) : nullptr;
-                if (tOwn && tAv && (tOwn->worldPosition - tAv->worldPosition).length() <= n.paramFloat)
+                if (tOwn && tAv && (tOwn->worldPosition - tAv->worldPosition).length() <= nodes[i].paramFloat)
                 {
-                    executeFrom(n.id, 0, owner, ctx, dt, 0);
+                    executeFrom(nodeId, 0, owner, ctx, dt, 0);
                 }
             }
         }
+    }
+
+    Result<void> ConduitGraph::saveToFile(const std::string& path) const
+    {
+        std::error_code ec;
+        const std::filesystem::path p(path);
+        if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
+
+        std::ostringstream out;
+        out << std::fixed << std::setprecision(4);
+        out << "{\n"
+            << "  \"format\": \"AcheronConduit\",\n"
+            << "  \"version\": 2,\n"
+            << "  \"name\": \"" << escapeConduitJson(name) << "\",\n"
+            << "  \"enabled\": " << (enabled ? "true" : "false") << ",\n"
+            << "  \"nodes\": [\n";
+
+        for (usize i = 0; i < nodes.size(); ++i)
+        {
+            const auto& n = nodes[i];
+            out << "    {\n"
+                << "      \"id\": " << n.id << ",\n"
+                << "      \"kind\": " << static_cast<int>(n.kind) << ",\n"
+                << "      \"title\": \"" << escapeConduitJson(n.title) << "\",\n"
+                << "      \"pos\": [" << n.pos.x << ", " << n.pos.y << "],\n"
+                << "      \"paramFloat\": " << n.paramFloat << ",\n"
+                << "      \"paramFloatB\": " << n.paramFloatB << ",\n"
+                << "      \"paramVec3\": [" << n.paramVec3.x << ", " << n.paramVec3.y << ", " << n.paramVec3.z << "],\n"
+                << "      \"paramString\": \"" << escapeConduitJson(n.paramString) << "\",\n"
+                << "      \"paramInt\": " << n.paramInt << "\n"
+                << "    }" << (i + 1 < nodes.size() ? "," : "") << "\n";
+        }
+        out << "  ],\n"
+            << "  \"links\": [\n";
+
+        bool firstLink = true;
+        for (const auto& l : links)
+        {
+            const auto* fn = findNode(l.fromNode);
+            const auto* tn = findNode(l.toNode);
+            if (!fn || !tn) continue;
+            i32 fIdx = -1, tIdx = -1;
+            for (usize i = 0; i < fn->outputs.size(); ++i) if (fn->outputs[i].id == l.fromPin) fIdx = static_cast<i32>(i);
+            for (usize i = 0; i < tn->inputs.size();  ++i) if (tn->inputs[i].id  == l.toPin)   tIdx = static_cast<i32>(i);
+            if (fIdx < 0 || tIdx < 0) continue;
+
+            if (!firstLink) out << ",\n";
+            firstLink = false;
+            out << "    { \"fromNode\": " << l.fromNode << ", \"fromPinIdx\": " << fIdx
+                << ", \"toNode\": " << l.toNode << ", \"toPinIdx\": " << tIdx << " }";
+        }
+        out << "\n  ]\n}\n";
+
+        std::ofstream f(path, std::ios::binary | std::ios::trunc);
+        if (!f) return std::unexpected("Failed to open Conduit file for writing: " + path);
+        const std::string text = out.str();
+        f.write(text.data(), static_cast<std::streamsize>(text.size()));
+        if (!f.good()) return std::unexpected("Failed to write Conduit file: " + path);
+        return {};
+    }
+
+    Result<void> ConduitGraph::loadFromFile(const std::string& path)
+    {
+        std::ifstream f(path, std::ios::binary);
+        if (!f) return std::unexpected("Failed to open Conduit file: " + path);
+        std::ostringstream ss;
+        ss << f.rdbuf();
+
+        auto parsed = JsonValue::parse(ss.str());
+        if (!parsed || !parsed->isObject())
+            return std::unexpected("Invalid .achconduit JSON: " + path);
+
+        const auto& root = *parsed;
+        clear();
+        if (root.contains("name"))    name    = root["name"].asString();
+        if (root.contains("enabled")) enabled = root["enabled"].asBool(true);
+
+        std::unordered_map<u32, u32> oldToNewId;
+        if (root.contains("nodes") && root["nodes"].isArray())
+        {
+            for (const auto& jn : root["nodes"].asArray())
+            {
+                if (!jn.isObject()) continue;
+                const u32 oldId = jn["id"].asUint(0);
+                const auto kind = static_cast<ConduitNodeKind>(jn["kind"].asInt(0));
+                Vec2 pos{ 0.0f, 0.0f };
+                if (jn.contains("pos") && jn["pos"].size() >= 2)
+                    pos = { jn["pos"][0].asFloat(), jn["pos"][1].asFloat() };
+
+                ConduitNode& nd = addNode(kind, pos);
+                if (jn.contains("title") && !jn["title"].asString().empty())
+                    nd.title = jn["title"].asString();
+                if (jn.contains("paramFloat"))  nd.paramFloat  = jn["paramFloat"].asFloat(nd.paramFloat);
+                if (jn.contains("paramFloatB")) nd.paramFloatB = jn["paramFloatB"].asFloat(nd.paramFloatB);
+                if (jn.contains("paramVec3") && jn["paramVec3"].size() >= 3)
+                    nd.paramVec3 = { jn["paramVec3"][0].asFloat(), jn["paramVec3"][1].asFloat(), jn["paramVec3"][2].asFloat() };
+                if (jn.contains("paramString")) nd.paramString = jn["paramString"].asString();
+                if (jn.contains("paramInt"))    nd.paramInt    = jn["paramInt"].asInt(nd.paramInt);
+                oldToNewId[oldId] = nd.id;
+            }
+        }
+
+        if (root.contains("links") && root["links"].isArray())
+        {
+            for (const auto& jl : root["links"].asArray())
+            {
+                if (!jl.isObject()) continue;
+                const u32 oldFrom = jl["fromNode"].asUint(0);
+                const u32 oldTo   = jl["toNode"].asUint(0);
+                const auto itF = oldToNewId.find(oldFrom);
+                const auto itT = oldToNewId.find(oldTo);
+                if (itF != oldToNewId.end() && itT != oldToNewId.end())
+                {
+                    addLink(itF->second, jl["fromPinIdx"].asUint(0), itT->second, jl["toPinIdx"].asUint(0));
+                }
+            }
+        }
+
+        return {};
     }
 
     ConduitGraph ConduitGraph::createProximityAltarPreset()

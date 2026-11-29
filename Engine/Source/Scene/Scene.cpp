@@ -396,7 +396,7 @@ namespace acheron
                             if (std::abs(dy) > 0.025f)
                             {
                                 const Vec3 targetModel{ sideX, 0.06f + dy, 0.02f };
-                                MotionEvaluator::solveTwoBoneIK(*skel, *activePose, uB, lB, eB, targetModel, { 0.0f, 0.0f, 1.0f }, 0.85f);
+                                MotionEvaluator::solveTwoBoneIK(*skel, *activePose, uB, lB, eB, targetModel, { 0.0f, 0.0f, 1.0f }, anim.stateMachine.ikWeight);
                             }
                         };
                         applyFootIK(thighL, shinL, footL, -0.115f);
@@ -409,64 +409,76 @@ namespace acheron
             anim.hasValidPose = true;
         });
 
-        // 2. Keyframe Property Sequencer Evaluation
-        if (advanceMotionTracks)
-        {
-            m_registry.each<ecs::TransformComponent, ecs::MotionTrackComponent>(
-                [&](ecs::EntityId e, ecs::TransformComponent& tr, ecs::MotionTrackComponent& mt) {
-                    const auto* tag = m_registry.tryGet<ecs::TagComponent>(e);
-                    if ((tag && !tag->active) || mt.keyframes.empty()) return;
+        // 2. Multi-Track Keyframe Property Sequencer Evaluation (Transform + Color + Light + Camera)
+        m_registry.each<ecs::TransformComponent, ecs::MotionTrackComponent>(
+            [&](ecs::EntityId e, ecs::TransformComponent& tr, ecs::MotionTrackComponent& mt) {
+                const auto* tag = m_registry.tryGet<ecs::TagComponent>(e);
+                if ((tag && !tag->active) || mt.keyframes.empty()) return;
+                if (!advanceMotionTracks && !mt.previewCamera) return;
 
-                    if (mt.playing)
+                if (mt.playing)
+                {
+                    mt.currentTime += deltaTime * mt.playbackSpeed;
+                    if (mt.duration > 1e-4f)
                     {
-                        mt.currentTime += deltaTime * mt.playbackSpeed;
-                        if (mt.duration > 1e-4f)
+                        if (mt.looping)
                         {
-                            if (mt.looping)
-                            {
-                                mt.currentTime = std::fmod(mt.currentTime, mt.duration);
-                                if (mt.currentTime < 0.0f) mt.currentTime += mt.duration;
-                            }
-                            else
-                            {
-                                mt.currentTime = std::clamp(mt.currentTime, 0.0f, mt.duration);
-                            }
+                            mt.currentTime = std::fmod(mt.currentTime, mt.duration);
+                            if (mt.currentTime < 0.0f) mt.currentTime += mt.duration;
+                        }
+                        else
+                        {
+                            mt.currentTime = std::clamp(mt.currentTime, 0.0f, mt.duration);
                         }
                     }
+                }
 
-                    const auto& keys = mt.keyframes;
-                    if (keys.size() == 1 || mt.currentTime <= keys.front().time)
-                    {
-                        tr.position = keys.front().position;
-                        tr.rotation = Quat::fromEulerDegrees(keys.front().rotationDeg);
-                        tr.scale    = keys.front().scale;
-                        return;
-                    }
-                    if (mt.currentTime >= keys.back().time)
-                    {
-                        tr.position = keys.back().position;
-                        tr.rotation = Quat::fromEulerDegrees(keys.back().rotationDeg);
-                        tr.scale    = keys.back().scale;
-                        return;
-                    }
+                const auto& keys = mt.keyframes;
+                MotionKeyframe sample{};
+                sampleMotionKeyframes(keys, mt.currentTime, sample);
 
+                tr.position = sample.position;
+                if (keys.size() > 1 && mt.currentTime > keys.front().time && mt.currentTime < keys.back().time)
+                {
+                    // Use spherical interpolation for clean rotations between bracketing keys
                     for (usize i = 0; i + 1 < keys.size(); ++i)
                     {
                         if (mt.currentTime >= keys[i].time && mt.currentTime <= keys[i + 1].time)
                         {
                             const f32 span = (std::max)(1e-5f, keys[i + 1].time - keys[i].time);
-                            const f32 rawU = (mt.currentTime - keys[i].time) / span;
-                            const f32 u    = evaluateEase(keys[i].ease, rawU);
-
-                            tr.position = Vec3::lerp(keys[i].position, keys[i + 1].position, u);
+                            const f32 u = evaluateEase(keys[i].ease, (mt.currentTime - keys[i].time) / span);
                             tr.rotation = Quat::slerp(Quat::fromEulerDegrees(keys[i].rotationDeg),
                                                       Quat::fromEulerDegrees(keys[i + 1].rotationDeg), u);
-                            tr.scale    = Vec3::lerp(keys[i].scale, keys[i + 1].scale, u);
                             break;
                         }
                     }
-                });
-        }
+                }
+                else
+                {
+                    tr.rotation = Quat::fromEulerDegrees(sample.rotationDeg);
+                }
+                tr.scale = sample.scale;
+
+                if (mt.animateColor)
+                {
+                    if (auto* mr = m_registry.tryGet<ecs::MeshRendererComponent>(e))
+                    {
+                        mr->colorTint = sample.colorTint;
+                    }
+                }
+                if (mt.animateLight)
+                {
+                    if (auto* lgt = m_registry.tryGet<ecs::LightComponent>(e))
+                    {
+                        if (sample.lightIntensity >= 0.0f) lgt->intensity = sample.lightIntensity;
+                        lgt->color = sample.lightColor;
+                    }
+                }
+                if (mt.animateCamera)
+                {
+                    mt.sampledCameraFov = std::clamp(sample.cameraFov, 20.0f, 110.0f);
+                }
+            });
     }
 
     void Scene::clear()
@@ -782,7 +794,12 @@ namespace acheron
                 spawnWorldProp(assets, "Ancient_Column_" + std::to_string(i + 1), "AncientColumn", p, Vec3::one(), i * 15.0f, true, { 0.65f, 3.1f, 0.65f });
             }
 
-            spawnWorldProp(assets, "Runic_Obelisk_West", "RunicObelisk", { -11.2f, sampleGroundHeight(-11.2f, 8.8f), 8.8f }, { 1.15f, 1.15f, 1.15f },  25.0f, true, { 0.85f, 2.6f, 0.85f });
+            auto obWest = spawnWorldProp(assets, "Runic_Obelisk_West", "RunicObelisk", { -11.2f, sampleGroundHeight(-11.2f, 8.8f), 8.8f }, { 1.15f, 1.15f, 1.15f },  25.0f, true, { 0.85f, 2.6f, 0.85f });
+            {
+                ecs::ScriptComponent sc;
+                sc.scriptPath = "Content/Scripts/ObeliskPulse.achs";
+                m_registry.emplace<ecs::ScriptComponent>(obWest, std::move(sc));
+            }
             spawnWorldProp(assets, "Runic_Obelisk_East", "RunicObelisk", {  11.2f, sampleGroundHeight( 11.2f, 8.8f), 8.8f }, { 1.15f, 1.15f, 1.15f }, -25.0f, true, { 0.85f, 2.6f, 0.85f });
 
             // 6. Conduit-Scripted Interactive Aether Relic Altar at Courtyard Center!
@@ -841,8 +858,11 @@ namespace acheron
                 fire.settings.localOffset = { 0.0f, 1.36f, 0.0f };
                 m_registry.emplace<ecs::EmberEmitterComponent>(br, std::move(fire));
 
-                spawnLight("BrazierLight_" + std::to_string(i + 1), ecs::LightType::Point,
+                auto bl = spawnLight("BrazierLight_" + std::to_string(i + 1), ecs::LightType::Point,
                     p + Vec3{ 0.0f, 2.0f, 0.0f }, { 1.00f, 0.56f, 0.18f }, 22.0f, 14.0f);
+                ecs::ScriptComponent flickSc;
+                flickSc.scriptPath = "Content/Scripts/BrazierFlicker.achs";
+                m_registry.emplace<ecs::ScriptComponent>(bl, std::move(flickSc));
             }
 
             // 9. Ambient Sunlit Golden Dust Motes drifting through the Sanctuary
@@ -1059,5 +1079,15 @@ namespace acheron
         updateWorldTransforms();
         ACH_LOG_INFO("Scene", "Loaded preset '{}' ({} entities, Directive: {}).",
             m_name, m_registry.entityCount(), m_directiveClassName);
+    }
+
+    ecs::EntityId Scene::findEntityByName(std::string_view name) const
+    {
+        for (const auto e : m_registry.entities())
+        {
+            if (const auto* tag = m_registry.tryGet<ecs::TagComponent>(e); tag && tag->name == name)
+                return e;
+        }
+        return ecs::kNullEntity;
     }
 }

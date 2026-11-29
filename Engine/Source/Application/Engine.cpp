@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 
 namespace acheron
@@ -13,12 +14,19 @@ namespace acheron
     Engine::Engine(const EngineLaunchOptions& options)
         : m_options(options)
     {
-        ACH_LOG_INFO("Engine", "Booting Acheron Engine 4.0 (DirectX 12 / C++23 / SM 6.0)...");
+        ACH_LOG_INFO("Engine", "Booting Acheron Engine 6.0 (DirectX 12 / DXR 1.1 / Native DX12 Studio UI / C++23)...");
+
+        if (auto pRes = m_projectManager.initializeDefaultWorkspace(); !pRes)
+        {
+            ACH_LOG_WARN("Project", "Workspace init warning: {}", pRes.error());
+        }
 
         WindowDesc wDesc{};
         wDesc.width  = options.width;
         wDesc.height = options.height;
-        wDesc.title  = L"Acheron Studio 4.0 — DirectX 12 Engine";
+        wDesc.title  = options.standaloneMode
+            ? L"Acheron Engine 6.0 — Standalone Runtime"
+            : L"Acheron Studio 6.0 — Native DirectX 12 / DXR 1.1 Engine";
         m_window = std::make_unique<Window>(wDesc, m_eventBus);
         m_input  = std::make_unique<Input>(m_window->handle());
         m_window->setWheelCallback([this](f32 delta) { m_input->onMouseWheel(delta); });
@@ -37,13 +45,28 @@ namespace acheron
         m_assets   = std::make_unique<AssetManager>(*m_device);
         m_assets->initializeBuiltins();
 
+        // Auto-load any project .achmat material files into AssetManager
+        for (const auto& matEntry : m_projectManager.listFilesWithExtension(".achmat"))
+        {
+            (void)m_projectManager.loadMaterialAsset(matEntry.fullPath, *m_assets);
+        }
+
         m_scene    = std::make_unique<Scene>("Citadel Highland Valley");
         m_physics  = std::make_unique<PhysicsWorld>(m_eventBus);
         m_renderer = std::make_unique<SceneRenderer>(*m_device, *m_swapChain);
+        if (options.initialDebugView > 0 && options.initialDebugView <= 10)
+        {
+            m_renderer->settings().debugViewMode = static_cast<DebugViewMode>(options.initialDebugView);
+        }
+
         m_editorUI = std::make_unique<EditorUI>(*m_device, m_window->handle());
         m_editorUI->setInitialBottomTab(options.initialBottomTab);
+        if (options.standaloneMode)
+        {
+            m_editorUI->minimalUiMode = true;
+        }
 
-        // Pre-compile default Prism Node Shader Graph presets directly via live DXC SM 6.0!
+        // Pre-compile default Prism Node Shader Graph presets directly via live DXC SM 6.0
         {
             auto magma = PrismGraph::createMoltenMagmaPreset();
             (void)magma.compileAndApply(*m_renderer, *m_assets);
@@ -83,18 +106,29 @@ namespace acheron
             }
         });
 
-        loadPreset(options.initialPreset);
-        if (options.startInPlayMode)
+        if (!options.initialScenePath.empty())
+        {
+            loadPreset(options.initialPreset); // Ensure default landscape/nav buffers exist if scene references them
+            loadSceneFromPath(options.initialScenePath);
+        }
+        else
+        {
+            loadPreset(options.initialPreset);
+        }
+
+        if (options.startInPlayMode || options.standaloneMode)
         {
             enterPlayMode();
         }
 
-        ACH_LOG_INFO("Engine", "Acheron Studio ready ({} registered C++ gameplay classes).",
-            ClassRegistry::instance().listAll().size());
+        ACH_LOG_INFO("Engine", "Acheron Studio 6.0 ready ({} C++ gameplay classes, DXR 1.1: {}, UI: Native DX12 SDF).",
+            ClassRegistry::instance().listAll().size(),
+            m_renderer->isDxrSupported() ? "Active" : "Fallback");
     }
 
     Engine::~Engine()
     {
+        if (m_cppBuildThread.joinable()) m_cppBuildThread.join();
         if (m_device) m_device->waitForGpuIdle();
         m_editorUI.reset();
         m_renderer.reset();
@@ -134,6 +168,224 @@ namespace acheron
         return ctx;
     }
 
+    ScriptHostContext Engine::buildScriptHostContext(ecs::EntityId self, f32 dt)
+    {
+        ScriptHostContext host{};
+        host.scene       = m_scene.get();
+        host.assets      = m_assets.get();
+        host.audio       = m_audio.get();
+        host.input       = m_input.get();
+        host.self        = self;
+        host.elapsedTime = m_simElapsedTime;
+        host.deltaTime   = dt;
+        host.onBanner    = [this](const std::string& msg) {
+            if (auto* dir = m_scene->directive()) dir->postBanner(msg, 2.8f);
+        };
+        host.onAddScore  = [this](i32 pts) {
+            if (auto* dir = m_scene->directive())
+            {
+                auto inner = buildGameplayContext();
+                dir->onScoreAdded(inner, pts);
+            }
+        };
+        return host;
+    }
+
+    void Engine::ensureScriptCompiled(ecs::EntityId entity, ecs::ScriptComponent& sc, bool forceReload)
+    {
+        if (sc.scriptPath.empty()) return;
+        const auto resolved = m_projectManager.resolvePath(sc.scriptPath);
+        std::error_code ec;
+        if (!std::filesystem::exists(resolved, ec))
+        {
+            sc.compileOk = false;
+            sc.lastError = "Script file not found: " + sc.scriptPath;
+            return;
+        }
+
+        const auto wt = std::filesystem::last_write_time(resolved, ec);
+        const i64 stamp = ec ? 0ll : static_cast<i64>(wt.time_since_epoch().count());
+        if (!forceReload && sc.vm && sc.compileOk && sc.lastWriteStamp == stamp) return;
+
+        auto src = m_projectManager.readTextFile(resolved);
+        if (!src)
+        {
+            sc.compileOk = false;
+            sc.lastError = src.error();
+            return;
+        }
+
+        if (!sc.vm) sc.vm = std::make_shared<AcheronScriptVM>();
+        auto compRes = sc.vm->compile(*src, resolved.filename().string());
+        sc.lastWriteStamp = stamp;
+        if (!compRes)
+        {
+            sc.compileOk = false;
+            sc.lastError = compRes.error();
+            ACH_LOG_ERROR("Script", "Compile error in '{}': {}", sc.scriptPath, sc.lastError);
+            return;
+        }
+
+        sc.compileOk = true;
+        sc.lastError.clear();
+        sc.started   = false;
+        if (forceReload)
+        {
+            ACH_LOG_INFO("Script", "Hot-reloaded '{}' on entity #{}.", sc.scriptPath, entity.index);
+        }
+    }
+
+    void Engine::reloadScriptFile(const std::string& scriptPath)
+    {
+        const auto targetCanon = std::filesystem::weakly_canonical(m_projectManager.resolvePath(scriptPath));
+        u32 count = 0;
+        m_scene->registry().each<ecs::ScriptComponent>([&](ecs::EntityId e, ecs::ScriptComponent& sc) {
+            if (sc.scriptPath.empty()) return;
+            std::error_code ec;
+            const auto curCanon = std::filesystem::weakly_canonical(m_projectManager.resolvePath(sc.scriptPath), ec);
+            if (!ec && curCanon == targetCanon)
+            {
+                ensureScriptCompiled(e, sc, true);
+                ++count;
+            }
+        });
+        if (count > 0)
+        {
+            ACH_LOG_INFO("Script", "Live hot-reloaded '{}' across {} active entit{}.",
+                scriptPath, count, count == 1 ? "y" : "ies");
+        }
+    }
+
+    void Engine::updateScripts(f32 dt, bool runUpdate)
+    {
+        m_scriptHotReloadTimer -= m_timer.unscaledDeltaTime();
+        const bool pollDisk = (m_scriptHotReloadTimer <= 0.0f);
+        if (pollDisk) m_scriptHotReloadTimer = 0.45f;
+
+        std::vector<ecs::EntityId> scriptEntities;
+        m_scene->registry().each<ecs::ScriptComponent>([&](ecs::EntityId e, ecs::ScriptComponent&) {
+            scriptEntities.push_back(e);
+        });
+
+        for (const auto e : scriptEntities)
+        {
+            if (!m_scene->registry().isAlive(e)) continue;
+            const auto* tag = m_scene->registry().tryGet<ecs::TagComponent>(e);
+            if (tag && !tag->active) continue;
+            auto* sc = m_scene->registry().tryGet<ecs::ScriptComponent>(e);
+            if (!sc || !sc->enabled || sc->scriptPath.empty()) continue;
+
+            if (pollDisk || !sc->vm)
+            {
+                ensureScriptCompiled(e, *sc, false);
+            }
+            if (!sc->compileOk || !sc->vm || !runUpdate) continue;
+
+            auto host = buildScriptHostContext(e, dt);
+            if (!sc->started)
+            {
+                sc->started = true;
+                if (sc->vm->hasFunction("onStart"))
+                {
+                    auto r = sc->vm->callFunction("onStart", {}, host);
+                    if (!r) sc->lastError = r.error();
+                }
+            }
+            if (sc->vm->hasFunction("onUpdate"))
+            {
+                auto r = sc->vm->callFunction("onUpdate", { ScriptValue::makeNumber(dt) }, host);
+                if (!r) sc->lastError = r.error();
+            }
+        }
+    }
+
+    void Engine::snapEntityToGround(ecs::EntityId entity)
+    {
+        if (!entity.isValid() || !m_scene->registry().isAlive(entity)) return;
+        auto* tr = m_scene->registry().tryGet<ecs::TransformComponent>(entity);
+        if (!tr) return;
+
+        pushUndoSnapshot();
+        const f32 groundY = m_scene->sampleGroundHeight(tr->worldPosition.x, tr->worldPosition.z);
+        f32 bottomOffset = 0.0f;
+        if (const auto* mr = m_scene->registry().tryGet<ecs::MeshRendererComponent>(entity))
+        {
+            if (const Mesh* m = m_assets->getMesh(mr->mesh); m && m->bounds().isValid())
+            {
+                bottomOffset = -m->bounds().min.y * tr->scale.y;
+            }
+        }
+        tr->position.y = groundY + bottomOffset;
+        m_scene->updateWorldTransforms();
+        ACH_LOG_INFO("Editor", "Snapped entity to terrain surface (Y = {:.2f}).", tr->position.y);
+    }
+
+    void Engine::saveCameraBookmark(u32 slot)
+    {
+        slot %= 4;
+        m_bookmarks[slot].valid  = true;
+        m_bookmarks[slot].eye    = m_camera.position();
+        m_bookmarks[slot].target = m_camera.position() + m_camera.forward() * 10.0f;
+        ACH_LOG_INFO("Camera", "Saved Camera Bookmark {} at ({:.1f}, {:.1f}, {:.1f}).",
+            slot + 1, m_bookmarks[slot].eye.x, m_bookmarks[slot].eye.y, m_bookmarks[slot].eye.z);
+    }
+
+    void Engine::recallCameraBookmark(u32 slot)
+    {
+        slot %= 4;
+        if (!m_bookmarks[slot].valid) return;
+        m_camera.lookAt(m_bookmarks[slot].eye, m_bookmarks[slot].target);
+    }
+
+    std::string Engine::cppBuildStatus() const
+    {
+        std::lock_guard<std::mutex> lk(m_cppBuildMutex);
+        return m_cppBuildStatus;
+    }
+
+    void Engine::triggerCppRebuildAsync()
+    {
+        if (m_cppBuildRunning.exchange(true)) return;
+        if (m_cppBuildThread.joinable()) m_cppBuildThread.join();
+
+        {
+            std::lock_guard<std::mutex> lk(m_cppBuildMutex);
+            m_cppBuildStatus = "Building C++ Project (cmake --build build)...";
+        }
+        ACH_LOG_INFO("Build", "Starting background C++23 build (cmake --build build)...");
+
+        m_cppBuildThread = std::thread([this]() {
+            FILE* pipe = _popen("cmake --build build 2>&1", "r");
+            if (!pipe)
+            {
+                std::lock_guard<std::mutex> lk(m_cppBuildMutex);
+                m_cppBuildStatus = "Failed to invoke cmake.";
+                m_cppBuildRunning.store(false);
+                ACH_LOG_ERROR("Build", "Could not spawn cmake process.");
+                return;
+            }
+
+            char buf[512];
+            while (std::fgets(buf, sizeof(buf), pipe) != nullptr)
+            {
+                std::string line(buf);
+                while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) line.pop_back();
+                if (!line.empty()) ACH_LOG_INFO("Build", "{}", line);
+            }
+            const int exitCode = _pclose(pipe);
+
+            {
+                std::lock_guard<std::mutex> lk(m_cppBuildMutex);
+                m_cppBuildStatus = (exitCode == 0)
+                    ? "Build Succeeded (Exit 0)"
+                    : ("Build Failed (Exit " + std::to_string(exitCode) + ")");
+            }
+            if (exitCode == 0) ACH_LOG_INFO("Build", "Background C++ build succeeded!");
+            else               ACH_LOG_ERROR("Build", "Background C++ build failed (code {}).", exitCode);
+            m_cppBuildRunning.store(false);
+        });
+    }
+
     void Engine::loadPreset(ScenePreset preset)
     {
         if (m_mode != EngineMode::Edit) stopPlayMode();
@@ -164,8 +416,10 @@ namespace acheron
         else if (preset == ScenePreset::ArenaRelicTrial)
             m_camera.lookAt({ 0.0f, 5.2f, -14.5f }, { 0.0f, 1.5f, 1.5f });
 
-        // Warm up Ember fire & dust motes for 1.5s so flames look blazing immediately on frame 1!
+        // Warm up Ember fire & dust motes + pre-compile attached AcheronScripts
         for (int i = 0; i < 45; ++i) EmberVFXSystem::update(*m_scene, 0.033f, static_cast<f32>(i) * 0.033f);
+        updateScripts(0.0f, false);
+        m_renderer->invalidateEnvironmentIbl();
     }
 
     void Engine::rebuildLandscapeGpuMesh()
@@ -206,7 +460,6 @@ namespace acheron
         auto* dir = m_scene->directive();
         if (dir) dir->onRealmBegin(ctx);
 
-        // Locate or spawn playable Avatar if Directive enables possession
         m_possessedAvatar = m_scene->findPrimaryAvatar();
         if (dir && dir->autoPossessAvatar && !m_possessedAvatar.isValid() && !dir->defaultAvatarClass.empty())
         {
@@ -229,6 +482,23 @@ namespace acheron
         m_scene->registry().each<ecs::ConduitComponent>([&](ecs::EntityId e, ecs::ConduitComponent& cc) {
             cc.graph.resetRuntimeState();
             cc.graph.triggerBeginPlay(e, ctx);
+        });
+
+        // Compile & Reset all AcheronScript (.achs) Components and run onStart()
+        m_scene->registry().each<ecs::ScriptComponent>([&](ecs::EntityId e, ecs::ScriptComponent& sc) {
+            if (!sc.enabled || sc.scriptPath.empty()) return;
+            ensureScriptCompiled(e, sc, false);
+            if (sc.compileOk && sc.vm)
+            {
+                sc.vm->resetState();
+                sc.started = true;
+                if (sc.vm->hasFunction("onStart"))
+                {
+                    auto host = buildScriptHostContext(e, 0.0f);
+                    auto r = sc.vm->callFunction("onStart", {}, host);
+                    if (!r) sc.lastError = r.error();
+                }
+            }
         });
 
         ACH_LOG_INFO("Engine", "Play Mode started (Directive: {}, Avatar camera: {}).",
@@ -309,17 +579,17 @@ namespace acheron
         if (m_mode != EngineMode::Edit) stopPlayMode();
         auto res = SceneSerializer::loadFromFile(path, *m_scene, *m_assets);
         if (!res) ACH_LOG_ERROR("Scene", "{}", res.error());
-        else m_selectedEntity = ecs::kNullEntity;
+        else
+        {
+            m_selectedEntity = ecs::kNullEntity;
+            m_renderer->invalidateEnvironmentIbl();
+        }
     }
 
     void Engine::importObjFromPath(const std::string& path)
     {
         auto res = m_assets->loadObjMesh(path);
-        if (!res)
-        {
-            ACH_LOG_ERROR("Assets", "{}", res.error());
-            return;
-        }
+        if (!res) { ACH_LOG_ERROR("Assets", "{}", res.error()); return; }
         const Mesh* mesh = m_assets->getMesh(*res);
         pushUndoSnapshot();
         const Vec3 p = m_camera.position() + m_camera.forward() * 6.0f;
@@ -331,11 +601,7 @@ namespace acheron
     void Engine::importGltfFromPath(const std::string& path)
     {
         auto res = m_assets->loadGltfAsset(path);
-        if (!res)
-        {
-            ACH_LOG_ERROR("Assets", "{}", res.error());
-            return;
-        }
+        if (!res) { ACH_LOG_ERROR("Assets", "{}", res.error()); return; }
         pushUndoSnapshot();
         const Vec3 basePos = m_camera.position() + m_camera.forward() * 6.5f;
         const auto rootEnt = m_scene->createEntity(res->assetName);
@@ -369,11 +635,7 @@ namespace acheron
     void Engine::importTextureFromPath(const std::string& path)
     {
         auto res = m_assets->loadTextureFromFile(path, true);
-        if (!res)
-        {
-            ACH_LOG_ERROR("Assets", "{}", res.error());
-            return;
-        }
+        if (!res) { ACH_LOG_ERROR("Assets", "{}", res.error()); return; }
         const std::string name = std::filesystem::path(path).stem().string();
         ACH_LOG_INFO("Assets", "Imported texture '{}' into bindless table.", name);
 
@@ -396,9 +658,37 @@ namespace acheron
         std::transform(ext.begin(), ext.end(), ext.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
-        if (ext == ".glb" || ext == ".gltf") importGltfFromPath(path);
-        else if (ext == ".obj")              importObjFromPath(path);
-        else if (ext == ".achscene")         loadSceneFromPath(path);
+        if (ext == ".glb" || ext == ".gltf")   importGltfFromPath(path);
+        else if (ext == ".obj")                importObjFromPath(path);
+        else if (ext == ".achscene")           loadSceneFromPath(path);
+        else if (ext == ".achmat")
+        {
+            if (auto mh = m_projectManager.loadMaterialAsset(path, *m_assets); mh && m_selectedEntity.isValid())
+            {
+                if (auto* mr = m_scene->registry().tryGet<ecs::MeshRendererComponent>(m_selectedEntity))
+                {
+                    mr->material = *mh;
+                    if (const auto* m = m_assets->getMaterial(*mh)) mr->materialName = m->name;
+                }
+            }
+        }
+        else if (ext == ".achprefab")
+        {
+            const Vec3 p = m_camera.position() + m_camera.forward() * 6.0f;
+            if (auto spawned = m_projectManager.instantiatePrefab(path, *m_scene, *m_assets, p))
+                m_selectedEntity = *spawned;
+        }
+        else if (ext == ".achs")
+        {
+            if (m_selectedEntity.isValid() && m_scene->registry().isAlive(m_selectedEntity))
+            {
+                auto& sc = m_scene->registry().has<ecs::ScriptComponent>(m_selectedEntity)
+                    ? m_scene->registry().get<ecs::ScriptComponent>(m_selectedEntity)
+                    : m_scene->registry().emplace<ecs::ScriptComponent>(m_selectedEntity);
+                sc.scriptPath = m_projectManager.makeProjectRelative(path);
+                ensureScriptCompiled(m_selectedEntity, sc, true);
+            }
+        }
         else if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tif")
             importTextureFromPath(path);
         else
@@ -437,7 +727,8 @@ namespace acheron
         const bool rmb  = m_input->isMouseDown(MouseButton::Right);
 
         if (m_input->isKeyPressed(VK_F5))  m_renderer->reloadShaders();
-        if (m_input->isKeyPressed(VK_F11)) m_editorUI->minimalUiMode = !m_editorUI->minimalUiMode;
+        if (m_input->isKeyPressed(VK_F11) && !m_options.standaloneMode)
+            m_editorUI->minimalUiMode = !m_editorUI->minimalUiMode;
         if (m_input->isKeyPressed(VK_F12)) requestScreenshot("acheron_screenshot.bmp");
 
         if (m_mode != EngineMode::Edit)
@@ -445,7 +736,10 @@ namespace acheron
             if (m_input->isKeyPressed(VK_TAB) && m_possessedAvatar.isValid())
                 m_useAvatarCamera = !m_useAvatarCamera;
             if (m_input->isKeyPressed(VK_ESCAPE))
-                stopPlayMode();
+            {
+                if (m_options.standaloneMode) requestQuit();
+                else stopPlayMode();
+            }
             if (!isUsingAvatarCamera() && m_input->isKeyPressed('G'))
                 launchPhysicsProjectile();
             return;
@@ -453,6 +747,17 @@ namespace acheron
 
         if (ctrl && m_input->isKeyPressed('Z')) undo();
         if (ctrl && m_input->isKeyPressed('Y')) redo();
+
+        // Camera Bookmarks (Ctrl+1..4 save, 1..4 recall)
+        for (u32 slot = 0; slot < 4; ++slot)
+        {
+            const int vk = static_cast<int>('1' + slot);
+            if (m_input->isKeyPressed(vk))
+            {
+                if (ctrl) saveCameraBookmark(slot);
+                else if (!rmb) recallCameraBookmark(slot);
+            }
+        }
 
         if (!rmb)
         {
@@ -462,6 +767,9 @@ namespace acheron
             if (m_input->isKeyPressed('Z') && !ctrl)
                 m_renderer->settings().wireframeMode = !m_renderer->settings().wireframeMode;
             if (m_input->isKeyPressed('G')) launchPhysicsProjectile();
+
+            if (m_input->isKeyPressed(VK_END) && m_selectedEntity.isValid())
+                snapEntityToGround(m_selectedEntity);
 
             if (m_input->isKeyPressed('F') && m_selectedEntity.isValid() && m_scene->registry().isAlive(m_selectedEntity))
             {
@@ -486,7 +794,13 @@ namespace acheron
     {
         if (isUsingAvatarCamera()) return;
 
-        const bool uiMouse = m_editorUI->wantsCaptureMouse();
+        const ViewportRect vpRect = m_editorUI->viewportRect();
+        const Vec2 rawMouse = m_input->mousePosition();
+        const bool inViewport = vpRect.isValid() &&
+            rawMouse.x >= vpRect.x && rawMouse.x <= (vpRect.x + vpRect.width) &&
+            rawMouse.y >= vpRect.y && rawMouse.y <= (vpRect.y + vpRect.height);
+
+        const bool uiMouse = m_editorUI->wantsCaptureMouse() || !inViewport;
         const bool alt = m_input->isKeyDown(VK_MENU);
 
         if (!uiMouse)
@@ -494,10 +808,13 @@ namespace acheron
             m_camera.update(*m_input, m_timer.unscaledDeltaTime(), true);
         }
 
-        const Extent2u vp = m_window->extent();
-        const Ray mouseRay = m_camera.screenPointToRay(m_input->mousePosition(), vp);
+        const Vec2 localMouse = vpRect.isValid() ? Vec2{ rawMouse.x - vpRect.x, rawMouse.y - vpRect.y } : rawMouse;
+        const Extent2u vpExt  = vpRect.isValid()
+            ? Extent2u{ static_cast<u32>((std::max)(1.0f, vpRect.width)), static_cast<u32>((std::max)(1.0f, vpRect.height)) }
+            : m_window->extent();
+        const Ray mouseRay = m_camera.screenPointToRay(localMouse, vpExt);
 
-        // Interactive Landscape Sculptor & Foliage Scatter Viewport Brushes!
+        // Interactive Landscape Sculptor & Foliage Scatter Viewport Brushes
         if (m_mode == EngineMode::Edit && !uiMouse && !alt && m_scene->landscape().active &&
             (m_toolMode == EditorToolMode::LandscapeSculpt || m_toolMode == EditorToolMode::FoliagePaint))
         {
@@ -506,47 +823,120 @@ namespace acheron
             {
                 const Vec3 surfN = m_scene->landscape().sampleNormal(hitPos.x, hitPos.z);
                 const f32 r = (m_toolMode == EditorToolMode::LandscapeSculpt) ? m_landscapeBrush.radius : m_foliageBrush.radius;
+                const bool eraseFoliage = (m_toolMode == EditorToolMode::FoliagePaint) &&
+                                          (m_foliageBrush.eraseMode || m_input->isKeyDown(VK_SHIFT));
                 const Vec4 ringCol = (m_toolMode == EditorToolMode::LandscapeSculpt)
-                    ? Vec4{ 1.0f, 0.62f, 0.14f, 0.95f } : Vec4{ 0.20f, 0.92f, 0.48f, 0.95f };
+                    ? ((m_landscapeBrush.mode == LandscapeBrushMode::RampRoad) ? Vec4{ 0.22f, 0.85f, 1.0f, 0.95f } : Vec4{ 1.0f, 0.62f, 0.14f, 0.95f })
+                    : (eraseFoliage ? Vec4{ 0.96f, 0.28f, 0.28f, 0.95f } : Vec4{ 0.20f, 0.92f, 0.48f, 0.95f });
                 m_debugRenderer.drawCircle(hitPos + surfN * 0.12f, surfN, r, ringCol, 32);
                 m_debugRenderer.drawRay(hitPos, surfN, 1.5f, ringCol);
 
                 if (m_toolMode == EditorToolMode::LandscapeSculpt)
                 {
-                    if (m_input->isMousePressed(MouseButton::Left) && m_landscapeBrush.mode == LandscapeBrushMode::Flatten)
+                    if (m_landscapeBrush.mode == LandscapeBrushMode::RampRoad)
                     {
-                        m_landscapeBrush.flattenTargetY = hitPos.y;
-                    }
-                    if (m_input->isMouseDown(MouseButton::Left))
-                    {
-                        if (m_scene->landscape().applyBrush(hitPos, m_landscapeBrush, m_timer.unscaledDeltaTime()))
+                        if (m_landscapeBrush.rampHasStart)
                         {
-                            m_landscapeDirty = true;
+                            m_debugRenderer.drawLine(m_landscapeBrush.rampStartPos + Vec3{ 0, 0.25f, 0 },
+                                                     hitPos + Vec3{ 0, 0.25f, 0 }, { 0.22f, 0.85f, 1.0f, 1.0f });
+                            m_debugRenderer.drawCircle(m_landscapeBrush.rampStartPos + Vec3{ 0, 0.15f, 0 },
+                                                       Vec3::unitY(), m_landscapeBrush.radius, { 0.22f, 0.85f, 1.0f, 0.9f }, 24);
+                        }
+                        if (m_input->isMousePressed(MouseButton::Left))
+                        {
+                            if (!m_landscapeBrush.rampHasStart)
+                            {
+                                m_landscapeBrush.rampStartPos = hitPos;
+                                m_landscapeBrush.rampHasStart = true;
+                                ACH_LOG_INFO("Landscape", "Ramp/Road start set at ({:.1f}, {:.1f}, {:.1f}) — click end point to grade!",
+                                    hitPos.x, hitPos.y, hitPos.z);
+                            }
+                            else
+                            {
+                                m_scene->landscape().pushUndoSnapshot();
+                                if (m_scene->landscape().sculptRamp(m_landscapeBrush.rampStartPos, hitPos, m_landscapeBrush.radius, true))
+                                {
+                                    rebuildLandscapeGpuMesh();
+                                    m_scene->navGrid().bake(*m_scene);
+                                    ACH_LOG_INFO("Landscape", "Graded cobblestone Ramp/Road ({:.1f}m width).", m_landscapeBrush.radius * 2.0f);
+                                }
+                                m_landscapeBrush.rampHasStart = false;
+                            }
                         }
                     }
-                    if (m_input->isMouseReleased(MouseButton::Left) && m_landscapeDirty)
+                    else
                     {
-                        rebuildLandscapeGpuMesh();
-                        m_scene->navGrid().bake(*m_scene);
+                        if (m_input->isMousePressed(MouseButton::Left))
+                        {
+                            m_scene->landscape().pushUndoSnapshot();
+                            if (m_landscapeBrush.mode == LandscapeBrushMode::Flatten)
+                                m_landscapeBrush.flattenTargetY = hitPos.y;
+                        }
+                        if (m_input->isMouseDown(MouseButton::Left))
+                        {
+                            if (m_scene->landscape().applyBrush(hitPos, m_landscapeBrush, m_timer.unscaledDeltaTime()))
+                            {
+                                m_landscapeDirty = true;
+                            }
+                        }
+                        if (m_input->isMouseReleased(MouseButton::Left) && m_landscapeDirty)
+                        {
+                            rebuildLandscapeGpuMesh();
+                            m_scene->navGrid().bake(*m_scene);
+                        }
                     }
                 }
                 else if (m_toolMode == EditorToolMode::FoliagePaint && m_input->isMouseDown(MouseButton::Left))
                 {
-                    if ((hitPos - m_lastFoliagePaintPos).length() >= m_foliageBrush.densitySpacing || m_input->isMousePressed(MouseButton::Left))
+                    if (eraseFoliage)
                     {
-                        m_lastFoliagePaintPos = hitPos;
-                        static u32 sPaintSeed = 101;
-                        sPaintSeed = sPaintSeed * 1664525u + 1013904223u;
-                        const f32 rf = static_cast<f32>(sPaintSeed & 0xFFFFu) / 65535.0f;
-                        const f32 sc = m_foliageBrush.minScale + (m_foliageBrush.maxScale - m_foliageBrush.minScale) * rf;
-                        const f32 yaw = static_cast<f32>((sPaintSeed >> 16) % 360u);
-                        const bool isGrass = (m_foliageBrush.meshName == "GrassTuft");
-                        m_scene->spawnWorldProp(*m_assets,
-                            m_foliageBrush.meshName + "_Painted",
-                            m_foliageBrush.meshName,
-                            hitPos - Vec3{ 0, isGrass ? 0.02f : 0.15f, 0 },
-                            { sc, sc, sc }, yaw, !isGrass, { 0.45f, 2.0f, 0.45f });
-                        m_scene->updateWorldTransforms();
+                        std::vector<ecs::EntityId> toErase;
+                        m_scene->registry().each<ecs::TagComponent, ecs::TransformComponent>(
+                            [&](ecs::EntityId e, const ecs::TagComponent& tag, const ecs::TransformComponent& tr) {
+                                if (tag.name.find("_Painted") != std::string::npos || tag.tag == "Foliage")
+                                {
+                                    const Vec3 d = tr.worldPosition - hitPos;
+                                    if (d.x * d.x + d.z * d.z <= r * r) toErase.push_back(e);
+                                }
+                            });
+                        if (!toErase.empty())
+                        {
+                            for (const auto e : toErase)
+                            {
+                                if (m_selectedEntity == e) m_selectedEntity = ecs::kNullEntity;
+                                m_scene->destroyEntity(e);
+                            }
+                        }
+                    }
+                    else if ((hitPos - m_lastFoliagePaintPos).length() >= m_foliageBrush.densitySpacing || m_input->isMousePressed(MouseButton::Left))
+                    {
+                        // Slope filter
+                        const f32 slopeDeg = std::acos(std::clamp(surfN.y, 0.0f, 1.0f)) * (180.0f / kPi);
+                        if (slopeDeg <= m_foliageBrush.maxSlopeDeg)
+                        {
+                            std::vector<std::string> species;
+                            if (m_foliageBrush.paintOak)     species.push_back("OakTree");
+                            if (m_foliageBrush.paintPine)    species.push_back("PineTree");
+                            if (m_foliageBrush.paintBoulder) species.push_back("MossyBoulder");
+                            if (m_foliageBrush.paintGrass)   species.push_back("GrassTuft");
+                            if (m_foliageBrush.paintCrystal) species.push_back("CrystalCluster");
+                            if (species.empty())             species.push_back(m_foliageBrush.meshName);
+
+                            m_lastFoliagePaintPos = hitPos;
+                            static u32 sPaintSeed = 101;
+                            sPaintSeed = sPaintSeed * 1664525u + 1013904223u;
+                            const std::string& chosen = species[(sPaintSeed >> 8) % species.size()];
+                            const f32 rf  = static_cast<f32>(sPaintSeed & 0xFFFFu) / 65535.0f;
+                            const f32 sc  = m_foliageBrush.minScale + (m_foliageBrush.maxScale - m_foliageBrush.minScale) * rf;
+                            const f32 yaw = static_cast<f32>((sPaintSeed >> 16) % 360u);
+                            const bool isGrass = (chosen == "GrassTuft");
+                            const auto spawned = m_scene->spawnWorldProp(*m_assets,
+                                chosen + "_Painted", chosen,
+                                hitPos - Vec3{ 0, isGrass ? 0.02f : 0.15f, 0 },
+                                { sc, sc, sc }, yaw, !isGrass, { 0.45f, 2.0f, 0.45f });
+                            if (auto* t = m_scene->registry().tryGet<ecs::TagComponent>(spawned)) t->tag = "Foliage";
+                            m_scene->updateWorldTransforms();
+                        }
                     }
                 }
             }
@@ -556,7 +946,7 @@ namespace acheron
                 if (m_landscapeRebuildCooldown <= 0.0f)
                 {
                     rebuildLandscapeGpuMesh();
-                    m_landscapeRebuildCooldown = 0.075f; // Smooth ~13 Hz live GPU terrain sculpting!
+                    m_landscapeRebuildCooldown = 0.075f;
                 }
             }
             return;
@@ -572,7 +962,7 @@ namespace acheron
                     m_input->isMouseDown(MouseButton::Left),
                     m_input->isMousePressed(MouseButton::Left),
                     m_input->isMouseReleased(MouseButton::Left),
-                    m_input->isKeyDown(VK_CONTROL));
+                    m_gizmo.snapToGrid || m_input->isKeyDown(VK_CONTROL));
 
                 if (!wasDragging && m_gizmo.isDragging()) pushUndoSnapshot();
                 if (gizmoConsumed)
@@ -610,6 +1000,14 @@ namespace acheron
             }
 
             m_debugRenderer.clear();
+
+            // Build native DirectX 12 Studio UI layout first so ViewportRect & UI capture are exact for this frame
+            const auto scExt = m_swapChain->extent();
+            m_editorUI->beginFrame(scExt.width, scExt.height,
+                m_timer.unscaledDeltaTime(), static_cast<f32>(m_timer.elapsedSeconds()));
+            m_editorUI->buildLayout(*this);
+            m_editorUI->endFrame();
+
             handleShortcuts();
             handleViewportInteraction();
 
@@ -639,7 +1037,7 @@ namespace acheron
                     vc->instance->onTick(ctx, simDt);
                 }
 
-                // Tick all Conduit Visual Scripting Graphs!
+                // Tick all Conduit Visual Scripting Graphs
                 std::vector<ecs::EntityId> conduitEntities;
                 m_scene->registry().each<ecs::ConduitComponent>([&](ecs::EntityId e, ecs::ConduitComponent&) {
                     conduitEntities.push_back(e);
@@ -653,6 +1051,9 @@ namespace acheron
                         cc->graph.tick(e, ctx, simDt);
                 }
 
+                // Tick Hot-Reloadable AcheronScript (.achs) Components!
+                updateScripts(simDt, true);
+
                 // Tick Autonomous AI Navigation Agents (A* Pathfinding)
                 m_scene->updateNavAgents(simDt);
 
@@ -664,27 +1065,46 @@ namespace acheron
             }
             else
             {
-                // Keep skeletal animations & Ember fire/motes alive in Edit Mode!
                 const f32 editDt = m_timer.unscaledDeltaTime();
+                updateScripts(editDt, false); // Poll disk timestamps for instant edit-mode hot-reload
                 m_scene->updateAnimations(editDt, *m_assets, false);
                 m_scene->updateWorldTransforms();
                 EmberVFXSystem::update(*m_scene, editDt, static_cast<f32>(m_timer.elapsedSeconds()));
             }
 
-            // Determine Active Render Camera (Possessed Playable Avatar vs Studio FreeCam)
-            RenderCameraData camData = m_camera.buildCameraData(m_swapChain->extent());
+            const ViewportRect vpRect = m_editorUI->viewportRect();
+            const Extent2u renderVpExt = vpRect.isValid()
+                ? Extent2u{ static_cast<u32>((std::max)(1.0f, vpRect.width)), static_cast<u32>((std::max)(1.0f, vpRect.height)) }
+                : scExt;
+
+            RenderCameraData camData = m_camera.buildCameraData(renderVpExt);
             if (isUsingAvatarCamera() && m_scene->registry().isAlive(m_possessedAvatar))
             {
                 if (auto* vc = m_scene->registry().tryGet<ecs::VesselComponent>(m_possessedAvatar); vc && vc->instance)
                 {
                     if (auto* avatar = dynamic_cast<Avatar*>(vc->instance.get()))
                     {
-                        camData = avatar->computeCameraData(*m_scene, m_swapChain->extent());
+                        camData = avatar->computeCameraData(*m_scene, renderVpExt);
                     }
                 }
             }
 
-            // Draw 3D Transform Gizmo in Edit Mode
+            // Honor Cinematic Camera Track Preview from Multi-Track Sequencer!
+            m_scene->registry().each<ecs::TransformComponent, ecs::MotionTrackComponent>(
+                [&](ecs::EntityId, const ecs::TransformComponent& tr, const ecs::MotionTrackComponent& mt) {
+                    if (mt.animateCamera && mt.previewCamera)
+                    {
+                        const f32 aspect = static_cast<f32>(renderVpExt.width) / static_cast<f32>((std::max)(1u, renderVpExt.height));
+                        const Vec3 eye = tr.worldPosition;
+                        const Vec3 fwd = tr.forward();
+                        const Vec3 up  = tr.up();
+                        camData.position = eye;
+                        camData.forward  = fwd;
+                        camData.view     = Mat4::lookAtLH(eye, eye + fwd, up);
+                        camData.proj     = Mat4::perspectiveLH(mt.sampledCameraFov * kDegToRad, aspect, 0.1f, 500.0f);
+                    }
+                });
+
             if (m_mode == EngineMode::Edit && m_selectedEntity.isValid() && m_scene->registry().isAlive(m_selectedEntity))
             {
                 if (const auto* tr = m_scene->registry().tryGet<ecs::TransformComponent>(m_selectedEntity))
@@ -692,9 +1112,6 @@ namespace acheron
                     m_gizmo.draw(m_debugRenderer, *tr, camData.position);
                 }
             }
-
-            m_editorUI->beginFrame();
-            m_editorUI->buildLayout(*this);
 
             std::string shotPath = std::move(m_pendingScreenshotPath);
             if (m_options.smokeTestFrames > 0 && renderedFrames + 1 == m_options.smokeTestFrames &&
@@ -710,8 +1127,9 @@ namespace acheron
                 static_cast<f32>(m_timer.elapsedSeconds()),
                 (m_mode == EngineMode::Edit) ? m_selectedEntity : ecs::kNullEntity,
                 m_debugRenderer,
-                [this](ID3D12GraphicsCommandList* cmd) { m_editorUI->render(cmd); },
-                shotPath);
+                [this](ID3D12GraphicsCommandList* cmd, u32 frameSlot) { m_editorUI->render(cmd, frameSlot); },
+                shotPath,
+                vpRect);
 
             m_swapChain->present();
             m_device->pollDebugMessages();

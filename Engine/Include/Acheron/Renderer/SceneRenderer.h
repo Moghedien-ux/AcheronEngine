@@ -8,15 +8,18 @@
 #include <Acheron/RHI/D3D12CommandContext.h>
 #include <Acheron/RHI/D3D12Device.h>
 #include <Acheron/RHI/D3D12PipelineState.h>
+#include <Acheron/RHI/D3D12Raytracing.h>
 #include <Acheron/RHI/D3D12ShaderCompiler.h>
 #include <Acheron/RHI/D3D12SwapChain.h>
 #include <Acheron/RHI/D3D12Texture.h>
 #include <Acheron/Renderer/DebugRenderer.h>
 #include <Acheron/Renderer/RenderCamera.h>
 #include <Acheron/Scene/Scene.h>
+#include <Acheron/VFX/EmberVFX.h>
 #include <functional>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace acheron
 {
@@ -37,7 +40,10 @@ namespace acheron
         Metallic       = 4,
         Shadows        = 5,
         ShadowCascades = 6,
-        SSAO           = 7
+        SSAO           = 7,
+        DxrtShadows    = 8,
+        DxrtAO         = 9,
+        DxrtSkyBounce  = 10
     };
 
     struct RenderSettings
@@ -49,18 +55,29 @@ namespace acheron
         f32 bloomRadius{ 1.25f };
         bool bloomEnabled{ true };
 
+        // Hardware DirectX Raytracing (DXR 1.1 Inline RayQuery)
+        bool raytracingEnabled{ true };
+        bool rtSoftShadows{ true };
+        bool rtAmbientOcclusion{ true };
+        f32  rtShadowSoftness{ 0.032f };
+        f32  rtShadowStrength{ 0.65f };
+        f32  rtAoRadius{ 4.2f };
+        f32  rtAoStrength{ 0.78f };
+        f32  rtBounceStrength{ 0.30f };
+
         // Compute GTAO (Screen-Space Ambient Occlusion)
         bool ssaoEnabled{ true };
         f32 ssaoRadius{ 1.35f };
         f32 ssaoIntensity{ 0.62f };
         f32 ssaoBias{ 0.08f };
 
-        // Volumetric Sun Shafts & Cinematic Bokeh DoF
+        // Volumetric Sun Shafts, Bokeh DoF & Contrast-Adaptive Sharpening (CAS)
         bool godRaysEnabled{ true };
         f32 godRayIntensity{ 0.42f };
         f32 dofStrength{ 0.0f };
         f32 dofFocusDepth{ 0.96f };
         f32 colorTemperature{ 0.08f };
+        f32 casSharpening{ 0.40f };
 
         TonemapMode tonemapMode{ TonemapMode::ACES };
         DebugViewMode debugViewMode{ DebugViewMode::Lit };
@@ -88,6 +105,10 @@ namespace acheron
         u32 activeLights{ 0 };
         u32 activeParticles{ 0 };
         u32 debugLines{ 0 };
+        u32 blasCount{ 0 };
+        u32 tlasInstances{ 0 };
+        bool dxrSupported{ false };
+        bool dxrActive{ false };
         u64 uploadRingUsedBytes{ 0 };
     };
 
@@ -101,6 +122,7 @@ namespace acheron
 
         void onResize(u32 width, u32 height);
         bool reloadShaders();
+        void invalidateEnvironmentIbl() noexcept { m_envMapDirty = true; }
 
         // Live runtime Prism Shader Graph compilation -> custom DX12 PBR PSO
         Result<void> compileCustomMaterialShader(const std::string& shaderName, const std::string& hlslPixelShaderSource);
@@ -113,9 +135,11 @@ namespace acheron
             f32 elapsedTime,
             ecs::EntityId selectedEntity,
             DebugRenderer& debugRenderer,
-            const std::function<void(ID3D12GraphicsCommandList*)>& uiPassCallback,
-            const std::string& screenshotOutPath = {});
+            const std::function<void(ID3D12GraphicsCommandList*, u32)>& uiPassCallback,
+            const std::string& screenshotOutPath = {},
+            const ViewportRect& targetViewport = {});
 
+        [[nodiscard]] bool isDxrSupported() const noexcept { return m_rtScene.isSupported(); }
         [[nodiscard]] RenderSettings& settings() noexcept { return m_settings; }
         [[nodiscard]] const RenderSettings& settings() const noexcept { return m_settings; }
         [[nodiscard]] const RenderStats& stats() const noexcept { return m_stats; }
@@ -123,6 +147,30 @@ namespace acheron
         [[nodiscard]] rhi::D3D12ShaderCompiler& shaderCompiler() noexcept { return m_shaderCompiler; }
 
     private:
+        struct DrawItem
+        {
+            ID3D12PipelineState* pso{ nullptr };
+            const Mesh* mesh{ nullptr };
+            const Material* material{ nullptr };
+            u32 indexStart{ 0 };
+            u32 indexCount{ 0 };
+            D3D12_GPU_VIRTUAL_ADDRESS objCbAddr{ 0 };
+            D3D12_GPU_VIRTUAL_ADDRESS bonePaletteAddr{ 0 };
+            AABB worldAabb{};
+            bool castShadows{ true };
+            bool wireframe{ false };
+            bool doubleSided{ false };
+            bool isWater{ false };
+        };
+
+        struct alignas(16) GpuLightData
+        {
+            Vec4 positionAndType;
+            Vec4 directionAndRange;
+            Vec4 colorAndIntensity;
+            Vec4 spotParams;
+        };
+
         void createRootSignatures();
         bool compilePipelines();
         void createRenderTargets(u32 width, u32 height);
@@ -138,8 +186,9 @@ namespace acheron
         rhi::D3D12CommandContext m_cmdCtx;
         rhi::UploadRingBuffer m_uploadRing;
         rhi::D3D12ShaderCompiler m_shaderCompiler;
+        rhi::RaytracingScene m_rtScene;
 
-        // Cached PBR vertex shader bytecode (reused when compiling custom Prism pixel shaders!)
+        // Cached PBR vertex shader bytecode (reused when compiling custom Prism pixel shaders)
         rhi::ShaderBytecode m_cachedPbrVs;
 
         // Root Signatures
@@ -148,6 +197,8 @@ namespace acheron
         rhi::ComPtr<ID3D12RootSignature> m_skyRS;
         rhi::ComPtr<ID3D12RootSignature> m_particleRS;
         rhi::ComPtr<ID3D12RootSignature> m_debugLineRS;
+        rhi::ComPtr<ID3D12RootSignature> m_iblRS;
+        rhi::ComPtr<ID3D12RootSignature> m_rtGiRS;
         rhi::ComPtr<ID3D12RootSignature> m_ssaoRS;
         rhi::ComPtr<ID3D12RootSignature> m_bloomRS;
         rhi::ComPtr<ID3D12RootSignature> m_postProcessRS;
@@ -163,6 +214,10 @@ namespace acheron
         rhi::ComPtr<ID3D12PipelineState> m_particleAlphaPso;
         rhi::ComPtr<ID3D12PipelineState> m_debugLineDepthPso;
         rhi::ComPtr<ID3D12PipelineState> m_debugLineOverlayPso;
+        rhi::ComPtr<ID3D12PipelineState> m_iblBrdfLutPso;
+        rhi::ComPtr<ID3D12PipelineState> m_iblEnvMapPso;
+        rhi::ComPtr<ID3D12PipelineState> m_rtGiPso;
+        rhi::ComPtr<ID3D12PipelineState> m_rtDenoisePso;
         rhi::ComPtr<ID3D12PipelineState> m_ssaoGenPso;
         rhi::ComPtr<ID3D12PipelineState> m_ssaoBlurPso;
         rhi::ComPtr<ID3D12PipelineState> m_bloomPrefilterPso;
@@ -172,14 +227,33 @@ namespace acheron
         // Live-compiled Prism Shader Graph custom PSOs (shaderName -> PSO)
         std::unordered_map<std::string, rhi::ComPtr<ID3D12PipelineState>> m_customMaterialPsos;
 
-        // Render Targets & Depth Buffers
+        // Pre-Integrated IBL & Render Targets
+        rhi::GpuTexture m_brdfLut;
+        rhi::GpuTexture m_envMap;
         rhi::GpuTexture m_shadowMap;
         rhi::GpuTexture m_hdrColor;
         rhi::GpuTexture m_mainDepth;
+        rhi::GpuTexture m_rtGiA;
+        rhi::GpuTexture m_rtGiB;
         rhi::GpuTexture m_ssaoRaw;
         rhi::GpuTexture m_ssaoBlur;
         rhi::GpuTexture m_bloomA;
         rhi::GpuTexture m_bloomB;
+
+        // Persistent zero-allocation per-frame scratch buffers
+        std::vector<DrawItem> m_opaqueItems;
+        std::vector<DrawItem> m_waterItems;
+        std::vector<rhi::RtInstanceInput> m_rtInstances;
+        std::vector<GpuLightData> m_gpuLights;
+        std::vector<GpuParticleInstance> m_addParticles;
+        std::vector<GpuParticleInstance> m_alphaParticles;
+
+        // IBL dirty tracking
+        bool m_brdfLutDirty{ true };
+        bool m_envMapDirty{ true };
+        f32  m_lastEnvUpdateTime{ -10.0f };
+        Vec3 m_lastSunDir{ 0.0f, 0.0f, 0.0f };
+        f32  m_lastCloudCov{ -1.0f };
 
         RenderSettings m_settings{};
         RenderStats m_stats{};

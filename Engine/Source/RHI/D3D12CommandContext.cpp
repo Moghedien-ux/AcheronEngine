@@ -15,6 +15,7 @@ namespace acheron::rhi
 
         checkHr(m_device.device()->CreateCommandList(
             0, D3D12_COMMAND_LIST_TYPE_DIRECT, m_allocators[0].Get(), nullptr, IID_PPV_ARGS(&m_cmdList)), "CreateCommandList");
+        (void)m_cmdList.As(&m_cmdList4);
         setDebugName(m_cmdList.Get(), L"Acheron_MainCmdList");
         checkHr(m_cmdList->Close(), "InitialCmdListClose");
 

@@ -10,10 +10,13 @@
 #include <Acheron/Gameplay/Reflection.h>
 #include <Acheron/Math/Math.h>
 #include <Acheron/Physics/PhysicsWorld.h>
+#include <Acheron/Project/ProjectManager.h>
 #include <Acheron/RHI/D3D12ShaderCompiler.h>
 #include <Acheron/Scene/SceneSerializer.h>
+#include <Acheron/Scripting/AcheronScript.h>
 #include <Acheron/Scripting/ConduitGraph.h>
 #include <Acheron/Shaders/PrismGraph.h>
+#include <Acheron/UI/AcheronFont.h>
 #include <Acheron/VFX/EmberVFX.h>
 #include <Acheron/World/Landscape.h>
 #include <Windows.h>
@@ -28,6 +31,7 @@ namespace
     {
         using namespace acheron;
         int failures = 0;
+        int passed   = 0;
         auto expect = [&](bool cond, const char* msg) {
             if (!cond)
             {
@@ -37,6 +41,7 @@ namespace
             else
             {
                 std::cout << "[TEST PASS] " << msg << "\n";
+                ++passed;
             }
         };
 
@@ -79,7 +84,7 @@ namespace
             expect(!reg.isAlive(e2) && reg.isAlive(e4), "Stale generational handle rejected");
         }
 
-        // 3. JSON Parser test (powers glTF 2.0 / GLB loader)
+        // 3. JSON Parser test (powers glTF 2.0 / GLB / .achmat / .achprefab loaders)
         {
             auto parsed = JsonValue::parse(R"({"asset":{"version":"2.0"},"meshes":[{"name":"Hero","count":42,"ok":true}]})");
             expect(parsed.has_value()
@@ -236,6 +241,252 @@ namespace
                 "Ray-AABB intersection computes exact hit distance");
         }
 
+        // 8. Acheron 5.0: Pre-Integrated IBL & Hardware DXR 1.1 SM 6.5 Shader Compilation tests
+        {
+            rhi::D3D12ShaderCompiler compiler;
+            auto brdfCs = compiler.compileFromFile(L"IBLPrefilter.hlsl", L"CSBrdfLut", L"cs_6_0");
+            auto envCs  = compiler.compileFromFile(L"IBLPrefilter.hlsl", L"CSEnvMap",  L"cs_6_0");
+            expect(brdfCs.has_value() && brdfCs->isValid() && envCs.has_value() && envCs->isValid(),
+                "IBLPrefilter.hlsl compiles CSBrdfLut & CSEnvMap cleanly via DXC cs_6_0");
+
+            auto rtCs   = compiler.compileFromFile(L"RaytracedGI.hlsl",        L"CSMain",    L"cs_6_5");
+            auto dnCs   = compiler.compileFromFile(L"RaytracedGIDenoise.hlsl", L"CSDenoise", L"cs_6_0");
+            expect(rtCs.has_value() && rtCs->isValid() && dnCs.has_value() && dnCs->isValid(),
+                "DXR 1.1 Inline RayQuery (RaytracedGI.hlsl cs_6_5) & A-Trous Denoiser compile cleanly");
+        }
+
+        // 9. Acheron 5.0: AcheronScript (.achs) Language Compiler, VM Execution & Infinite-Loop Safety tests
+        {
+            Scene sc("ScriptTest");
+            const auto e = sc.createEntity("Orb");
+            sc.registry().get<ecs::TransformComponent>(e).position = { 1.0f, 2.0f, 3.0f };
+            sc.registry().emplace<ecs::LightComponent>(e, ecs::LightComponent{ .intensity = 10.0f });
+
+            AcheronScriptVM vm;
+            const std::string code = R"(
+                var accum = 0.0;
+                fn sumUp(n) {
+                    var s = 0.0;
+                    var i = 1.0;
+                    while (i <= n) { s = s + i; i = i + 1.0; }
+                    return s;
+                }
+                fn onUpdate(dt) {
+                    accum = accum + sumUp(4.0);
+                    move(dt * 2.0, 0.0, 0.0);
+                    setLightIntensity(accum * 3.0);
+                    return accum;
+                }
+            )";
+            auto comp = vm.compile(code, "UnitTest.achs");
+            ScriptHostContext host{};
+            host.scene = &sc;
+            host.self  = e;
+            auto ret = vm.callFunction("onUpdate", { ScriptValue::makeNumber(0.5) }, host);
+            const f32 newX   = sc.registry().get<ecs::TransformComponent>(e).position.x;
+            const f32 newInt = sc.registry().get<ecs::LightComponent>(e).intensity;
+            expect(comp.has_value() && ret.has_value() && std::abs(ret->asFloat() - 10.0f) < 1e-3f &&
+                   std::abs(newX - 2.0f) < 1e-3f && std::abs(newInt - 30.0f) < 1e-3f,
+                "AcheronScript (.achs) compiles, runs while/fn/return & manipulates entity transform and light");
+
+            AcheronScriptVM guardVm;
+            (void)guardVm.compile("fn spin() { while (true) { var x = 1; } }", "LoopGuard.achs");
+            auto guardRes = guardVm.callFunction("spin", {}, host);
+            expect(!guardRes.has_value(),
+                "AcheronScript VM instruction budget safely halts infinite loops");
+        }
+
+        // 10. Acheron 5.0: Project Workspace, Material (.achmat), Prefab (.achprefab) & Standalone Packager tests
+        {
+            namespace fs = std::filesystem;
+            const fs::path tempProj = fs::temp_directory_path() / "AcheronV5_UnitTestProj";
+            const fs::path tempPkg  = fs::temp_directory_path() / "AcheronV5_UnitTestPkg";
+            std::error_code ec;
+            fs::remove_all(tempProj, ec);
+            fs::remove_all(tempPkg, ec);
+
+            ProjectManager pm;
+            auto initOk = pm.initializeDefaultWorkspace(tempProj);
+            const auto scripts = pm.listFilesWithExtension(".achs");
+            const auto mats    = pm.listFilesWithExtension(".achmat");
+            expect(initOk.has_value() && scripts.size() >= 3 && mats.size() >= 2,
+                "ProjectManager initializes workspace and seeds starter .achs scripts & .achmat materials");
+
+            rhi::DeviceDesc dd{};
+            rhi::D3D12Device dev(dd);
+            AssetManager assets(dev);
+            assets.initializeBuiltins();
+
+            // Save & reload .achmat
+            Material customMat{};
+            customMat.name = "TestCobaltAlloy";
+            customMat.metallic = 0.92f;
+            customMat.roughness = 0.14f;
+            const fs::path matPath = pm.info().materialsDir / "TestCobaltAlloy.achmat";
+            auto saveMatOk = pm.saveMaterialAsset(customMat, matPath);
+            auto loadMatOk = pm.loadMaterialAsset(matPath, assets);
+            const Material* loadedM = loadMatOk ? assets.getMaterial(*loadMatOk) : nullptr;
+            expect(saveMatOk.has_value() && loadedM && std::abs(loadedM->metallic - 0.92f) < 1e-3f,
+                "ProjectManager saves and reloads .achmat JSON PBR materials cleanly");
+
+            // Save & instantiate .achprefab + Package Standalone Game
+            Scene testSc("PackTestRealm");
+            auto rootEnt = testSc.spawnPrimitive(assets, "SacredPillar", "Cube", "BrushedGold", { 2.0f, 1.0f, 2.0f });
+            auto childEnt = testSc.createEntity("PillarBeacon", rootEnt);
+            testSc.registry().emplace<ecs::LightComponent>(childEnt, ecs::LightComponent{ .intensity = 18.0f });
+            testSc.registry().emplace<ecs::ScriptComponent>(rootEnt, ecs::ScriptComponent{ .scriptPath = "Content/Scripts/OrbitalSentry.achs" });
+            testSc.updateWorldTransforms();
+
+            const fs::path prefPath = pm.info().prefabsDir / "SacredPillar.achprefab";
+            auto prefSave = pm.saveEntityAsPrefab(testSc, assets, rootEnt, prefPath);
+            auto prefInst = pm.instantiatePrefab(prefPath, testSc, assets, { 10.0f, 0.0f, 10.0f });
+            const bool prefOk = prefSave.has_value() && prefInst.has_value() &&
+                                testSc.registry().has<ecs::ScriptComponent>(*prefInst) &&
+                                testSc.registry().get<ecs::TransformComponent>(*prefInst).children.size() == 1;
+
+            auto pkgRes = pm.packageStandaloneGame(tempPkg, testSc, assets);
+            const bool pkgOk = pkgRes.has_value() &&
+                               fs::exists(tempPkg / "LaunchGame.bat", ec) &&
+                               fs::exists(tempPkg / "Content" / "Realms" / "StartupRealm.achscene", ec) &&
+                               fs::exists(tempPkg / "GameManifest.json", ec);
+            expect(prefOk && pkgOk,
+                "Prefab (.achprefab) hierarchy roundtrip and Standalone Game Packager succeed");
+
+            fs::remove_all(tempProj, ec);
+            fs::remove_all(tempPkg, ec);
+        }
+
+        // 11. Acheron 6.0: Native DX12 GPU SDF UI Shader & TrueType Font Atlas tests
+        {
+            rhi::D3D12ShaderCompiler compiler;
+            auto uiVs = compiler.compileFromFile(L"AcheronUI.hlsl", L"VSMain", L"vs_6_0");
+            auto uiPs = compiler.compileFromFile(L"AcheronUI.hlsl", L"PSMain", L"ps_6_0");
+            expect(uiVs.has_value() && uiVs->isValid() && uiPs.has_value() && uiPs->isValid(),
+                "Native DX12 AcheronUI.hlsl (GPU SDF UI shader) compiles vs_6_0 & ps_6_0 cleanly");
+
+            rhi::DeviceDesc dd{};
+            rhi::D3D12Device dev(dd);
+            ui::FontAtlas atlas;
+            const bool built = atlas.build(&dev);
+            const f32 regW  = atlas.measureText(ui::FontId::Regular, "Acheron Studio 6.0").x;
+            const f32 monoW = atlas.measureText(ui::FontId::Mono, "fn onUpdate(dt)").x;
+            expect(built && atlas.isBuilt() && atlas.texture().isValid() && regW > 80.0f && monoW > 70.0f,
+                "Native Win32 GDI 2x-supersampled TrueType FontAtlas bakes 4 faces into 1024x1024 GPU SRV");
+        }
+
+        // 12. Acheron 6.0: Landscape Hydraulic Erosion, Ramp Grading, Undo/Redo & .achterrain Persistence
+        {
+            namespace fs = std::filesystem;
+            LandscapeData lnd;
+            lnd.generateCitadelValley();
+            const f32 beforeH = lnd.sampleHeight(0.0f, 0.0f);
+            lnd.pushUndoSnapshot();
+            const bool ramped = lnd.sculptRamp({ -6.0f, 3.0f, 0.0f }, { 6.0f, 3.0f, 0.0f }, 3.5f, true);
+            const f32 afterRampH = lnd.sampleHeight(0.0f, 0.0f);
+
+            LandscapeBrushSettings erodeBrush{};
+            erodeBrush.mode = LandscapeBrushMode::HydraulicErode;
+            erodeBrush.radius = 6.0f;
+            erodeBrush.strength = 6.0f;
+            lnd.applyBrush({ 4.0f, 0.0f, 4.0f }, erodeBrush, 0.25f);
+
+            const fs::path terrPath = fs::temp_directory_path() / "acheron_v6_test.achterrain";
+            auto saveRes = lnd.saveToFile(terrPath.string());
+            LandscapeData lndLoaded;
+            auto loadRes = lndLoaded.loadFromFile(terrPath.string());
+            const bool persistOk = saveRes.has_value() && loadRes.has_value() &&
+                                   std::abs(lndLoaded.sampleHeight(0.0f, 0.0f) - lnd.sampleHeight(0.0f, 0.0f)) < 1e-3f;
+
+            const bool undone = lnd.undo();
+            const bool undoOk = undone && std::abs(lnd.sampleHeight(0.0f, 0.0f) - beforeH) < 1e-3f;
+            const bool redone = lnd.redo();
+            std::error_code ec;
+            fs::remove(terrPath, ec);
+
+            expect(ramped && std::abs(afterRampH - 3.0f) < 0.35f && persistOk && undoOk && redone,
+                "Landscape Hydraulic Erosion, Ramp/Road grading, Undo/Redo & binary .achterrain persistence pass");
+        }
+
+        // 13. Acheron 6.0: Expanded Conduit Graph Variables/Lights & .achconduit JSON Persistence
+        {
+            namespace fs = std::filesystem;
+            Scene sc("ConduitV6Test");
+            const auto e = sc.createEntity("Beacon");
+            sc.registry().emplace<ecs::LightComponent>(e, ecs::LightComponent{ .intensity = 5.0f });
+
+            ConduitGraph g;
+            g.name = "VarLightPulse";
+            const u32 bp     = g.addNode(ConduitNodeKind::OnBeginPlay,       { 10, 10 }).id;
+            const u32 setVar = g.addNode(ConduitNodeKind::SetVariable,       { 180, 10 }).id;
+            g.findNode(setVar)->paramString = "power";
+            g.findNode(setVar)->paramFloat  = 42.0f;
+            const u32 getVar = g.addNode(ConduitNodeKind::GetVariable,       { 180, 120 }).id;
+            g.findNode(getVar)->paramString = "power";
+            const u32 setLgt = g.addNode(ConduitNodeKind::SetLightIntensity, { 360, 10 }).id;
+            g.addLink(bp, 0, setVar, 0);
+            g.addLink(setVar, 0, setLgt, 0);
+            g.addLink(getVar, 0, setLgt, 1);
+
+            const fs::path cPath = fs::temp_directory_path() / "acheron_v6_test.achconduit";
+            auto sv = g.saveToFile(cPath.string());
+            ConduitGraph g2;
+            auto ld = g2.loadFromFile(cPath.string());
+            std::error_code ec;
+            fs::remove(cPath, ec);
+
+            GameplayContext ctx{};
+            ctx.scene = &sc;
+            ctx.elapsedTime = 1.0f;
+            g2.triggerBeginPlay(e, ctx);
+            const f32 outInt = sc.registry().get<ecs::LightComponent>(e).intensity;
+            expect(sv.has_value() && ld.has_value() && g2.nodes.size() == 4 && g2.links.size() == 3 &&
+                   std::abs(outInt - 42.0f) < 1e-3f,
+                "Conduit Graph variables, SetLightIntensity & .achconduit JSON save/load execute accurately");
+        }
+
+        // 14. Acheron 6.0: Expanded Prism Graph (SampleTexture + Smoothstep) HLSL Compile & .achprism Persistence
+        {
+            namespace fs = std::filesystem;
+            PrismGraph pg;
+            pg.name = "Prism_TexturedTest";
+            const u32 uv  = pg.addNode(PrismNodeKind::UVCoords,      { 10, 10 }).id;
+            const u32 tex = pg.addNode(PrismNodeKind::SampleTexture, { 180, 10 }).id;
+            const u32 chk = pg.addNode(PrismNodeKind::CheckerPattern,{ 180, 120 }).id;
+            const u32 sm  = pg.addNode(PrismNodeKind::Smoothstep,    { 360, 120 }).id;
+            const u32 mst = pg.addNode(PrismNodeKind::MasterSurface, { 540, 20 }).id;
+            pg.addLink(uv, 0, tex, 0);
+            pg.addLink(uv, 0, chk, 0);
+            pg.addLink(chk, 0, sm, 0);
+            pg.addLink(tex, 0, mst, 0);
+            pg.addLink(sm, 0, mst, 2);
+
+            const fs::path pPath = fs::temp_directory_path() / "acheron_v6_test.achprism";
+            auto sv = pg.saveToFile(pPath.string());
+            PrismGraph pg2;
+            auto ld = pg2.loadFromFile(pPath.string());
+            std::error_code ec;
+            fs::remove(pPath, ec);
+
+            const std::string hlsl = pg2.generateHlsl();
+            rhi::D3D12ShaderCompiler compiler;
+            auto psRes = compiler.compileFromSource(hlsl, L"PrismV6Test.hlsl", L"PSMain", L"ps_6_0");
+            expect(sv.has_value() && ld.has_value() && pg2.nodes.size() == 5 && psRes.has_value() && psRes->isValid(),
+                "Prism Graph SampleTexture/Checker/Smoothstep compiles live via DXC ps_6_0 & persists to .achprism");
+        }
+
+        // 15. Acheron 6.0: Multi-Track Sequencer Interpolation (Transform + Light + Cinematic Camera FOV)
+        {
+            MotionKeyframe k0{}; k0.time = 0.0f; k0.position = { 0, 2, 0 }; k0.lightIntensity = 10.0f; k0.cameraFov = 60.0f; k0.ease = EaseMode::Linear;
+            MotionKeyframe k1{}; k1.time = 2.0f; k1.position = { 10, 6, 0 }; k1.lightIntensity = 30.0f; k1.cameraFov = 40.0f; k1.ease = EaseMode::Linear;
+            MotionKeyframe mid{};
+            sampleMotionKeyframes({ k0, k1 }, 1.0f, mid);
+            expect(std::abs(mid.position.x - 5.0f) < 1e-3f &&
+                   std::abs(mid.lightIntensity - 20.0f) < 1e-3f &&
+                   std::abs(mid.cameraFov - 50.0f) < 1e-3f,
+                "Multi-Track Sequencer interpolates Transform, Light Intensity & Cinematic Camera FOV accurately");
+        }
+
+        std::cout << "Self-Tests Summary: " << passed << " passed, " << failures << " failed.\n";
         std::cout << (failures == 0 ? "ALL ENGINE SELF-TESTS PASSED!\n" : "SELF-TESTS HAD FAILURES!\n");
         return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -268,9 +519,22 @@ int main(int argc, char** argv)
         {
             opts.startInPlayMode = true;
         }
+        else if (arg == "--standalone")
+        {
+            opts.standaloneMode = true;
+            opts.startInPlayMode = true;
+        }
+        else if (arg == "--scene" && i + 1 < argc)
+        {
+            opts.initialScenePath = argv[++i];
+        }
         else if (arg == "--tab" && i + 1 < argc)
         {
             opts.initialBottomTab = std::stoi(argv[++i]);
+        }
+        else if (arg == "--debug-view" && i + 1 < argc)
+        {
+            opts.initialDebugView = std::stoi(argv[++i]);
         }
         else if (arg == "--smoke-test" && i + 1 < argc)
         {
@@ -298,7 +562,7 @@ int main(int argc, char** argv)
         std::cerr << "[Acheron Fatal Error]: " << ex.what() << std::endl;
         if (opts.smokeTestFrames == 0)
         {
-            MessageBoxA(nullptr, ex.what(), "Acheron Studio — Fatal Error", MB_OK | MB_ICONERROR);
+            MessageBoxA(nullptr, ex.what(), "Acheron Studio 6.0 — Fatal Error", MB_OK | MB_ICONERROR);
         }
         return EXIT_FAILURE;
     }

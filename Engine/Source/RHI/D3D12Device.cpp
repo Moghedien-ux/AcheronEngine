@@ -118,7 +118,14 @@ namespace acheron::rhi
         D3D12_FEATURE_DATA_D3D12_OPTIONS5 opt5{};
         if (SUCCEEDED(m_device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &opt5, sizeof(opt5))))
         {
-            m_adapterInfo.supportsRaytracing = (opt5.RaytracingTier >= D3D12_RAYTRACING_TIER_1_0);
+            m_adapterInfo.supportsRaytracing       = (opt5.RaytracingTier >= D3D12_RAYTRACING_TIER_1_0);
+            m_adapterInfo.supportsInlineRaytracing = (opt5.RaytracingTier >= D3D12_RAYTRACING_TIER_1_1);
+        }
+        (void)m_device.As(&m_device5);
+        if (!m_device5)
+        {
+            m_adapterInfo.supportsRaytracing = false;
+            m_adapterInfo.supportsInlineRaytracing = false;
         }
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS7 opt7{};

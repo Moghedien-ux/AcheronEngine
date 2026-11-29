@@ -21,6 +21,7 @@ namespace acheron::rhi
         u64 sharedMemMB{ 0 };
         bool supportsTearing{ false };
         bool supportsRaytracing{ false };
+        bool supportsInlineRaytracing{ false };
         bool supportsMeshShaders{ false };
         std::string maxShaderModel;
     };
@@ -51,6 +52,7 @@ namespace acheron::rhi
         [[nodiscard]] IDXGIFactory6* factory() const noexcept { return m_factory.Get(); }
         [[nodiscard]] IDXGIAdapter4* adapter() const noexcept { return m_adapter.Get(); }
         [[nodiscard]] ID3D12Device* device() const noexcept { return m_device.Get(); }
+        [[nodiscard]] ID3D12Device5* device5() const noexcept { return m_device5.Get(); }
         [[nodiscard]] ID3D12CommandQueue* graphicsQueue() const noexcept { return m_graphicsQueue.Get(); }
 
         [[nodiscard]] DescriptorHeap& rtvHeap() noexcept { return m_rtvHeap; }
@@ -68,6 +70,7 @@ namespace acheron::rhi
         ComPtr<IDXGIFactory6> m_factory;
         ComPtr<IDXGIAdapter4> m_adapter;
         ComPtr<ID3D12Device> m_device;
+        ComPtr<ID3D12Device5> m_device5;
         ComPtr<ID3D12InfoQueue> m_infoQueue;
         ComPtr<ID3D12CommandQueue> m_graphicsQueue;
 

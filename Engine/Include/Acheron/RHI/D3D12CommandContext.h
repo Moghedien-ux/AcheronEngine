@@ -10,7 +10,7 @@ namespace acheron::rhi
     class D3D12CommandContext final : NonCopyable
     {
     public:
-        static constexpr u32 kMaxTimestampPasses = 16;
+        static constexpr u32 kMaxTimestampPasses = 24;
         static constexpr u32 kQueriesPerFrame    = kMaxTimestampPasses * 2;
 
         explicit D3D12CommandContext(D3D12Device& device);
@@ -35,6 +35,7 @@ namespace acheron::rhi
         void endGpuPass();
 
         [[nodiscard]] ID3D12GraphicsCommandList* cmdList() const noexcept { return m_cmdList.Get(); }
+        [[nodiscard]] ID3D12GraphicsCommandList4* cmdList4() const noexcept { return m_cmdList4.Get(); }
         [[nodiscard]] u32 activeFrameSlot() const noexcept { return m_activeFrameSlot; }
 
     private:
@@ -48,6 +49,7 @@ namespace acheron::rhi
         D3D12Device& m_device;
         std::array<ComPtr<ID3D12CommandAllocator>, kFramesInFlight> m_allocators{};
         ComPtr<ID3D12GraphicsCommandList> m_cmdList;
+        ComPtr<ID3D12GraphicsCommandList4> m_cmdList4;
 
         ComPtr<ID3D12Fence> m_fence;
         HANDLE m_fenceEvent{ nullptr };

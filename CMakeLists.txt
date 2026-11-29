@@ -1,42 +1,17 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(AcheronEngine VERSION 4.0.0 LANGUAGES CXX)
+project(AcheronEngine VERSION 6.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(NOT WIN32)
-    message(FATAL_ERROR "Acheron Engine 4.0 targets Windows with DirectX 12.")
+    message(FATAL_ERROR "Acheron Engine 6.0 targets Windows with DirectX 12.")
 endif()
 
 # -----------------------------------------------------------------------------
-# Dear ImGui 1.92 (Win32 + DirectX 12 Backend)
-# -----------------------------------------------------------------------------
-set(IMGUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/imgui")
-if(NOT EXISTS "${IMGUI_DIR}/imgui.h")
-    message(FATAL_ERROR "Dear ImGui not found in ${IMGUI_DIR}")
-endif()
-
-add_library(imgui STATIC
-    "${IMGUI_DIR}/imgui.cpp"
-    "${IMGUI_DIR}/imgui_draw.cpp"
-    "${IMGUI_DIR}/imgui_tables.cpp"
-    "${IMGUI_DIR}/imgui_widgets.cpp"
-    "${IMGUI_DIR}/backends/imgui_impl_win32.cpp"
-    "${IMGUI_DIR}/backends/imgui_impl_dx12.cpp"
-)
-target_include_directories(imgui PUBLIC
-    "${IMGUI_DIR}"
-    "${IMGUI_DIR}/backends"
-)
-target_compile_definitions(imgui PUBLIC UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-if(MSVC)
-    target_compile_options(imgui PRIVATE /W0 /utf-8)
-endif()
-
-# -----------------------------------------------------------------------------
-# AcheronCore Engine Library
+# AcheronCore Engine Library (100% Native DirectX 12 — Zero External UI Libraries!)
 # -----------------------------------------------------------------------------
 set(ACHERON_ENGINE_SOURCES
     Engine/Source/Core/Logger.cpp
@@ -55,6 +30,9 @@ set(ACHERON_ENGINE_SOURCES
     Engine/Source/RHI/D3D12Texture.cpp
     Engine/Source/RHI/D3D12ShaderCompiler.cpp
     Engine/Source/RHI/D3D12PipelineState.cpp
+    Engine/Source/RHI/D3D12Raytracing.cpp
+    Engine/Source/UI/AcheronFont.cpp
+    Engine/Source/UI/AcheronUI.cpp
     Engine/Source/Animation/Animation.cpp
     Engine/Source/Assets/Mesh.cpp
     Engine/Source/Assets/PrimitiveFactory.cpp
@@ -62,9 +40,11 @@ set(ACHERON_ENGINE_SOURCES
     Engine/Source/Assets/ObjLoader.cpp
     Engine/Source/Assets/GltfLoader.cpp
     Engine/Source/Assets/AssetManager.cpp
+    Engine/Source/Project/ProjectManager.cpp
     Engine/Source/VFX/EmberVFX.cpp
     Engine/Source/Shaders/PrismGraph.cpp
     Engine/Source/Scripting/ConduitGraph.cpp
+    Engine/Source/Scripting/AcheronScript.cpp
     Engine/Source/World/Landscape.cpp
     Engine/Source/AI/Navigation.cpp
     Engine/Source/Gameplay/Reflection.cpp
@@ -77,7 +57,9 @@ set(ACHERON_ENGINE_SOURCES
     Engine/Source/Editor/EditorCamera.cpp
     Engine/Source/Editor/Gizmo.cpp
     Engine/Source/Editor/EditorUI.cpp
+    Engine/Source/Editor/EditorInspectorUI.cpp
     Engine/Source/Editor/EditorNodeGraphs.cpp
+    Engine/Source/Editor/EditorWorkspaceUI.cpp
     Engine/Source/Application/Engine.cpp
 )
 
@@ -113,7 +95,6 @@ target_compile_definitions(AcheronCore PUBLIC
 )
 
 target_link_libraries(AcheronCore PUBLIC
-    imgui
     d3d12
     dxgi
     dxcompiler
@@ -168,7 +149,7 @@ add_custom_command(TARGET AcheronEngine POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/Shaders"
         "$<TARGET_FILE_DIR:AcheronEngine>/Shaders"
-    COMMENT "Staging HLSL SM 6.0 shaders..."
+    COMMENT "Staging HLSL SM 6.0/6.5 shaders..."
 )
 
 find_program(DXC_EXECUTABLE NAMES dxc

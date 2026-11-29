@@ -23,16 +23,22 @@ namespace acheron
         UVCoords,
         Time,
         WorldPos,
+        WorldNormal,
         Fresnel,
         ConstFloat,
         ConstColor,
+        SampleTexture,
         SimplexNoise,
         VoronoiCells,
+        CheckerPattern,
         WavePulse,
         PannerUV,
         Add,
+        Subtract,
         Multiply,
         Lerp,
+        Smoothstep,
+        Clamp,
         Pow
     };
 
@@ -56,8 +62,10 @@ namespace acheron
 
         // Node-editable parameters
         f32 paramFloat{ 1.0f };
+        f32 paramFloatB{ 1.0f };
         Vec3 paramColor{ 0.2f, 0.85f, 1.0f };
         Vec2 paramVec2{ 1.0f, 1.0f };
+        std::string paramString{ "StoneAshlar_Albedo" };
     };
 
     struct PrismLink
@@ -92,10 +100,14 @@ namespace acheron
         [[nodiscard]] const PrismNode* findNode(u32 id) const;
 
         // Compile node graph -> full HLSL 2021 SM 6.0 Pixel Shader source
-        [[nodiscard]] std::string generateHlsl() const;
+        [[nodiscard]] std::string generateHlsl(const AssetManager* assets = nullptr) const;
 
         // Compile live via DXC into a real D3D12 PSO and bind to target Material
         Result<void> compileAndApply(SceneRenderer& renderer, AssetManager& assets);
+
+        // JSON persistence (.achprism)
+        Result<void> saveToFile(const std::string& path) const;
+        Result<void> loadFromFile(const std::string& path);
 
         // Built-in showcase shader graph presets
         static PrismGraph createHoloShieldPreset();
