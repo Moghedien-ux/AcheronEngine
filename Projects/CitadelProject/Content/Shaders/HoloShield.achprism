@@ -1,0 +1,129 @@
+{
+  "format": "AcheronPrism",
+  "version": 2,
+  "name": "Prism_HoloShield",
+  "targetMaterialName": "PrismHoloMat",
+  "nodes": [
+    {
+      "id": 1,
+      "kind": 1,
+      "title": "UV Coords",
+      "pos": [20.0000, 30.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 1.0000,
+      "paramColor": [0.2000, 0.8500, 1.0000],
+      "paramVec2": [1.0000, 1.0000],
+      "paramString": "StoneAshlar_Albedo"
+    },
+    {
+      "id": 3,
+      "kind": 2,
+      "title": "Elapsed Time",
+      "pos": [20.0000, 120.0000],
+      "paramFloat": 0.6500,
+      "paramFloatB": 1.0000,
+      "paramColor": [0.2000, 0.8500, 1.0000],
+      "paramVec2": [1.0000, 1.0000],
+      "paramString": "StoneAshlar_Albedo"
+    },
+    {
+      "id": 5,
+      "kind": 13,
+      "title": "UV Panner",
+      "pos": [210.0000, 40.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 1.0000,
+      "paramColor": [0.2000, 0.8500, 1.0000],
+      "paramVec2": [0.1800, 0.3200],
+      "paramString": "StoneAshlar_Albedo"
+    },
+    {
+      "id": 9,
+      "kind": 10,
+      "title": "Voronoi Energy Cells",
+      "pos": [410.0000, 40.0000],
+      "paramFloat": 6.5000,
+      "paramFloatB": 1.0000,
+      "paramColor": [0.2000, 0.8500, 1.0000],
+      "paramVec2": [1.0000, 1.0000],
+      "paramString": "StoneAshlar_Albedo"
+    },
+    {
+      "id": 13,
+      "kind": 5,
+      "title": "Fresnel Rim",
+      "pos": [210.0000, 175.0000],
+      "paramFloat": 2.6000,
+      "paramFloatB": 1.0000,
+      "paramColor": [0.2000, 0.8500, 1.0000],
+      "paramVec2": [1.0000, 1.0000],
+      "paramString": "StoneAshlar_Albedo"
+    },
+    {
+      "id": 16,
+      "kind": 7,
+      "title": "Color Constant",
+      "pos": [210.0000, 275.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 1.0000,
+      "paramColor": [0.0800, 0.2200, 0.4500],
+      "paramVec2": [1.0000, 1.0000],
+      "paramString": "StoneAshlar_Albedo"
+    },
+    {
+      "id": 18,
+      "kind": 7,
+      "title": "Color Constant",
+      "pos": [410.0000, 195.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 1.0000,
+      "paramColor": [0.3000, 3.6000, 4.5000],
+      "paramVec2": [1.0000, 1.0000],
+      "paramString": "StoneAshlar_Albedo"
+    },
+    {
+      "id": 20,
+      "kind": 14,
+      "title": "Add",
+      "pos": [600.0000, 95.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 1.0000,
+      "paramColor": [0.2000, 0.8500, 1.0000],
+      "paramVec2": [1.0000, 1.0000],
+      "paramString": "StoneAshlar_Albedo"
+    },
+    {
+      "id": 24,
+      "kind": 16,
+      "title": "Multiply",
+      "pos": [775.0000, 130.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 1.0000,
+      "paramColor": [0.2000, 0.8500, 1.0000],
+      "paramVec2": [1.0000, 1.0000],
+      "paramString": "StoneAshlar_Albedo"
+    },
+    {
+      "id": 28,
+      "kind": 0,
+      "title": "Master Surface Output",
+      "pos": [970.0000, 85.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 1.0000,
+      "paramColor": [0.2000, 0.8500, 1.0000],
+      "paramVec2": [1.0000, 1.0000],
+      "paramString": "StoneAshlar_Albedo"
+    }
+  ],
+  "links": [
+    { "fromNode": 1, "fromPinIdx": 0, "toNode": 5, "toPinIdx": 0 },
+    { "fromNode": 3, "fromPinIdx": 0, "toNode": 5, "toPinIdx": 1 },
+    { "fromNode": 5, "fromPinIdx": 0, "toNode": 9, "toPinIdx": 0 },
+    { "fromNode": 9, "fromPinIdx": 0, "toNode": 20, "toPinIdx": 0 },
+    { "fromNode": 13, "fromPinIdx": 0, "toNode": 20, "toPinIdx": 1 },
+    { "fromNode": 20, "fromPinIdx": 0, "toNode": 24, "toPinIdx": 0 },
+    { "fromNode": 18, "fromPinIdx": 0, "toNode": 24, "toPinIdx": 1 },
+    { "fromNode": 16, "fromPinIdx": 0, "toNode": 28, "toPinIdx": 0 },
+    { "fromNode": 24, "fromPinIdx": 0, "toNode": 28, "toPinIdx": 4 }
+  ]
+}

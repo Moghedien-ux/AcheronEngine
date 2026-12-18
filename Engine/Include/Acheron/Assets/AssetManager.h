@@ -4,6 +4,7 @@
 #include <Acheron/Assets/GltfLoader.h>
 #include <Acheron/Assets/Material.h>
 #include <Acheron/Assets/Mesh.h>
+#include <Acheron/Assets/ObjLoader.h>
 #include <Acheron/RHI/D3D12Texture.h>
 #include <memory>
 #include <string>
@@ -47,6 +48,7 @@ namespace acheron
         // Meshes & Multi-format Importers (glTF 2.0 / GLB + Wavefront OBJ)
         MeshHandle registerMesh(std::unique_ptr<Mesh> mesh);
         Result<MeshHandle> loadObjMesh(const std::string& filePath);
+        Result<ObjImportResult> loadObjAsset(const std::string& filePath);
         Result<GltfImportResult> loadGltfAsset(const std::string& filePath);
         [[nodiscard]] MeshHandle findMesh(const std::string& name) const;
         [[nodiscard]] Mesh* getMesh(MeshHandle handle);
@@ -57,6 +59,7 @@ namespace acheron
         TextureHandle registerTexture(const std::string& name, rhi::GpuTexture tex);
         Result<TextureHandle> loadTextureFromFile(const std::string& filePath, bool srgb = true);
         Result<TextureHandle> loadTextureFromMemory(const std::string& name, const u8* bytes, usize byteCount, bool srgb = true);
+        TextureHandle createTextureFromRGBA8(const std::string& name, u32 width, u32 height, const u8* rgba8Pixels, bool srgb = false);
         // Returns { albedoHandle, normalHandle }
         std::pair<TextureHandle, TextureHandle> bakeProceduralTexture(const ProceduralTextureRecipe& recipe);
         [[nodiscard]] TextureHandle findTexture(const std::string& name) const;

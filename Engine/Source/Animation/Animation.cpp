@@ -16,18 +16,37 @@ namespace acheron
 
     void Skeleton::computeBindPoseMatrices()
     {
-        std::vector<Mat4> globalBind(bones.size(), Mat4::identity());
-        for (usize i = 0; i < bones.size(); ++i)
+        const usize n = bones.size();
+        std::vector<Mat4> globalBind(n, Mat4::identity());
+        std::vector<u8> state(n, 0); // 0=unvisited, 1=visiting, 2=done
+
+        auto evalBind = [&](auto& self, usize idx) -> void
         {
-            const Mat4 local = Mat4::trs(bones[i].restPosition, bones[i].restRotation, bones[i].restScale);
-            if (bones[i].parentIndex >= 0 && static_cast<usize>(bones[i].parentIndex) < i)
+            if (state[idx] == 2) return;
+            if (state[idx] == 1)
             {
-                globalBind[i] = local * globalBind[static_cast<usize>(bones[i].parentIndex)];
+                state[idx] = 2;
+                globalBind[idx] = Mat4::trs(bones[idx].restPosition, bones[idx].restRotation, bones[idx].restScale);
+                return;
+            }
+            state[idx] = 1;
+            const Mat4 local = Mat4::trs(bones[idx].restPosition, bones[idx].restRotation, bones[idx].restScale);
+            const i32 p = bones[idx].parentIndex;
+            if (p >= 0 && static_cast<usize>(p) < n)
+            {
+                self(self, static_cast<usize>(p));
+                globalBind[idx] = local * globalBind[static_cast<usize>(p)];
             }
             else
             {
-                globalBind[i] = local;
+                globalBind[idx] = local;
             }
+            state[idx] = 2;
+        };
+
+        for (usize i = 0; i < n; ++i)
+        {
+            evalBind(evalBind, i);
             bones[i].inverseBindMatrix = globalBind[i].inverse();
         }
     }
@@ -148,23 +167,39 @@ namespace acheron
         if (count == 0) return;
 
         std::vector<Mat4> globalPose(count, Mat4::identity());
+        std::vector<u8> state(count, 0);
         if (outBoneWorldPositions) outBoneWorldPositions->resize(count);
 
-        for (usize i = 0; i < count; ++i)
+        auto evalPose = [&](auto& self, usize idx) -> void
         {
-            const BonePose& lp = (i < localPoses.size())
-                ? localPoses[i]
-                : BonePose{ skeleton.bones[i].restPosition, skeleton.bones[i].restRotation, skeleton.bones[i].restScale };
+            if (state[idx] == 2) return;
+            const BonePose& lp = (idx < localPoses.size())
+                ? localPoses[idx]
+                : BonePose{ skeleton.bones[idx].restPosition, skeleton.bones[idx].restRotation, skeleton.bones[idx].restScale };
             const Mat4 local = Mat4::trs(lp.position, lp.rotation, lp.scale);
-            const i32 parent = skeleton.bones[i].parentIndex;
-            if (parent >= 0 && static_cast<usize>(parent) < i)
+            if (state[idx] == 1)
             {
-                globalPose[i] = local * globalPose[static_cast<usize>(parent)];
+                state[idx] = 2;
+                globalPose[idx] = local;
+                return;
+            }
+            state[idx] = 1;
+            const i32 parent = skeleton.bones[idx].parentIndex;
+            if (parent >= 0 && static_cast<usize>(parent) < count)
+            {
+                self(self, static_cast<usize>(parent));
+                globalPose[idx] = local * globalPose[static_cast<usize>(parent)];
             }
             else
             {
-                globalPose[i] = local;
+                globalPose[idx] = local;
             }
+            state[idx] = 2;
+        };
+
+        for (usize i = 0; i < count; ++i)
+        {
+            evalPose(evalPose, i);
             outSkinMatrices[i] = skeleton.bones[i].inverseBindMatrix * globalPose[i];
             if (outBoneWorldPositions)
             {
@@ -199,12 +234,24 @@ namespace acheron
             const usize n = skel.bones.size();
             outGlobal.resize(n, Mat4::identity());
             outGlobalRot.resize(n, Quat::identity());
-            for (usize i = 0; i < n; ++i)
+            std::vector<u8> state(n, 0);
+
+            auto eval = [&](auto& self, usize i) -> void
             {
+                if (state[i] == 2) return;
                 const Mat4 loc = Mat4::trs(localPoses[i].position, localPoses[i].rotation, localPoses[i].scale);
-                const i32 p = skel.bones[i].parentIndex;
-                if (p >= 0 && static_cast<usize>(p) < i)
+                if (state[i] == 1)
                 {
+                    state[i] = 2;
+                    outGlobal[i] = loc;
+                    outGlobalRot[i] = localPoses[i].rotation.normalized();
+                    return;
+                }
+                state[i] = 1;
+                const i32 p = skel.bones[i].parentIndex;
+                if (p >= 0 && static_cast<usize>(p) < n)
+                {
+                    self(self, static_cast<usize>(p));
                     outGlobal[i]    = loc * outGlobal[static_cast<usize>(p)];
                     outGlobalRot[i] = (outGlobalRot[static_cast<usize>(p)] * localPoses[i].rotation).normalized();
                 }
@@ -213,6 +260,12 @@ namespace acheron
                     outGlobal[i]    = loc;
                     outGlobalRot[i] = localPoses[i].rotation.normalized();
                 }
+                state[i] = 2;
+            };
+
+            for (usize i = 0; i < n; ++i)
+            {
+                eval(eval, i);
             }
         }
     }
@@ -287,6 +340,116 @@ namespace acheron
         const Quat lowerDeltaModel = quatFromTo(rotatedBC, desiredLowerDir);
         const Quat newLowerGlobal = (lowerDeltaModel * upperDeltaModel * globalRots[lowerBoneIdx]).normalized();
         inOutLocalPoses[lowerBoneIdx].rotation = (newUpperGlobal.conjugate() * newLowerGlobal).normalized();
+    }
+
+    void MotionEvaluator::solveLookAtIK(
+        const Skeleton& skeleton,
+        std::vector<BonePose>& inOutLocalPoses,
+        const Vec3& targetModelPos,
+        f32 weight)
+    {
+        const f32 w = std::clamp(weight, 0.0f, 1.0f);
+        if (w <= 0.001f || inOutLocalPoses.size() != skeleton.bones.size()) return;
+
+        const i32 headIdx  = skeleton.findBone("Head");
+        const i32 neckIdx  = skeleton.findBone("Neck");
+        const i32 chestIdx = skeleton.findBone("Chest");
+        if (headIdx < 0) return;
+
+        std::vector<Mat4> globals;
+        std::vector<Quat> globalRots;
+        computeGlobalTransforms(skeleton, inOutLocalPoses, globals, globalRots);
+
+        const Vec3 headPos = globals[static_cast<usize>(headIdx)].transformPoint(Vec3::zero());
+        Vec3 toTarget = targetModelPos - headPos;
+        if (toTarget.lengthSq() < 1e-5f) return;
+        toTarget = toTarget.normalized();
+
+        // Clamp horizontal yaw & vertical pitch within natural anatomical range (+/- 68 deg yaw, +/- 38 deg pitch)
+        const f32 horizLen = std::sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z);
+        f32 yaw   = std::atan2(toTarget.x, (std::max)(0.05f, toTarget.z));
+        f32 pitch = std::atan2(toTarget.y, (std::max)(0.05f, horizLen));
+        yaw   = std::clamp(yaw,   -1.18f, 1.18f);
+        pitch = std::clamp(pitch, -0.66f, 0.66f);
+
+        auto applyLookBone = [&](i32 idx, f32 frac) {
+            if (idx < 0 || static_cast<usize>(idx) >= inOutLocalPoses.size()) return;
+            const Quat lookDelta = (Quat::fromAxisAngle(Vec3::unitY(), yaw * frac * w) *
+                                    Quat::fromAxisAngle(Vec3::unitX(), -pitch * frac * w)).normalized();
+            inOutLocalPoses[static_cast<usize>(idx)].rotation =
+                (inOutLocalPoses[static_cast<usize>(idx)].rotation * lookDelta).normalized();
+        };
+
+        if (chestIdx >= 0) applyLookBone(chestIdx, 0.22f);
+        if (neckIdx >= 0)  applyLookBone(neckIdx,  0.30f);
+        applyLookBone(headIdx, (neckIdx >= 0) ? 0.55f : 0.72f);
+    }
+
+    void MotionMatchingDatabase::buildFromLocomotionClips(
+        const Skeleton& skeleton,
+        const std::vector<const AnimationClip*>& clips)
+    {
+        m_entries.clear();
+        if (clips.empty()) return;
+
+        std::vector<BonePose> pose;
+        std::array<Mat4, kMaxBones> skin{};
+        std::vector<Vec3> bonePos;
+
+        for (const AnimationClip* clip : clips)
+        {
+            if (!clip || clip->name.empty()) continue;
+            f32 clipSpeed = 0.0f;
+            if (clip->name.find("Walk") != std::string::npos)      clipSpeed = 2.6f;
+            else if (clip->name.find("Run") != std::string::npos)  clipSpeed = 6.2f;
+            else if (clip->name.find("Dash") != std::string::npos) clipSpeed = 11.5f;
+
+            const f32 dur = (std::max)(0.1f, clip->duration);
+            const u32 samples = std::clamp<u32>(static_cast<u32>(dur / 0.12f) + 1u, 2u, 16u);
+            for (u32 s = 0; s < samples; ++s)
+            {
+                const f32 t = (static_cast<f32>(s) / static_cast<f32>(samples)) * dur;
+                MotionEvaluator::evaluatePose(skeleton, clip, t, pose);
+                MotionEvaluator::computeSkinningPalette(skeleton, pose, skin, &bonePos);
+
+                MotionFeaturePose fp{};
+                fp.clipName    = clip->name;
+                fp.time        = t;
+                fp.speed       = clipSpeed;
+                fp.velDirLocal = (clipSpeed > 0.1f) ? Vec3{ 0.0f, 0.0f, 1.0f } : Vec3{ 0.0f, 0.0f, 1.0f };
+                fp.facingDir   = { 0.0f, 0.0f, 1.0f };
+                m_entries.push_back(std::move(fp));
+            }
+        }
+    }
+
+    MotionMatchResult MotionMatchingDatabase::query(
+        f32 desiredSpeed,
+        const Vec3& desiredVelDirLocal,
+        const std::string& currentClip) const noexcept
+    {
+        MotionMatchResult best{};
+        if (m_entries.empty()) return best;
+
+        const Vec3 vDir = (desiredVelDirLocal.lengthSq() > 1e-4f)
+            ? desiredVelDirLocal.normalized()
+            : Vec3{ 0.0f, 0.0f, 1.0f };
+
+        for (const auto& entry : m_entries)
+        {
+            const f32 spdDiff = (entry.speed - desiredSpeed);
+            const f32 dirDiff = (entry.velDirLocal - vDir).lengthSq();
+            const f32 bias    = (!currentClip.empty() && entry.clipName == currentClip) ? -0.35f : 0.0f;
+            const f32 cost    = spdDiff * spdDiff * 1.4f + dirDiff * 0.65f + bias;
+            if (cost < best.cost)
+            {
+                best.found    = true;
+                best.cost     = cost;
+                best.clipName = entry.clipName;
+                best.time     = entry.time;
+            }
+        }
+        return best;
     }
 
     // =========================================================================

@@ -79,6 +79,9 @@ namespace acheron::ecs
         bool drawSkeleton{ false };
         bool enableFootIK{ true };
         bool enableClothSpring{ true };
+        bool useMotionMatching{ false };
+        Vec3 lookAtTarget{ 0.0f };
+        f32  lookAtWeight{ 0.0f };
         AnimStateMachine stateMachine{};
 
         // Secondary spring-bone cloth/cape physics & upper-body aim offset state
@@ -160,7 +163,9 @@ namespace acheron::ecs
     {
         Directional = 0,
         Point       = 1,
-        Spot        = 2
+        Spot        = 2,
+        AreaRect    = 3,
+        AreaDisk    = 4
     };
 
     struct LightComponent
@@ -171,6 +176,9 @@ namespace acheron::ecs
         f32 range{ 16.0f };
         f32 innerConeDeg{ 22.0f };
         f32 outerConeDeg{ 38.0f };
+        f32 areaWidth{ 1.5f };
+        f32 areaHeight{ 1.5f };
+        bool areaTwoSided{ false };
         bool castShadows{ true };
         bool enabled{ true };
     };
@@ -607,9 +615,9 @@ namespace acheron::ecs
     {
         i32  cellX{ 0 };
         i32  cellZ{ 0 };
-        f32  lod0Dist{ 42.0f };
-        f32  lod1Dist{ 88.0f };
-        f32  cullDist{ 220.0f };
+        f32  lod0Dist{ 220.0f };
+        f32  lod1Dist{ 520.0f };
+        f32  cullDist{ 1100.0f };
         bool streamedIn{ true };
         u8   activeLod{ 0 };
     };
@@ -652,4 +660,154 @@ namespace acheron::ecs
         f32  pullProgress{ 0.0f };
         std::string promptText{ "Shoot with Bow [Q+LMB] to Tether Rope!" };
     };
+
+    // =========================================================================
+    // Acheron 11.0: Open-World AAA Simulation & Architecture Components
+    // (2D Advected WindZones, Archimedes Ocean Buoyancy, Detachable Multi-Part
+    //  Damage/Weak-Points & Live Morph Target Blendshape Driver)
+    // =========================================================================
+    struct WindZoneComponent
+    {
+        bool enabled{ true };
+        bool isRadial{ false };
+        f32  radius{ 14.0f };
+        f32  strength{ 2.5f };
+        Vec3 direction{ 1.0f, 0.0f, 0.35f };
+        f32  turbulence{ 0.65f };
+    };
+
+    struct BuoyancyComponent
+    {
+        bool enabled{ true };
+        f32  buoyancyForce{ 22.0f };
+        f32  waterLinearDrag{ 2.4f };
+        f32  waterAngularDrag{ 3.0f };
+        f32  submergeOffset{ 0.0f };
+        f32  waveTiltStrength{ 0.45f };
+    };
+
+    struct EntityPartSpec
+    {
+        std::string name{ "ArmorPlate" };
+        std::string attachBoneName;
+        Vec3 localOffset{ 0.0f };
+        Vec3 halfExtents{ 0.35f, 0.35f, 0.35f };
+        f32  hp{ 60.0f };
+        f32  maxHp{ 60.0f };
+        f32  damageMultiplier{ 1.0f };
+        f32  armorMitigation{ 0.0f };
+        bool isWeakPoint{ false };
+        bool detachable{ true };
+        bool detached{ false };
+        std::string childEntityName;
+        std::string detachLootTag;
+    };
+
+    struct EntityPartComponent
+    {
+        std::vector<EntityPartSpec> parts;
+
+        [[nodiscard]] u32 activePartCount() const noexcept
+        {
+            u32 count = 0;
+            for (const auto& p : parts)
+            {
+                if (!p.detached) ++count;
+            }
+            return count;
+        }
+    };
+
+    struct MorphTargetComponent
+    {
+        bool enabled{ true };
+        std::vector<f32> weights;
+        bool dirty{ false };
+    };
+
+    // =========================================================================
+    // Acheron 16.0: Gameplay Class Hierarchy (Acheron native tooling layer)
+    // Actor / Component / GameMode — native C++ counterpart to AcheronScript
+    // These classes bridge the ECS with reflected C++ gameplay classes,
+    // giving developers visual node/script (.achs) vs pure C++ gameplay classes.
+    // =========================================================================
+
+    // Base component class — attachable to an entity, supports parent-child
+    // attachment hierarchy (e.g. brazier parent + light-emitter child).
+    struct ComponentBase
+        {
+            std::string name{ "Component" };
+            bool enabled{ true };
+            bool visibleInEditor{ true };
+            // Parent component within the same entity (for attachment hierarchy).
+            // When parent moves/rotates, child follows automatically.
+            u32 parentComponentIndex{ kInvalidIndex };
+            std::vector<u32> childComponentIndices;
+            // Local offset relative to parent component / entity transform.
+            Vec3 localPosition{ 0.0f, 0.0f, 0.0f };
+            Quat localRotation{ Quat::identity() };
+            Vec3 localScale{ 1.0f, 1.0f, 1.0f };
+        };
+
+        // Actor — a reflected gameplay object that owns one or more components.
+        struct ActorComponent
+        {
+            std::string actorName{ "Actor" };
+            std::string actorTag{ "Default" };
+            bool isPlayerControlled{ false };
+            bool spawnAtStart{ true };
+            std::vector<u32> ownedComponentIndices;
+            EntityId boundEntity{ kNullEntity };
+        };
+
+        // GameMode — world rules / match flow controller (singleton per scene).
+        struct GameModeComponent
+        {
+            std::string gameModeName{ "DefaultGameMode" };
+            bool matchActive{ false };
+            f32 matchTime{ 0.0f };
+            f32 timeLimit{ 0.0f };
+            i32 targetScore{ 0 };
+            i32 currentScore{ 0 };
+            std::string defaultPlayerClass{ "Avatar" };
+            bool autoSpawnPlayer{ true };
+        };  // Acheron 16.0 component attachment system
+
+    // Character — playable pawn base (already exists as Gameplay::Avatar).
+    // This is a thin marker component to identify player-controlled avatars.
+    struct CharacterComponent
+    {
+        f32 walkSpeed{ 6.2f };
+        f32 sprintSpeed{ 11.0f };
+        f32 jumpVelocity{ 7.8f };
+        bool canJump{ true };
+        bool canSprint{ true };
+        bool canInteract{ true };
+        bool isPossessed{ false };
+    };
+
+    // Input binding descriptor — maps input actions to gameplay callbacks.
+    struct InputBindingComponent
+    {
+        struct Binding
+        {
+            std::string actionName;   // "Jump", "Fire", "Interact", ...
+            std::string inputKey;     // "Space", "LMB", "Gamepad_A", ...
+            bool pressed{ false };
+            bool justPressed{ false };
+            bool justReleased{ false };
+        };
+        std::vector<Binding> bindings;
+    };
+
+    // Acheron 23.0 — Parallax-Corrected Local Reflection Probe (box-projected octahedral cubemap atlas tile).
+    struct ReflectionProbeComponent
+    {
+        Vec3 boxExtents{ 10.0f, 5.0f, 10.0f };  // Half-extents around entity world position for parallax correction
+        f32  blendDistance{ 2.0f };             // Smooth falloff distance at box boundary (m)
+        f32  intensity{ 1.0f };                 // Specular IBL multiplier
+        u32  priority{ 0 };                     // Higher priority overrides overlapping probes
+        bool enabled{ true };
+    };
 }
+

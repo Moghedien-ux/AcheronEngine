@@ -26,6 +26,19 @@ namespace acheron::rhi
             bool allowUav = false,
             std::wstring_view debugName = L"RenderTarget");
 
+        static GpuTexture createStorage2D(
+            D3D12Device& device,
+            u32 width, u32 height,
+            DXGI_FORMAT format,
+            std::wstring_view debugName = L"Storage2D");
+
+        static GpuTexture createVolume3D(
+            D3D12Device& device,
+            u32 width, u32 height, u32 depth,
+            DXGI_FORMAT format,
+            bool allowUav = true,
+            std::wstring_view debugName = L"Volume3D");
+
         static GpuTexture createDepthStencil(
             D3D12Device& device,
             u32 width, u32 height,
@@ -53,6 +66,17 @@ namespace acheron::rhi
             usize byteCount,
             bool srgb,
             std::wstring_view debugName = L"EmbeddedTex");
+
+        static Result<std::vector<u8>> decodeMemoryWIC(
+            const u8* imageBytes,
+            usize byteCount,
+            u32& outWidth,
+            u32& outHeight);
+
+        static Result<std::vector<u8>> decodeFileWIC(
+            const std::string& filePath,
+            u32& outWidth,
+            u32& outHeight);
 
         [[nodiscard]] ID3D12Resource* native() const noexcept { return m_resource.Get(); }
         [[nodiscard]] D3D12_RESOURCE_STATES& state() noexcept { return m_state; }

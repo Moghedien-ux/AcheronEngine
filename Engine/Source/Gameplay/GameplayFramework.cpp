@@ -21,6 +21,8 @@ namespace acheron
     ACH_REGISTER_CLASS(Vessel,              AcheronObject,  Vessel)
     ACH_REGISTER_CLASS(Avatar,              Vessel,         Avatar)
     ACH_REGISTER_CLASS(RealmDirective,      AcheronObject,  RealmDirective)
+    ACH_REGISTER_CLASS(Actor,               AcheronObject,  Object)
+    ACH_REGISTER_CLASS(GameMode,            AcheronObject,  RealmDirective)
     ACH_REGISTER_CLASS(FreeRoamDirective,   RealmDirective, RealmDirective)
     ACH_REGISTER_CLASS(ArenaTrialDirective, RealmDirective, RealmDirective)
     ACH_REGISTER_CLASS(DemolitionDirective, RealmDirective, RealmDirective)

@@ -10,7 +10,7 @@
 
 namespace acheron
 {
-    constexpr u32 kMaxBones = 64;
+    constexpr u32 kMaxBones = 256;
 
     struct SkeletonTag {};
     struct AnimationClipTag {};
@@ -107,6 +107,51 @@ namespace acheron
             const Vec3& targetModelPos,
             const Vec3& poleHintModelDir,
             f32 weight = 1.0f);
+
+        // Model-space Head/Neck/Chest Look-At IK within natural anatomical cone limits
+        static void solveLookAtIK(
+            const Skeleton& skeleton,
+            std::vector<BonePose>& inOutLocalPoses,
+            const Vec3& targetModelPos,
+            f32 weight = 1.0f);
+    };
+
+    // Motion Matching Pose Feature Database (queries continuous velocity/facing/speed cost across clips)
+    struct MotionFeaturePose
+    {
+        std::string clipName;
+        f32 time{ 0.0f };
+        f32 speed{ 0.0f };
+        Vec3 velDirLocal{ 0.0f, 0.0f, 1.0f };
+        Vec3 facingDir{ 0.0f, 0.0f, 1.0f };
+    };
+
+    struct MotionMatchResult
+    {
+        std::string clipName;
+        f32 time{ 0.0f };
+        f32 cost{ 1e9f };
+        bool found{ false };
+    };
+
+    class MotionMatchingDatabase final
+    {
+    public:
+        void clear() noexcept { m_entries.clear(); }
+        void addEntry(MotionFeaturePose entry) { m_entries.push_back(std::move(entry)); }
+        void buildFromLocomotionClips(
+            const Skeleton& skeleton,
+            const std::vector<const AnimationClip*>& clips);
+
+        [[nodiscard]] MotionMatchResult query(
+            f32 desiredSpeed,
+            const Vec3& desiredVelDirLocal,
+            const std::string& currentClip = {}) const noexcept;
+
+        [[nodiscard]] usize entryCount() const noexcept { return m_entries.size(); }
+
+    private:
+        std::vector<MotionFeaturePose> m_entries;
     };
 
     // Animation State Machine (smooth blended clip selection driven by gameplay parameters)

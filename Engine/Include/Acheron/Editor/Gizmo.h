@@ -54,13 +54,15 @@ namespace acheron
         i32 m_activeAxis{ -1 };
         bool m_dragging{ false };
         bool m_justFinished{ false };
+        bool m_isPlaneDrag{ false };
 
         Vec3 m_dragStartPos{};
         Quat m_dragStartRot{};
         Vec3 m_dragStartScale{};
         f32  m_dragStartParam{ 0.0f };
-        Vec3 m_dragStartHitDir{};
+        Vec3 m_dragStartHitDir{ Vec3::unitX() };
         Vec3 m_dragAxisDir{};
         Vec3 m_dragOrigin{};
+        Vec3 m_dragPlaneNormal{ Vec3::unitY() };
     };
 }

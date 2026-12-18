@@ -23,6 +23,10 @@ namespace acheron::rhi
         bool supportsRaytracing{ false };
         bool supportsInlineRaytracing{ false };
         bool supportsMeshShaders{ false };
+        bool supportsVrsTier2{ false };
+        bool supportsAsyncCompute{ false };
+        bool supportsAtomic64{ false };
+        u32  vrsTileSize{ 16 };
         std::string maxShaderModel;
     };
 
@@ -30,9 +34,9 @@ namespace acheron::rhi
     {
     public:
         static constexpr u32 kBindlessTextureCapacity = 256;
-        static constexpr u32 kTotalSrvHeapCapacity    = 1024;
-        static constexpr u32 kRtvHeapCapacity         = 64;
-        static constexpr u32 kDsvHeapCapacity         = 32;
+        static constexpr u32 kTotalSrvHeapCapacity    = 2048;
+        static constexpr u32 kRtvHeapCapacity         = 256;
+        static constexpr u32 kDsvHeapCapacity         = 64;
 
         explicit D3D12Device(const DeviceDesc& desc);
         ~D3D12Device();
@@ -54,6 +58,7 @@ namespace acheron::rhi
         [[nodiscard]] ID3D12Device* device() const noexcept { return m_device.Get(); }
         [[nodiscard]] ID3D12Device5* device5() const noexcept { return m_device5.Get(); }
         [[nodiscard]] ID3D12CommandQueue* graphicsQueue() const noexcept { return m_graphicsQueue.Get(); }
+        [[nodiscard]] ID3D12CommandQueue* computeQueue() const noexcept { return m_computeQueue.Get(); }
 
         [[nodiscard]] DescriptorHeap& rtvHeap() noexcept { return m_rtvHeap; }
         [[nodiscard]] DescriptorHeap& dsvHeap() noexcept { return m_dsvHeap; }
@@ -61,6 +66,7 @@ namespace acheron::rhi
 
         [[nodiscard]] const AdapterInfo& adapterInfo() const noexcept { return m_adapterInfo; }
         [[nodiscard]] u64 gpuTimestampFrequency() const noexcept { return m_timestampFreq; }
+        [[nodiscard]] u64 computeTimestampFrequency() const noexcept { return m_computeTimestampFreq; }
         [[nodiscard]] bool debugLayerEnabled() const noexcept { return m_debugLayerEnabled; }
         [[nodiscard]] u32 totalValidationErrors() const noexcept { return m_validationErrors; }
 
@@ -73,6 +79,7 @@ namespace acheron::rhi
         ComPtr<ID3D12Device5> m_device5;
         ComPtr<ID3D12InfoQueue> m_infoQueue;
         ComPtr<ID3D12CommandQueue> m_graphicsQueue;
+        ComPtr<ID3D12CommandQueue> m_computeQueue;
 
         // Immediate execution context (static uploads, mip copies, screenshots)
         ComPtr<ID3D12CommandAllocator> m_uploadAllocator;
@@ -96,6 +103,7 @@ namespace acheron::rhi
 
         AdapterInfo m_adapterInfo{};
         u64 m_timestampFreq{ 1 };
+        u64 m_computeTimestampFreq{ 1 };
         bool m_debugLayerEnabled{ false };
         u32 m_validationErrors{ 0 };
     };

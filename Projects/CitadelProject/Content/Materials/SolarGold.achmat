@@ -1,0 +1,23 @@
+{
+  "format": "AcheronMaterial",
+  "version": 1,
+  "name": "SolarGold",
+  "baseColor": [1.0000, 0.8000, 0.3200, 1.0000],
+  "metallic": 1.0000,
+  "roughness": 0.1600,
+  "ao": 1.0000,
+  "normalStrength": 1.0000,
+  "clearcoat": 0.7500,
+  "clearcoatRoughness": 0.0600,
+  "emissiveColor": [0.0000, 0.0000, 0.0000],
+  "emissiveStrength": 0.0000,
+  "subsurfaceStrength": 0.0000,
+  "windStrength": 0.0000,
+  "uvTiling": [2.0000, 2.0000],
+  "uvOffset": [0.0000, 0.0000],
+  "albedoTexName": "BrushedMetal_Albedo",
+  "normalTexName": "BrushedMetal_Normal",
+  "mrTexName": "BrushedMetal_MR",
+  "prismShaderName": "",
+  "doubleSided": false
+}

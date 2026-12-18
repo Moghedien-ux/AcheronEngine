@@ -81,10 +81,10 @@ namespace acheron
         }
     }
 
-    EditorUI::EditorUI(rhi::D3D12Device& device, HWND hwnd)
+    EditorUI::EditorUI(rhi::D3D12Device& device, HWND hwnd, DXGI_FORMAT backBufferFormat)
         : m_device(device)
     {
-        m_ui = std::make_unique<ui::AcheronUI>(device, hwnd);
+        m_ui = std::make_unique<ui::AcheronUI>(device, hwnd, backBufferFormat);
         m_forgeProps.push_back({ "pulseSpeed", "Pulse Speed", PropertyType::Float, "2.5f" });
         m_forgeProps.push_back({ "energyColor", "Energy Color", PropertyType::Color3, "{ 0.2f, 0.85f, 1.0f }" });
         m_forgeProps.push_back({ "activeOnSpawn", "Active On Spawn", PropertyType::Bool, "true" });
@@ -229,6 +229,12 @@ namespace acheron
         // Center 3D Viewport Frame & Floating HUD / 3D Orientation ViewCube
         drawViewportOverlays(engine, vpRect);
 
+        // Script Editor Floating Windows (overlay layer, detachable from bottom dock)
+        ui.setLayer(ui::DrawLayer::Overlay);
+        drawScriptEditorWindow(engine);
+        drawAssetEditorWindow(engine);
+        ui.setLayer(ui::DrawLayer::Base);
+
         if (engine.mode() != EngineMode::Edit)
         {
             drawPlayModeHud(engine, vpRect);
@@ -252,7 +258,7 @@ namespace acheron
         // Brand emblem
         ui.drawCircle({ r.x + 15.0f, r.y + r.h * 0.5f }, 5.0f, Theme::accentAmber, Theme::accentCyan.withAlpha(0.7f), 1.0f, 3.0f);
         ui.drawText({ r.x + 26.0f, r.y + 6.0f }, "ACHERON", FontId::Bold, Theme::textPrimary);
-        ui.drawText({ r.x + 100.0f, r.y + 7.0f }, "10.0", FontId::Small, Theme::accentCyan);
+        ui.drawText({ r.x + 100.0f, r.y + 7.0f }, "15.0", FontId::Small, Theme::accentCyan);
 
         static constexpr const char* kMenus[] = { "File", "Edit", "Create", "Tools", "View", "Build", "Help" };
         f32 mx = r.x + 134.0f;
@@ -1015,6 +1021,98 @@ namespace acheron
         auto& ui = *m_ui;
         ui.setLayer(DrawLayer::Overlay);
 
+        // --- Viewport right-click context menu ---
+        if (ui.mousePressed(1) && vp.contains(ui.mousePos()))
+        {
+            m_vpRbDown = true; m_vpRbDrag = false; m_vpRbDownPos = ui.mousePos();
+        }
+        if (m_vpRbDown && ui.mouseDown(1) && (ui.mousePos() - m_vpRbDownPos).length() > 4.0f)
+            m_vpRbDrag = true;
+        const u64 vpPopId = ui.makeId("viewport_ctx_menu");
+        if (m_vpRbDown && ui.mouseReleased(1))
+        {
+            if (!m_vpRbDrag && vp.contains(ui.mousePos())) ui.openPopup(vpPopId, ui.mousePos());
+            m_vpRbDown = false;
+        }
+        if (ui.isPopupOpen(vpPopId))
+        {
+            const Vec2 anchor = ui.popupAnchor();
+            ui.deferPopupDraw([this, &engine, vpPopId, anchor]() {
+                auto& u = *m_ui;
+                const Rect popR{ std::clamp(anchor.x, 4.0f, u.screenWidth() - 230.0f),
+                                 std::clamp(anchor.y, 4.0f, u.screenHeight() - 320.0f), 226.0f, 340.0f };
+                u.registerPanelRect(popR);
+                u.drawRect(popR, Theme::bgElevated, 8.0f, Theme::borderStrong, 1.5f, 16.0f);
+
+                f32 cy = popR.y + 8.0f;
+                const f32 itemH = 26.0f;
+                const f32 padX = 12.0f;
+
+                auto section = [&](const char* h) {
+                    u.drawText({ popR.x + padX, cy + 3.0f }, h, FontId::Small, Theme::textMuted);
+                    cy += 20.0f;
+                    u.drawLine({ popR.x + padX, cy }, { popR.right() - padX, cy }, 1.0f, Theme::borderSubtle);
+                    cy += 6.0f;
+                };
+
+                auto item = [&](const char* label, const char* shortcut, std::function<void()> fn, bool enabled = true) {
+                    const Rect rr{ popR.x + 4.0f, cy, popR.w - 8.0f, itemH };
+                    const bool h = enabled && rr.contains(u.mousePos());
+                    if (h) u.drawRect(rr, Theme::accentCyanDk.withAlpha(0.50f), 5.0f);
+                    else if (!enabled) u.drawRect(rr, Theme::bgSurface.withAlpha(0.3f), 5.0f);
+                    u.drawTextAligned({ rr.x + padX, rr.y, rr.w - padX - 60.0f, rr.h },
+                        label, FontId::Regular, enabled ? (h ? Color::hex(0xFFFFFF) : Theme::textPrimary) : Theme::textMuted, TextAlign::Left, 0.0f);
+                    if (shortcut && shortcut[0])
+                        u.drawTextAligned({ rr.x, rr.y, rr.w - padX, rr.h }, shortcut, FontId::Small, Theme::textMuted, TextAlign::Right, 0.0f);
+                    if (enabled && h && u.mousePressed(0)) { fn(); u.closePopup(vpPopId); }
+                    cy += itemH;
+                };
+
+                auto dropPos = [&]() {
+                    Vec3 p = engine.camera().position() + engine.camera().forward() * 6.0f;
+                    p.y = engine.scene().sampleGroundHeight(p.x, p.z);
+                    return p;
+                };
+
+                const bool hasSel = engine.selectedEntity().isValid();
+
+                // --- CREATE ---
+                section("CREATE");
+                item("Cube",          "", [&]() { engine.pushUndoSnapshot(); auto e = engine.scene().spawnPrimitive(engine.assets(), "Cube", "Cube", "BrushedGold", dropPos()); engine.setSelectedEntity(e); });
+                item("Sphere",        "", [&]() { engine.pushUndoSnapshot(); auto e = engine.scene().spawnPrimitive(engine.assets(), "Sphere", "Sphere", "BrushedGold", dropPos()); engine.setSelectedEntity(e); });
+                item("Cylinder",      "", [&]() { engine.pushUndoSnapshot(); auto e = engine.scene().spawnPrimitive(engine.assets(), "Cylinder", "Cylinder", "BrushedSteel", dropPos()); engine.setSelectedEntity(e); });
+                item("Ancient Column","", [&]() { engine.pushUndoSnapshot(); auto e = engine.scene().spawnWorldProp(engine.assets(), "AncientColumn", "AncientColumn", dropPos()); engine.setSelectedEntity(e); });
+                item("Stone Lantern", "", [&]() { engine.pushUndoSnapshot(); auto e = engine.scene().spawnWorldProp(engine.assets(), "Stone_Lantern", "StoneLantern", dropPos()); engine.setSelectedEntity(e); });
+                item("Point Light",   "", [&]() {
+                    engine.pushUndoSnapshot();
+                    const auto e = engine.scene().createEntity("PointLight");
+                    auto& tr = engine.scene().registry().get<ecs::TransformComponent>(e);
+                    tr.position = dropPos();
+                    auto& l = engine.scene().registry().emplace<ecs::LightComponent>(e);
+                    l.type = ecs::LightType::Point; l.color = { 1.0f, 0.85f, 0.55f }; l.intensity = 18.0f; l.range = 16.0f;
+                    engine.scene().updateWorldTransforms();
+                    engine.setSelectedEntity(e);
+                });
+                cy += 6.0f;
+
+                // --- TRANSFORM ---
+                section("TRANSFORM");
+                item("Focus Camera",   "F", [&]() { if (hasSel) { if (const auto* tr = engine.scene().registry().tryGet<ecs::TransformComponent>(engine.selectedEntity())) engine.camera().focusOn(tr->worldPosition, 6.0f); } }, hasSel);
+                item("Snap to Ground", "End", [&]() { if (hasSel) engine.snapEntityToGround(engine.selectedEntity()); }, hasSel);
+                item("Duplicate",      "Ctrl+D", [&]() { if (hasSel) { engine.pushUndoSnapshot(); engine.setSelectedEntity(engine.scene().duplicateEntity(engine.selectedEntity())); } }, hasSel);
+                item("Delete",         "Del", [&]() { if (hasSel) { engine.pushUndoSnapshot(); auto e = engine.selectedEntity(); engine.setSelectedEntity(ecs::kNullEntity); engine.scene().destroyEntity(e); } }, hasSel);
+                cy += 6.0f;
+
+                // --- VIEW ---
+                section("VIEW");
+                item("Toggle Wireframe", "Z", [&]() { engine.renderer().settings().wireframeMode = !engine.renderer().settings().wireframeMode; });
+                item("Reset Camera", "", [&]() { engine.camera().reset(); });
+                item("Orbit Selected", "", [&]() { if (hasSel) { if (const auto* tr = engine.scene().registry().tryGet<ecs::TransformComponent>(engine.selectedEntity())) engine.camera().focusOn(tr->worldPosition, 10.0f); } }, hasSel);
+
+                if (u.mousePressed(0) && !popR.contains(u.mousePos())) u.closePopup(vpPopId);
+            });
+        }
+
         // Viewport Accent Border
         Color borderCol = Theme::borderSubtle;
         if (engine.mode() == EngineMode::Play)                        borderCol = Theme::accentEmerald;
@@ -1054,11 +1152,12 @@ namespace acheron
             }
             bx += 114.0f;
 
-            // Shading / G-Buffer / DXR / Volumetric Debug View Selector
+            // Shading / G-Buffer / DXR / Volumetric / Meshlet Debug View Selector
             static const std::vector<std::string> kShadingModes = {
                 "Lit + DXR 1.1", "Wireframe", "Albedo", "World Normals", "Roughness",
                 "Metallic", "Shadows", "CSM Cascades", "Screen GTAO",
-                "DXR RT Shadows", "DXR RT AO", "DXR Sky Bounce", "Volumetric Fog", "DXR Reflections"
+                "DXR RT Shadows", "DXR RT AO", "DXR Sky Bounce", "Volumetric Fog", "DXR Reflections",
+                "Meshlet Clusters", "Meshlet LOD"
             };
             i32 shIdx = engine.renderer().settings().wireframeMode ? 1 : static_cast<i32>(engine.renderer().settings().debugViewMode);
             if (!engine.renderer().settings().wireframeMode && shIdx >= 1) shIdx += 1;
@@ -1260,7 +1359,7 @@ namespace acheron
                 u.registerPanelRect(modal);
                 u.drawRect(modal, Theme::bgPanel, 8.0f, Theme::accentCyan, 1.5f, 16.0f);
 
-                u.drawText({ modal.x + 18.0f, modal.y + 14.0f }, "Acheron Studio 10.0 — Controls & Hotkeys", FontId::Bold, Theme::accentCyan);
+                u.drawText({ modal.x + 18.0f, modal.y + 14.0f }, "Acheron Studio 15.0 — Controls & Hotkeys", FontId::Bold, Theme::accentCyan);
                 u.drawLine({ modal.x + 14.0f, modal.y + 40.0f }, { modal.right() - 14.0f, modal.y + 40.0f }, 1.0f, Theme::borderSubtle);
 
                 static constexpr const char* kLines[] = {

@@ -1,0 +1,7 @@
+{
+  "name": "CitadelProject",
+  "version": "1.0.0",
+  "engineVersion": "5.0.0",
+  "startupScene": "Content/Realms/CitadelHighland.achscene",
+  "raytracingDefault": true
+}

@@ -86,7 +86,10 @@ namespace acheron
         i32 initialBottomTab{ 0 };
         i32 initialDebugView{ 0 };
         bool enableBokehDof{ false };
+        bool enableHdr10{ false };
         f32 renderScale{ 1.0f };
+        f32 initialTimeOfDay{ -1.0f };
+        HICON hIcon{ nullptr };
     };
 
     class Engine final : NonCopyable

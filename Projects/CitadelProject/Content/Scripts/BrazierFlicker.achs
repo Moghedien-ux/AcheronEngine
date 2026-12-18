@@ -1,0 +1,21 @@
+// AcheronScript (.achs) — Dynamic Brazier Firelight Flicker & Ember Sparks
+// Hot-reloads automatically when saved in Script Studio (Ctrl+S)!
+
+var baseIntensity = 22.0;
+var seed = 0.0;
+
+fn onStart() {
+    seed = getPosX() * 1.7 + getPosZ() * 2.3;
+    log("BrazierFlicker initialized on entity!");
+}
+
+fn onUpdate(dt) {
+    var t = time() + seed;
+    var wave1 = sin(t * 7.3) * 0.55;
+    var wave2 = sin(t * 16.4 + 1.2) * 0.30;
+    var wave3 = cos(t * 27.1) * 0.15;
+    var flicker = 1.0 + (wave1 + wave2 + wave3) * 0.24;
+
+    setLightIntensity(baseIntensity * flicker);
+    setLightColor(1.0, 0.44 + flicker * 0.10, 0.11 + flicker * 0.03);
+}

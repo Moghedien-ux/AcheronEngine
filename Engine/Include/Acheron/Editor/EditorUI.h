@@ -4,6 +4,7 @@
 #include <Acheron/Core/Types.h>
 #include <Acheron/ECS/Entity.h>
 #include <Acheron/Gameplay/GameplayFramework.h>
+#include <Acheron/Project/ProjectManager.h>
 #include <Acheron/RHI/D3D12Device.h>
 #include <Acheron/Renderer/RenderCamera.h>
 #include <Acheron/UI/AcheronUI.h>
@@ -21,7 +22,8 @@ namespace acheron
     class EditorUI final : NonCopyable
     {
     public:
-        EditorUI(rhi::D3D12Device& device, HWND hwnd);
+        EditorUI(rhi::D3D12Device& device, HWND hwnd,
+                 DXGI_FORMAT backBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM);
         ~EditorUI();
 
         bool handleWin32Message(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
@@ -77,6 +79,12 @@ namespace acheron
         void drawConduitGraphTab(Engine& engine, ui::Rect r);
         void drawPrismGraphTab(Engine& engine, ui::Rect r);
 
+        // Script Editor Floating Window (detachable from bottom dock)
+        void drawScriptEditorWindow(Engine& engine);
+
+        // Asset Editor Floating Window (detachable from Content Browser, linked to main editor)
+        void drawAssetEditorWindow(Engine& engine);
+
         rhi::D3D12Device& m_device;
         std::unique_ptr<ui::AcheronUI> m_ui;
         ViewportRect m_viewportRect{ 0.0f, 0.0f, 1600.0f, 920.0f };
@@ -94,7 +102,51 @@ namespace acheron
         std::string m_hierarchyFilter;
         ecs::EntityId m_draggedEntity{ ecs::kNullEntity };
         ecs::EntityId m_ctxEntity{ ecs::kNullEntity };
+        bool m_vpRbDown{ false };
+        bool m_vpRbDrag{ false };
+        Vec2 m_vpRbDownPos{};
         bool m_uniformScale{ false };
+
+        // Script Editor Floating Windows (multiple simultaneous editors)
+        struct ScriptEditorWindow
+        {
+            std::string path;
+            std::string text;
+            bool dirty{ false };
+            bool open{ false };
+            bool focused{ false };
+            ui::Rect rect = { 120.0f, 100.0f, 900.0f, 650.0f };
+            bool dragging{ false };
+            Vec2 dragOffset{};
+            i32  scrollY{ 0 };
+            i32  cursorLine{ 1 };
+            i32  cursorCol{ 1 };
+            bool findReplaceOpen{ false };
+            std::string findText;
+            std::string replaceText;
+        };
+        std::vector<ScriptEditorWindow> m_scriptEditors;
+        std::string m_scriptFindText;
+        std::string m_scriptReplaceText;
+
+        // Asset Editor Floating Windows (detachable from Content Browser, linked to main editor)
+        struct AssetEditorWindow
+        {
+            std::string path;          // Project-relative asset path
+            ContentAssetKind kind{ ContentAssetKind::Scene };
+            bool open{ false };
+            bool dragging{ false };
+            Vec2 dragOffset{};
+            ui::Rect rect = { 140.0f, 120.0f, 1000.0f, 700.0f };
+            i32  scrollY{ 0 };
+            std::string statusMsg{ "Ready" };
+            bool statusOk{ true };
+            // Hierarchy tree state for component parent-child view
+            std::string hierarchyFilter;
+            ecs::EntityId selectedEntity{ ecs::kNullEntity };
+            bool showComponentTree{ true };
+        };
+        std::vector<AssetEditorWindow> m_assetEditors;
 
         // Conduit Visual Scripting Canvas state
         Vec2 m_conduitPan{ 20.0f, 18.0f };

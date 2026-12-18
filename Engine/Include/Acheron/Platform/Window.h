@@ -14,6 +14,7 @@ namespace acheron
         u32 width{ 1600 };
         u32 height{ 920 };
         bool startMaximized{ false };
+        HICON hIcon{ nullptr };
     };
 
     class Window final : NonCopyable

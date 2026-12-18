@@ -169,6 +169,100 @@ namespace acheron::rhi
         return tex;
     }
 
+    GpuTexture GpuTexture::createStorage2D(
+        D3D12Device& device,
+        u32 width, u32 height,
+        DXGI_FORMAT format,
+        std::wstring_view debugName)
+    {
+        GpuTexture tex;
+        tex.m_device    = &device;
+        tex.m_extent    = { (std::max)(width, 1u), (std::max)(height, 1u) };
+        tex.m_format    = format;
+        tex.m_mipLevels = 1;
+        tex.m_state     = D3D12_RESOURCE_STATE_COMMON;
+
+        const auto heap = heapProps(D3D12_HEAP_TYPE_DEFAULT);
+        const auto desc = tex2DResourceDesc(
+            tex.m_extent.width, tex.m_extent.height, format, 1, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
+
+        checkHr(device.device()->CreateCommittedResource(
+            &heap, D3D12_HEAP_FLAG_NONE, &desc, tex.m_state, nullptr, IID_PPV_ARGS(&tex.m_resource)), "CreateStorage2D");
+        setDebugName(tex.m_resource.Get(), debugName);
+
+        tex.m_srv = device.srvHeap().allocate();
+        D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+        srvDesc.Format                  = format;
+        srvDesc.ViewDimension           = D3D12_SRV_DIMENSION_TEXTURE2D;
+        srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+        srvDesc.Texture2D.MipLevels     = 1;
+        device.device()->CreateShaderResourceView(tex.m_resource.Get(), &srvDesc, tex.m_srv.cpu);
+
+        tex.m_uav = device.srvHeap().allocate();
+        D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
+        uavDesc.Format        = format;
+        uavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
+        device.device()->CreateUnorderedAccessView(tex.m_resource.Get(), nullptr, &uavDesc, tex.m_uav.cpu);
+
+        return tex;
+    }
+
+    GpuTexture GpuTexture::createVolume3D(
+        D3D12Device& device,
+        u32 width, u32 height, u32 depth,
+        DXGI_FORMAT format,
+        bool allowUav,
+        std::wstring_view debugName)
+    {
+        GpuTexture tex;
+        tex.m_device    = &device;
+        tex.m_extent    = { (std::max)(width, 1u), (std::max)(height, 1u) };
+        tex.m_format    = format;
+        tex.m_mipLevels = 1;
+        tex.m_state     = D3D12_RESOURCE_STATE_COMMON;
+
+        const u32 safeDepth = (std::max)(depth, 1u);
+        D3D12_RESOURCE_DESC desc{};
+        desc.Dimension          = D3D12_RESOURCE_DIMENSION_TEXTURE3D;
+        desc.Width              = tex.m_extent.width;
+        desc.Height             = tex.m_extent.height;
+        desc.DepthOrArraySize   = static_cast<UINT16>(safeDepth);
+        desc.MipLevels          = 1;
+        desc.Format             = format;
+        desc.SampleDesc.Count   = 1;
+        desc.Layout             = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+        desc.Flags              = allowUav ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
+
+        const auto heap = heapProps(D3D12_HEAP_TYPE_DEFAULT);
+        checkHr(device.device()->CreateCommittedResource(
+            &heap, D3D12_HEAP_FLAG_NONE, &desc, tex.m_state, nullptr, IID_PPV_ARGS(&tex.m_resource)), "CreateVolume3D");
+        setDebugName(tex.m_resource.Get(), debugName);
+
+        tex.m_srv = device.srvHeap().allocate();
+        D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+        srvDesc.Format                    = format;
+        srvDesc.ViewDimension             = D3D12_SRV_DIMENSION_TEXTURE3D;
+        srvDesc.Shader4ComponentMapping   = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+        srvDesc.Texture3D.MostDetailedMip = 0;
+        srvDesc.Texture3D.MipLevels       = 1;
+        srvDesc.Texture3D.ResourceMinLODClamp = 0.0f;
+        device.device()->CreateShaderResourceView(tex.m_resource.Get(), &srvDesc, tex.m_srv.cpu);
+
+        if (allowUav)
+        {
+            tex.m_uav = device.srvHeap().allocate();
+            D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
+            uavDesc.Format              = format;
+            uavDesc.ViewDimension       = D3D12_UAV_DIMENSION_TEXTURE3D;
+            uavDesc.Texture3D.MipSlice  = 0;
+            uavDesc.Texture3D.FirstWSlice = 0;
+            uavDesc.Texture3D.WSize     = safeDepth;
+            device.device()->CreateUnorderedAccessView(tex.m_resource.Get(), nullptr, &uavDesc, tex.m_uav.cpu);
+        }
+
+        return tex;
+    }
+
     GpuTexture GpuTexture::createDepthStencil(
         D3D12Device& device,
         u32 width, u32 height,
@@ -230,7 +324,7 @@ namespace acheron::rhi
         tex.m_extent    = { width, height };
         tex.m_format    = srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
         tex.m_mipLevels = generateMips ? computeMipLevels(width, height) : 1;
-        tex.m_state     = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+        tex.m_state     = D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE;
 
         const auto heap = heapProps(D3D12_HEAP_TYPE_DEFAULT);
         const auto desc = tex2DResourceDesc(width, height, tex.m_format, tex.m_mipLevels, D3D12_RESOURCE_FLAG_NONE);
@@ -305,7 +399,7 @@ namespace acheron::rhi
                 cmd->CopyTextureRegion(&dstLoc, 0, 0, 0, &srcLoc, nullptr);
             }
             const auto barrier = makeTransitionBarrier(tex.m_resource.Get(),
-                D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+                D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE);
             cmd->ResourceBarrier(1, &barrier);
         });
 
@@ -323,45 +417,86 @@ namespace acheron::rhi
         return tex;
     }
 
-    Result<GpuTexture> GpuTexture::loadFromFileWIC(D3D12Device& device, const std::string& filePath, bool srgb)
+    namespace
     {
-        HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-        (void)hr;
-
-        ComPtr<IWICImagingFactory> wicFactory;
-        hr = CoCreateInstance(CLSID_WICImagingFactory2, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wicFactory));
-        if (FAILED(hr))
+        Result<std::vector<u8>> decodeWicFromDecoder(
+            IWICImagingFactory* wicFactory,
+            IWICBitmapDecoder* decoder,
+            u32& outWidth,
+            u32& outHeight,
+            std::string_view context)
         {
-            hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wicFactory));
-        }
-        if (FAILED(hr)) return std::unexpected("Failed to create WIC Imaging Factory.");
+            ComPtr<IWICBitmapFrameDecode> frame;
+            if (FAILED(decoder->GetFrame(0, &frame)))
+                return std::unexpected("Failed to read WIC frame 0: " + std::string(context));
 
+            UINT w = 0, h = 0;
+            frame->GetSize(&w, &h);
+            if (w == 0 || h == 0)
+                return std::unexpected("Invalid image dimensions in: " + std::string(context));
+
+            ComPtr<IWICFormatConverter> converter;
+            if (FAILED(wicFactory->CreateFormatConverter(&converter)))
+                return std::unexpected("Failed to create WIC format converter.");
+
+            if (FAILED(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA,
+                    WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom)))
+                return std::unexpected("Failed to convert image to RGBA8: " + std::string(context));
+
+            std::vector<u8> pixels(static_cast<usize>(w) * h * 4);
+            if (FAILED(converter->CopyPixels(nullptr, w * 4, static_cast<UINT>(pixels.size()), pixels.data())))
+                return std::unexpected("Failed to copy WIC pixels: " + std::string(context));
+
+            outWidth  = static_cast<u32>(w);
+            outHeight = static_cast<u32>(h);
+            return pixels;
+        }
+
+        Result<ComPtr<IWICImagingFactory>> createWicFactory()
+        {
+            (void)CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+            ComPtr<IWICImagingFactory> wicFactory;
+            HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory2, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wicFactory));
+            if (FAILED(hr))
+                hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wicFactory));
+            if (FAILED(hr)) return std::unexpected("Failed to create WIC Imaging Factory.");
+            return wicFactory;
+        }
+    }
+
+    Result<std::vector<u8>> GpuTexture::decodeFileWIC(const std::string& filePath, u32& outWidth, u32& outHeight)
+    {
+        auto facRes = createWicFactory();
+        if (!facRes) return std::unexpected(facRes.error());
         const std::wstring wPath = utf8ToWide(filePath);
         ComPtr<IWICBitmapDecoder> decoder;
-        hr = wicFactory->CreateDecoderFromFilename(wPath.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnLoad, &decoder);
-        if (FAILED(hr)) return std::unexpected("Failed to decode image file: " + filePath);
+        if (FAILED((*facRes)->CreateDecoderFromFilename(wPath.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnLoad, &decoder)))
+            return std::unexpected("Failed to decode image file: " + filePath);
+        return decodeWicFromDecoder(facRes->Get(), decoder.Get(), outWidth, outHeight, filePath);
+    }
 
-        ComPtr<IWICBitmapFrameDecode> frame;
-        hr = decoder->GetFrame(0, &frame);
-        if (FAILED(hr)) return std::unexpected("Failed to read WIC frame 0: " + filePath);
+    Result<std::vector<u8>> GpuTexture::decodeMemoryWIC(const u8* imageBytes, usize byteCount, u32& outWidth, u32& outHeight)
+    {
+        if (!imageBytes || byteCount == 0) return std::unexpected("Empty image memory buffer.");
+        auto facRes = createWicFactory();
+        if (!facRes) return std::unexpected(facRes.error());
+        ComPtr<IWICStream> stream;
+        if (FAILED((*facRes)->CreateStream(&stream)))
+            return std::unexpected("Failed to create WIC memory stream.");
+        if (FAILED(stream->InitializeFromMemory(const_cast<BYTE*>(imageBytes), static_cast<DWORD>(byteCount))))
+            return std::unexpected("Failed to initialize WIC memory stream.");
+        ComPtr<IWICBitmapDecoder> decoder;
+        if (FAILED((*facRes)->CreateDecoderFromStream(stream.Get(), nullptr, WICDecodeMetadataCacheOnLoad, &decoder)))
+            return std::unexpected("Failed to decode embedded image stream.");
+        return decodeWicFromDecoder(facRes->Get(), decoder.Get(), outWidth, outHeight, "EmbeddedTex");
+    }
 
-        UINT w = 0, h = 0;
-        frame->GetSize(&w, &h);
-        if (w == 0 || h == 0) return std::unexpected("Invalid image dimensions in: " + filePath);
-
-        ComPtr<IWICFormatConverter> converter;
-        hr = wicFactory->CreateFormatConverter(&converter);
-        if (FAILED(hr)) return std::unexpected("Failed to create WIC format converter.");
-
-        hr = converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA,
-            WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom);
-        if (FAILED(hr)) return std::unexpected("Failed to convert image to RGBA8: " + filePath);
-
-        std::vector<u8> pixels(static_cast<usize>(w) * h * 4);
-        hr = converter->CopyPixels(nullptr, w * 4, static_cast<UINT>(pixels.size()), pixels.data());
-        if (FAILED(hr)) return std::unexpected("Failed to copy WIC pixels: " + filePath);
-
-        return createTexture2D(device, w, h, pixels.data(), srgb, true, wPath);
+    Result<GpuTexture> GpuTexture::loadFromFileWIC(D3D12Device& device, const std::string& filePath, bool srgb)
+    {
+        u32 w = 0, h = 0;
+        auto pixels = decodeFileWIC(filePath, w, h);
+        if (!pixels) return std::unexpected(pixels.error());
+        return createTexture2D(device, w, h, pixels->data(), srgb, true, utf8ToWide(filePath));
     }
 
     Result<GpuTexture> GpuTexture::loadFromMemoryWIC(
@@ -371,50 +506,10 @@ namespace acheron::rhi
         bool srgb,
         std::wstring_view debugName)
     {
-        if (!imageBytes || byteCount == 0) return std::unexpected("Empty image memory buffer.");
-        HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-        (void)hr;
-
-        ComPtr<IWICImagingFactory> wicFactory;
-        hr = CoCreateInstance(CLSID_WICImagingFactory2, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wicFactory));
-        if (FAILED(hr))
-        {
-            hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wicFactory));
-        }
-        if (FAILED(hr)) return std::unexpected("Failed to create WIC Imaging Factory.");
-
-        ComPtr<IWICStream> stream;
-        hr = wicFactory->CreateStream(&stream);
-        if (FAILED(hr)) return std::unexpected("Failed to create WIC memory stream.");
-
-        hr = stream->InitializeFromMemory(const_cast<BYTE*>(imageBytes), static_cast<DWORD>(byteCount));
-        if (FAILED(hr)) return std::unexpected("Failed to initialize WIC memory stream.");
-
-        ComPtr<IWICBitmapDecoder> decoder;
-        hr = wicFactory->CreateDecoderFromStream(stream.Get(), nullptr, WICDecodeMetadataCacheOnLoad, &decoder);
-        if (FAILED(hr)) return std::unexpected("Failed to decode embedded image stream.");
-
-        ComPtr<IWICBitmapFrameDecode> frame;
-        hr = decoder->GetFrame(0, &frame);
-        if (FAILED(hr)) return std::unexpected("Failed to read embedded WIC frame 0.");
-
-        UINT w = 0, h = 0;
-        frame->GetSize(&w, &h);
-        if (w == 0 || h == 0) return std::unexpected("Invalid embedded image dimensions.");
-
-        ComPtr<IWICFormatConverter> converter;
-        hr = wicFactory->CreateFormatConverter(&converter);
-        if (FAILED(hr)) return std::unexpected("Failed to create WIC format converter.");
-
-        hr = converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA,
-            WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom);
-        if (FAILED(hr)) return std::unexpected("Failed to convert embedded image to RGBA8.");
-
-        std::vector<u8> pixels(static_cast<usize>(w) * h * 4);
-        hr = converter->CopyPixels(nullptr, w * 4, static_cast<UINT>(pixels.size()), pixels.data());
-        if (FAILED(hr)) return std::unexpected("Failed to copy embedded WIC pixels.");
-
-        return createTexture2D(device, w, h, pixels.data(), srgb, true, debugName);
+        u32 w = 0, h = 0;
+        auto pixels = decodeMemoryWIC(imageBytes, byteCount, w, h);
+        if (!pixels) return std::unexpected(pixels.error());
+        return createTexture2D(device, w, h, pixels->data(), srgb, true, debugName);
     }
 
     bool saveTextureToBmp(
@@ -502,14 +597,25 @@ namespace acheron::rhi
         out.write(reinterpret_cast<const char*>(&bih), sizeof(bih));
 
         std::vector<u8> rowBuf(bmpRowStride, 0);
+        const bool isR10G10B10A2 = (srcDesc.Format == DXGI_FORMAT_R10G10B10A2_UNORM);
         for (i32 y = static_cast<i32>(height) - 1; y >= 0; --y)
         {
             const u8* srcRow = mapped + static_cast<usize>(y) * fp.Footprint.RowPitch;
             for (u32 x = 0; x < width; ++x)
             {
-                rowBuf[x * 3 + 0] = srcRow[x * 4 + 2]; // B
-                rowBuf[x * 3 + 1] = srcRow[x * 4 + 1]; // G
-                rowBuf[x * 3 + 2] = srcRow[x * 4 + 0]; // R
+                if (isR10G10B10A2)
+                {
+                    const u32 w = *reinterpret_cast<const u32*>(srcRow + x * 4);
+                    rowBuf[x * 3 + 0] = static_cast<u8>((w >> 22) & 0xFFu); // B (bits 20..29 >> 2)
+                    rowBuf[x * 3 + 1] = static_cast<u8>((w >> 12) & 0xFFu); // G (bits 10..19 >> 2)
+                    rowBuf[x * 3 + 2] = static_cast<u8>((w >>  2) & 0xFFu); // R (bits 0..9 >> 2)
+                }
+                else
+                {
+                    rowBuf[x * 3 + 0] = srcRow[x * 4 + 2]; // B
+                    rowBuf[x * 3 + 1] = srcRow[x * 4 + 1]; // G
+                    rowBuf[x * 3 + 2] = srcRow[x * 4 + 0]; // R
+                }
             }
             out.write(reinterpret_cast<const char*>(rowBuf.data()), static_cast<std::streamsize>(bmpRowStride));
         }

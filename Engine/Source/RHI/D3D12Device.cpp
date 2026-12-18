@@ -112,7 +112,14 @@ namespace acheron::rhi
         }
         else
         {
+            sm.HighestShaderModel = D3D_SHADER_MODEL_6_0;
             m_adapterInfo.maxShaderModel = "SM 6.0";
+        }
+
+        D3D12_FEATURE_DATA_D3D12_OPTIONS1 opt1{};
+        if (SUCCEEDED(m_device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1, &opt1, sizeof(opt1))))
+        {
+            m_adapterInfo.supportsAtomic64 = (sm.HighestShaderModel >= D3D_SHADER_MODEL_6_6) && (opt1.Int64ShaderOps == TRUE);
         }
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS5 opt5{};
@@ -132,6 +139,15 @@ namespace acheron::rhi
         if (SUCCEEDED(m_device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &opt7, sizeof(opt7))))
         {
             m_adapterInfo.supportsMeshShaders = (opt7.MeshShaderTier >= D3D12_MESH_SHADER_TIER_1);
+        }
+
+        D3D12_FEATURE_DATA_D3D12_OPTIONS6 opt6{};
+        if (SUCCEEDED(m_device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS6, &opt6, sizeof(opt6))))
+        {
+            m_adapterInfo.supportsVrsTier2 = (opt6.VariableShadingRateTier >= D3D12_VARIABLE_SHADING_RATE_TIER_2) &&
+                                             (opt6.ShadingRateImageTileSize > 0);
+            if (opt6.ShadingRateImageTileSize > 0)
+                m_adapterInfo.vrsTileSize = opt6.ShadingRateImageTileSize;
         }
 
         if (m_debugLayerEnabled && SUCCEEDED(m_device.As(&m_infoQueue)))
@@ -158,6 +174,27 @@ namespace acheron::rhi
         m_graphicsQueue->GetTimestampFrequency(&m_timestampFreq);
         if (m_timestampFreq == 0) m_timestampFreq = 1;
 
+        // Acheron 24.0 — Dedicated Hardware Async Compute Queue
+        {
+            D3D12_COMMAND_QUEUE_DESC cqDesc{};
+            cqDesc.Type     = D3D12_COMMAND_LIST_TYPE_COMPUTE;
+            cqDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
+            cqDesc.Flags    = D3D12_COMMAND_QUEUE_FLAG_NONE;
+            if (SUCCEEDED(m_device->CreateCommandQueue(&cqDesc, IID_PPV_ARGS(&m_computeQueue))) && m_computeQueue)
+            {
+                setDebugName(m_computeQueue.Get(), L"Acheron_AsyncComputeQueue");
+                m_adapterInfo.supportsAsyncCompute = true;
+                if (FAILED(m_computeQueue->GetTimestampFrequency(&m_computeTimestampFreq)) || m_computeTimestampFreq == 0)
+                {
+                    m_computeTimestampFreq = m_timestampFreq;
+                }
+            }
+            else
+            {
+                m_computeTimestampFreq = m_timestampFreq;
+            }
+        }
+
         // Descriptor Heaps
         m_rtvHeap.initialize(m_device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_RTV, kRtvHeapCapacity, false, 0, L"Acheron_RtvHeap");
         m_dsvHeap.initialize(m_device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_DSV, kDsvHeapCapacity, false, 0, L"Acheron_DsvHeap");
@@ -183,10 +220,11 @@ namespace acheron::rhi
         checkHr(m_device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_idleFence)), "CreateIdleFence");
         m_idleFenceEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
 
-        ACH_LOG_INFO("D3D12", "Adapter: {} ({} MB VRAM, {}, DXR: {}, MeshShaders: {}, Tearing: {})",
+        ACH_LOG_INFO("D3D12", "Adapter: {} ({} MB VRAM, {}, DXR: {}, MeshShaders: {}, AsyncCompute: {}, Tearing: {})",
             m_adapterInfo.name, m_adapterInfo.dedicatedVramMB, m_adapterInfo.maxShaderModel,
             m_adapterInfo.supportsRaytracing ? "Yes" : "No",
             m_adapterInfo.supportsMeshShaders ? "Yes" : "No",
+            m_adapterInfo.supportsAsyncCompute ? "Yes" : "No",
             m_adapterInfo.supportsTearing ? "Yes" : "No");
     }
 
@@ -241,14 +279,29 @@ namespace acheron::rhi
 
     void D3D12Device::waitForGpuIdle()
     {
-        if (!m_graphicsQueue || !m_idleFence) return;
-        ++m_idleFenceValue;
-        if (SUCCEEDED(m_graphicsQueue->Signal(m_idleFence.Get(), m_idleFenceValue)))
+        if (!m_idleFence) return;
+        if (m_graphicsQueue)
         {
-            if (m_idleFence->GetCompletedValue() < m_idleFenceValue)
+            ++m_idleFenceValue;
+            if (SUCCEEDED(m_graphicsQueue->Signal(m_idleFence.Get(), m_idleFenceValue)))
             {
-                m_idleFence->SetEventOnCompletion(m_idleFenceValue, m_idleFenceEvent);
-                WaitForSingleObject(m_idleFenceEvent, INFINITE);
+                if (m_idleFence->GetCompletedValue() < m_idleFenceValue)
+                {
+                    m_idleFence->SetEventOnCompletion(m_idleFenceValue, m_idleFenceEvent);
+                    WaitForSingleObject(m_idleFenceEvent, INFINITE);
+                }
+            }
+        }
+        if (m_computeQueue)
+        {
+            ++m_idleFenceValue;
+            if (SUCCEEDED(m_computeQueue->Signal(m_idleFence.Get(), m_idleFenceValue)))
+            {
+                if (m_idleFence->GetCompletedValue() < m_idleFenceValue)
+                {
+                    m_idleFence->SetEventOnCompletion(m_idleFenceValue, m_idleFenceEvent);
+                    WaitForSingleObject(m_idleFenceEvent, INFINITE);
+                }
             }
         }
     }

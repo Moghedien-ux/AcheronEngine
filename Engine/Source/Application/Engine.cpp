@@ -5,18 +5,21 @@
 #include <Acheron/Scene/RealmTemplate.h>
 #include <Acheron/Scene/SceneSerializer.h>
 #include <Acheron/VFX/EmberVFX.h>
+#include <Acheron/World/WaterSystem.h>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <functional>
+#include <unordered_map>
 
 namespace acheron
 {
     Engine::Engine(const EngineLaunchOptions& options)
         : m_options(options)
     {
-        ACH_LOG_INFO("Engine", "Booting Acheron Engine 10.0 (DX12 Multi-ShadingModel Deferred / GPU Instancing / Stylized Outlines / RenderScale / DXR 1.1 / C++23)...");
+        ACH_LOG_INFO("Engine", "Booting Acheron Engine 15.0 (DX12 Froxel Fog / 3D Clustered Lights / DDGI + SSGI / TSR Upscaler / Mesh Shaders / DXR 1.1 / C++23)...");
 
         if (auto pRes = m_projectManager.initializeDefaultWorkspace(); !pRes)
         {
@@ -27,8 +30,9 @@ namespace acheron
         wDesc.width  = options.width;
         wDesc.height = options.height;
         wDesc.title  = options.standaloneMode
-            ? L"Acheron Engine 10.0 — Standalone Runtime"
-            : L"Acheron Studio 10.0 — General-Purpose DirectX 12 Multi-Style & DXR 1.1 Engine";
+            ? L"Acheron Engine 15.0 — Standalone Runtime"
+            : L"Acheron Studio 15.0 — General-Purpose DirectX 12 Open-World & DXR 1.1 Engine";
+        wDesc.hIcon  = options.hIcon;
         m_window = std::make_unique<Window>(wDesc, m_eventBus);
         m_input  = std::make_unique<Input>(m_window->handle());
         m_window->setWheelCallback([this](f32 delta) { m_input->onMouseWheel(delta); });
@@ -42,7 +46,8 @@ namespace acheron
         m_device = std::make_unique<rhi::D3D12Device>(devDesc);
 
         const auto ext = m_window->extent();
-        m_swapChain = std::make_unique<rhi::D3D12SwapChain>(*m_device, m_window->handle(), ext.width, ext.height, options.vsync);
+        m_swapChain = std::make_unique<rhi::D3D12SwapChain>(
+            *m_device, m_window->handle(), ext.width, ext.height, options.vsync, options.enableHdr10);
 
         m_assets   = std::make_unique<AssetManager>(*m_device);
         m_assets->initializeBuiltins();
@@ -56,7 +61,7 @@ namespace acheron
         m_scene    = std::make_unique<Scene>("Citadel Highland Valley");
         m_physics  = std::make_unique<PhysicsWorld>(m_eventBus);
         m_renderer = std::make_unique<SceneRenderer>(*m_device, *m_swapChain);
-        if (options.initialDebugView > 0 && options.initialDebugView <= 12)
+        if (options.initialDebugView > 0 && options.initialDebugView <= 14)
         {
             m_renderer->settings().debugViewMode = static_cast<DebugViewMode>(options.initialDebugView);
         }
@@ -68,8 +73,13 @@ namespace acheron
         {
             m_renderer->settings().renderScale = options.renderScale;
         }
+        if (m_swapChain->isHdr10Active())
+        {
+            m_renderer->settings().hdr10OutputEnabled = true;
+            m_renderer->settings().hdr10PeakNits      = m_swapChain->hdrPeakNits();
+        }
 
-        m_editorUI = std::make_unique<EditorUI>(*m_device, m_window->handle());
+        m_editorUI = std::make_unique<EditorUI>(*m_device, m_window->handle(), m_swapChain->format());
         m_editorUI->setInitialBottomTab(options.initialBottomTab);
         if (options.standaloneMode)
         {
@@ -126,12 +136,18 @@ namespace acheron
             loadPreset(options.initialPreset);
         }
 
+        if (options.initialTimeOfDay >= 0.0f && m_scene)
+        {
+            m_scene->setTimeOfDay(options.initialTimeOfDay);
+            m_scene->setDayNightAuto(true);
+        }
+
         if (options.startInPlayMode || options.standaloneMode)
         {
             enterPlayMode();
         }
 
-        ACH_LOG_INFO("Engine", "Acheron Studio 10.0 ready ({} C++ gameplay classes, Multi-Style Deferred + GPU Instancing + DXR 1.1: {}, UI: Native DX12 SDF).",
+        ACH_LOG_INFO("Engine", "Acheron Studio 15.0 ready ({} C++ gameplay classes, Froxel + Clustered + DDGI + SSGI + TSR + DXR 1.1: {}, UI: Native DX12 SDF).",
             ClassRegistry::instance().listAll().size(),
             m_renderer->isDxrSupported() ? "Active" : "Fallback");
     }
@@ -432,7 +448,11 @@ namespace acheron
         else if (preset == ScenePreset::StormRoyale)
             m_camera.lookAt({ -4.0f, 4.4f, -12.8f }, { 0.2f, 2.2f, 4.5f });
         else if (preset == ScenePreset::OutdoorTerrain)
-            m_camera.lookAt({ -4.5f, 6.2f, -15.0f }, { 0.0f, 1.8f, 3.0f });
+        {
+            const f32 ey = (std::max)(6.8f, m_scene->sampleGroundHeight(-1.2f, -10.2f) + 3.2f);
+            const f32 ty = m_scene->sampleGroundHeight(0.0f, 6.0f) + 2.4f;
+            m_camera.lookAt({ -1.2f, ey, -10.2f }, { 0.0f, ty, 6.0f });
+        }
         else if (preset == ScenePreset::SolarOrrery)
             m_camera.lookAt({ 0.0f, 4.4f, -12.5f }, { 0.0f, 1.4f, 2.0f });
         else if (preset == ScenePreset::ArenaRelicTrial)
@@ -615,12 +635,41 @@ namespace acheron
 
     void Engine::importObjFromPath(const std::string& path)
     {
-        auto res = m_assets->loadObjMesh(path);
+        auto res = m_assets->loadObjAsset(path);
         if (!res) { ACH_LOG_ERROR("Assets", "{}", res.error()); return; }
-        const Mesh* mesh = m_assets->getMesh(*res);
+        const Mesh* mesh = m_assets->getMesh(res->mesh);
+        if (!mesh) return;
         pushUndoSnapshot();
-        const Vec3 p = m_camera.position() + m_camera.forward() * 6.0f;
-        const auto e = m_scene->spawnPrimitive(*m_assets, mesh->name(), mesh->name(), "BrushedSteel", p);
+
+        const AABB box = mesh->bounds();
+        f32 minX = box.isValid() ? box.min.x : -0.5f, maxX = box.isValid() ? box.max.x : 0.5f;
+        f32 minY = box.isValid() ? box.min.y :  0.0f, maxY = box.isValid() ? box.max.y : 1.0f;
+        f32 minZ = box.isValid() ? box.min.z : -0.5f, maxZ = box.isValid() ? box.max.z : 0.5f;
+        const f32 maxDim = (std::max)({ maxX - minX, maxY - minY, maxZ - minZ, 1e-4f });
+        const f32 autoScale = (maxDim > 6.0f || maxDim < 0.25f) ? (2.0f / maxDim) : 1.0f;
+        if (std::abs(autoScale - 1.0f) > 1e-4f)
+            ACH_LOG_INFO("Assets", "Auto-scaled imported OBJ '{}' by {:.4f} (raw max extent {:.2f}m -> 2.0m).", res->meshName, autoScale, maxDim);
+
+        Vec3 p = m_camera.position() + m_camera.forward() * 6.0f;
+        const f32 groundY = m_scene->sampleGroundHeight(p.x, p.z);
+        p.x -= 0.5f * (minX + maxX) * autoScale;
+        p.z -= 0.5f * (minZ + maxZ) * autoScale;
+        p.y  = groundY - minY * autoScale;
+
+        const auto e = m_scene->createEntity(res->meshName);
+        auto& tr = m_scene->registry().get<ecs::TransformComponent>(e);
+        tr.position = p;
+        tr.scale    = { autoScale, autoScale, autoScale };
+
+        ecs::MeshRendererComponent mr;
+        mr.mesh                    = res->mesh;
+        mr.material                = res->primaryMaterial;
+        mr.meshName                = res->meshName;
+        mr.materialName            = res->primaryMaterialName;
+        mr.useMeshSubmeshMaterials = true;
+        mr.castShadows             = true;
+        m_scene->registry().emplace<ecs::MeshRendererComponent>(e, std::move(mr));
+
         m_scene->updateWorldTransforms();
         m_selectedEntity = e;
     }
@@ -630,9 +679,82 @@ namespace acheron
         auto res = m_assets->loadGltfAsset(path);
         if (!res) { ACH_LOG_ERROR("Assets", "{}", res.error()); return; }
         pushUndoSnapshot();
-        const Vec3 basePos = m_camera.position() + m_camera.forward() * 6.5f;
+
+        // Evaluate posed bounds across all meshes so cm/mm or huge models auto-scale, center, and ground cleanly
+        struct CachedSkin { std::array<Mat4, kMaxBones> mats; bool valid{ false }; };
+        std::unordered_map<u64, CachedSkin> skinCache;
+        f32 minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f, minZ = 1e9f, maxZ = -1e9f;
+
+        for (const auto& item : res->meshes)
+        {
+            const Mesh* m = m_assets->getMesh(item.mesh);
+            if (!m) continue;
+
+            const CachedSkin* cached = nullptr;
+            if (item.skeleton.isValid())
+            {
+                const std::string& clipName = !item.defaultClipName.empty()
+                    ? item.defaultClipName
+                    : (!res->animationClipNames.empty() ? res->animationClipNames.front() : std::string{});
+                const u64 cacheKey = (static_cast<u64>(item.skeleton.index) << 32) ^
+                                     static_cast<u64>(std::hash<std::string>{}(clipName));
+                auto& entry = skinCache[cacheKey];
+                if (!entry.valid)
+                {
+                    for (auto& sm : entry.mats) sm = Mat4::identity();
+                    if (const Skeleton* skel = m_assets->getSkeleton(item.skeleton))
+                    {
+                        const AnimationClip* clip = clipName.empty() ? nullptr
+                            : m_assets->getAnimationClip(m_assets->findAnimationClip(clipName));
+                        std::vector<BonePose> pose;
+                        MotionEvaluator::evaluatePose(*skel, clip, 0.0f, pose);
+                        MotionEvaluator::computeSkinningPalette(*skel, pose, entry.mats);
+                        entry.valid = true;
+                    }
+                }
+                if (entry.valid) cached = &entry;
+            }
+
+            for (const Vertex& v : m->vertices())
+            {
+                Vec3 p = v.position;
+                if (cached)
+                {
+                    Vec3 sp{ 0.0f, 0.0f, 0.0f };
+                    f32 wSum = 0.0f;
+                    for (u32 k = 0; k < 4u; ++k)
+                    {
+                        const f32 w = (&v.boneWeights.x)[k];
+                        if (w > 1e-4f && v.boneIndices[k] < kMaxBones)
+                        {
+                            sp += cached->mats[v.boneIndices[k]].transformPoint(p) * w;
+                            wSum += w;
+                        }
+                    }
+                    if (wSum > 1e-4f) p = sp;
+                }
+                minX = (std::min)(minX, p.x); maxX = (std::max)(maxX, p.x);
+                minY = (std::min)(minY, p.y); maxY = (std::max)(maxY, p.y);
+                minZ = (std::min)(minZ, p.z); maxZ = (std::max)(maxZ, p.z);
+            }
+        }
+        if (minY > maxY) { minX = -0.5f; maxX = 0.5f; minY = 0.0f; maxY = 1.0f; minZ = -0.5f; maxZ = 0.5f; }
+
+        const f32 maxDim = (std::max)({ maxX - minX, maxY - minY, maxZ - minZ, 1e-4f });
+        const f32 autoScale = (maxDim > 6.0f || maxDim < 0.25f) ? (2.0f / maxDim) : 1.0f;
+        if (std::abs(autoScale - 1.0f) > 1e-4f)
+            ACH_LOG_INFO("Assets", "Auto-scaled imported glTF '{}' by {:.4f} (raw max extent {:.2f}m -> 2.0m).", res->assetName, autoScale, maxDim);
+
+        Vec3 basePos = m_camera.position() + m_camera.forward() * 6.5f;
+        const f32 groundY = m_scene->sampleGroundHeight(basePos.x, basePos.z);
+        basePos.x -= 0.5f * (minX + maxX) * autoScale;
+        basePos.z -= 0.5f * (minZ + maxZ) * autoScale;
+        basePos.y  = groundY - minY * autoScale;
+
         const auto rootEnt = m_scene->createEntity(res->assetName);
-        m_scene->registry().get<ecs::TransformComponent>(rootEnt).position = basePos;
+        auto& rootTr = m_scene->registry().get<ecs::TransformComponent>(rootEnt);
+        rootTr.position = basePos;
+        rootTr.scale    = { autoScale, autoScale, autoScale };
 
         for (const auto& item : res->meshes)
         {
@@ -643,6 +765,7 @@ namespace acheron
             mr.meshName     = item.meshName;
             mr.materialName = item.materialName;
             mr.useMeshSubmeshMaterials = true;
+            mr.castShadows  = true;
             m_scene->registry().emplace<ecs::MeshRendererComponent>(part, mr);
 
             if (item.skeleton.isValid())
@@ -650,7 +773,9 @@ namespace acheron
                 ecs::AnimatorComponent anim;
                 anim.skeleton     = item.skeleton;
                 anim.skeletonName = item.skeletonName;
-                if (!res->animationClipNames.empty()) anim.activeClipName = res->animationClipNames.front();
+                anim.activeClipName = !item.defaultClipName.empty()
+                    ? item.defaultClipName
+                    : (!res->animationClipNames.empty() ? res->animationClipNames.front() : "");
                 m_scene->registry().emplace<ecs::AnimatorComponent>(part, anim);
             }
         }
@@ -718,6 +843,13 @@ namespace acheron
         }
         else if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tif")
             importTextureFromPath(path);
+        else if (ext == ".wav")
+        {
+            if (m_audio->loadAndPlayWav(path))
+                ACH_LOG_INFO("Assets", "Imported and previewed audio '{}'.", std::filesystem::path(path).stem().string());
+            else
+                ACH_LOG_WARN("Assets", "Failed to import audio file: {}", path);
+        }
         else
             ACH_LOG_WARN("Engine", "Unsupported dropped file format: {}", path);
     }
@@ -1113,6 +1245,9 @@ namespace acheron
                 m_scene->updateBehaviors(simDt, m_simElapsedTime, *m_assets);
                 m_scene->updateAnimations(simDt, *m_assets, true);
                 m_scene->updateWorldTransforms();
+                m_scene->updateWindImpulses(simDt);
+                m_scene->updateEnvironment(simDt);
+                WaterSystem::updateBuoyancy(*m_scene, simDt, m_simElapsedTime);
                 m_physics->step(*m_scene, simDt);
                 EmberVFXSystem::update(*m_scene, simDt, m_simElapsedTime);
             }
@@ -1120,6 +1255,8 @@ namespace acheron
             {
                 const f32 editDt = m_timer.unscaledDeltaTime();
                 updateScripts(editDt, false); // Poll disk timestamps for instant edit-mode hot-reload
+                m_scene->updateWindImpulses(editDt);
+                m_scene->updateEnvironment(editDt);
                 m_scene->updateAnimations(editDt, *m_assets, false);
                 m_scene->updateWorldTransforms();
                 EmberVFXSystem::update(*m_scene, editDt, static_cast<f32>(m_timer.elapsedSeconds()));

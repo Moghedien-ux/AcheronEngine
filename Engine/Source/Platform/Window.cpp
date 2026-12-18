@@ -32,6 +32,8 @@ namespace acheron
         wc.hInstance     = hInstance;
         wc.hCursor       = LoadCursorW(nullptr, IDC_ARROW);
         wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
+        wc.hIcon         = desc.hIcon;
+        wc.hIconSm       = desc.hIcon;
         wc.lpszClassName = kWindowClassName;
 
         RegisterClassExW(&wc);
@@ -58,6 +60,13 @@ namespace acheron
         if (!m_hwnd)
         {
             throw EngineException("Failed to create Win32 window.");
+        }
+
+        // Apply window icon (small + big)
+        if (desc.hIcon)
+        {
+            SendMessageW(m_hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(desc.hIcon));
+            SendMessageW(m_hwnd, WM_SETICON, ICON_BIG,   reinterpret_cast<LPARAM>(desc.hIcon));
         }
 
         DragAcceptFiles(m_hwnd, TRUE);

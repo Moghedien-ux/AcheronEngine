@@ -18,6 +18,7 @@ namespace acheron
         std::string materialName;
         SkeletonHandle skeleton{};
         std::string skeletonName;
+        std::string defaultClipName;
     };
 
     struct GltfImportResult
@@ -27,6 +28,7 @@ namespace acheron
         std::vector<std::string> animationClipNames;
         SkeletonHandle skeleton{};
         std::string skeletonName;
+        std::string defaultClipName;
     };
 
     // Native zero-dependency glTF 2.0 / GLB importer (Meshes, PBR Materials, Embedded WIC Textures, Skins & Animations)

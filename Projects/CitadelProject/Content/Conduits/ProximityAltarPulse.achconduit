@@ -1,0 +1,140 @@
+{
+  "format": "AcheronConduit",
+  "version": 2,
+  "name": "ProximityAltarPulse",
+  "enabled": true,
+  "nodes": [
+    {
+      "id": 1,
+      "kind": 1,
+      "title": "Event: On Tick",
+      "pos": [20.0000, 25.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 2.0000,
+      "paramVec3": [0.0000, 45.0000, 0.0000],
+      "paramString": "Sanctuary Awakened!",
+      "paramInt": 100
+    },
+    {
+      "id": 4,
+      "kind": 6,
+      "title": "Flow: Sequence",
+      "pos": [220.0000, 25.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 2.0000,
+      "paramVec3": [0.0000, 45.0000, 0.0000],
+      "paramString": "Sanctuary Awakened!",
+      "paramInt": 100
+    },
+    {
+      "id": 8,
+      "kind": 20,
+      "title": "Action: Rotate Entity",
+      "pos": [430.0000, 15.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 2.0000,
+      "paramVec3": [0.0000, 48.0000, 0.0000],
+      "paramString": "Sanctuary Awakened!",
+      "paramInt": 100
+    },
+    {
+      "id": 11,
+      "kind": 10,
+      "title": "Query: Elapsed Time",
+      "pos": [220.0000, 125.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 2.0000,
+      "paramVec3": [0.0000, 45.0000, 0.0000],
+      "paramString": "Sanctuary Awakened!",
+      "paramInt": 100
+    },
+    {
+      "id": 13,
+      "kind": 11,
+      "title": "Math: Sine Wave",
+      "pos": [430.0000, 115.0000],
+      "paramFloat": 2.4000,
+      "paramFloatB": 0.2800,
+      "paramVec3": [0.0000, 45.0000, 0.0000],
+      "paramString": "Sanctuary Awakened!",
+      "paramInt": 100
+    },
+    {
+      "id": 16,
+      "kind": 21,
+      "title": "Action: Hover Offset Y",
+      "pos": [660.0000, 85.0000],
+      "paramFloat": 0.3500,
+      "paramFloatB": 2.0000,
+      "paramVec3": [0.0000, 45.0000, 0.0000],
+      "paramString": "Sanctuary Awakened!",
+      "paramInt": 100
+    },
+    {
+      "id": 20,
+      "kind": 3,
+      "title": "Event: Avatar In Radius",
+      "pos": [20.0000, 220.0000],
+      "paramFloat": 4.6000,
+      "paramFloatB": 2.0000,
+      "paramVec3": [0.0000, 45.0000, 0.0000],
+      "paramString": "Sanctuary Awakened!",
+      "paramInt": 100
+    },
+    {
+      "id": 23,
+      "kind": 7,
+      "title": "Flow: Do Once",
+      "pos": [230.0000, 220.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 2.0000,
+      "paramVec3": [0.0000, 45.0000, 0.0000],
+      "paramString": "Sanctuary Awakened!",
+      "paramInt": 100
+    },
+    {
+      "id": 26,
+      "kind": 29,
+      "title": "VFX: Burst Ember Sparks",
+      "pos": [430.0000, 220.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 2.0000,
+      "paramVec3": [0.0000, 45.0000, 0.0000],
+      "paramString": "Sanctuary Awakened!",
+      "paramInt": 55
+    },
+    {
+      "id": 29,
+      "kind": 31,
+      "title": "HUD: Show Banner",
+      "pos": [660.0000, 220.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 2.0000,
+      "paramVec3": [0.0000, 45.0000, 0.0000],
+      "paramString": "AETHER ALTAR AWAKENED (+150 SCORE)",
+      "paramInt": 100
+    },
+    {
+      "id": 32,
+      "kind": 32,
+      "title": "Realm: Add Score",
+      "pos": [890.0000, 220.0000],
+      "paramFloat": 1.0000,
+      "paramFloatB": 2.0000,
+      "paramVec3": [0.0000, 45.0000, 0.0000],
+      "paramString": "Sanctuary Awakened!",
+      "paramInt": 150
+    }
+  ],
+  "links": [
+    { "fromNode": 1, "fromPinIdx": 0, "toNode": 4, "toPinIdx": 0 },
+    { "fromNode": 4, "fromPinIdx": 0, "toNode": 8, "toPinIdx": 0 },
+    { "fromNode": 4, "fromPinIdx": 1, "toNode": 16, "toPinIdx": 0 },
+    { "fromNode": 11, "fromPinIdx": 0, "toNode": 13, "toPinIdx": 0 },
+    { "fromNode": 13, "fromPinIdx": 0, "toNode": 16, "toPinIdx": 1 },
+    { "fromNode": 20, "fromPinIdx": 0, "toNode": 23, "toPinIdx": 0 },
+    { "fromNode": 23, "fromPinIdx": 0, "toNode": 26, "toPinIdx": 0 },
+    { "fromNode": 26, "fromPinIdx": 0, "toNode": 29, "toPinIdx": 0 },
+    { "fromNode": 29, "fromPinIdx": 0, "toNode": 32, "toPinIdx": 0 }
+  ]
+}

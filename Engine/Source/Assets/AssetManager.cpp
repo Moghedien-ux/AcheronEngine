@@ -528,7 +528,9 @@ namespace acheron
         makeMat("CarbonFiber",    { 0.42f, 0.46f, 0.52f, 1.0f }, 0.35f,0.68f, "Carbon_Albedo",       "Carbon_Normal",       "Carbon_MR",       { 3.0f, 3.0f }, {0,0,0}, 0.0f, 0.35f, 0.16f);
         makeMat("ObsidianHex",    { 1.00f, 1.00f, 1.00f, 1.0f }, 0.45f, 0.34f,"HexTech_Albedo",      "HexTech_Normal",      "White",           { 2.0f, 2.0f }, {0,0,0}, 0.0f, 0.5f, 0.14f);
         makeMat("WhiteMarble",    { 1.00f, 1.00f, 1.00f, 1.0f }, 0.0f, 0.18f, "Marble_Albedo",       "Marble_Normal",       "White",           { 2.0f, 2.0f }, {0,0,0}, 0.0f, 0.85f, 0.08f);
-        makeMat("SentinelArmor",  { 0.86f, 0.90f, 0.95f, 1.0f }, 0.88f, 0.22f,"BrushedMetal_Albedo", "BrushedMetal_Normal", "BrushedMetal_MR", { 2.0f, 2.0f }, {0,0,0}, 0.0f, 0.85f, 0.08f);
+        auto& sentinelArmor = makeMat("SentinelArmor",  { 0.86f, 0.90f, 0.95f, 1.0f }, 0.88f, 0.22f,"BrushedMetal_Albedo", "BrushedMetal_Normal", "BrushedMetal_MR", { 2.0f, 2.0f }, {0,0,0}, 0.0f, 0.85f, 0.08f);
+        sentinelArmor.anisotropy  = 0.45f;
+        sentinelArmor.iridescence = 0.18f;
         makeMat("LacquerCrimson", { 0.82f, 0.08f, 0.12f, 1.0f }, 0.15f, 0.26f,"White",               "FlatNormal",          "White",           { 1.0f, 1.0f }, {0,0,0}, 0.0f, 1.00f, 0.06f);
         makeMat("CobaltCeramic",  { 0.14f, 0.45f, 0.92f, 1.0f }, 0.0f, 0.18f, "White",               "FlatNormal",          "White",           { 1.0f, 1.0f }, {0,0,0}, 0.0f, 0.65f, 0.10f);
         makeMat("CrimsonRubber",  { 0.86f, 0.16f, 0.18f, 1.0f }, 0.0f, 0.62f, "White",               "FlatNormal",          "White");
@@ -539,12 +541,14 @@ namespace acheron
         makeMat("CarvedLimestone",{ 0.94f, 0.90f, 0.82f, 1.0f }, 0.02f, 0.88f,"Limestone_Albedo",    "Limestone_Normal",    "Limestone_MR",    { 2.0f, 2.0f });
         makeMat("ObsidianBasalt", { 0.75f, 0.78f, 0.84f, 1.0f }, 0.22f, 0.52f,"Basalt_Albedo",       "Basalt_Normal",       "White",           { 2.0f, 2.0f }, {0,0,0}, 0.0f, 0.25f, 0.18f);
         makeMat("AlpineRock",     { 0.84f, 0.84f, 0.82f, 1.0f }, 0.02f, 0.86f,"AlpineStone_Albedo",  "AlpineStone_Normal",  "White",           { 2.0f, 2.0f });
-        makeMat("ForgedIron",     { 0.24f, 0.25f, 0.28f, 1.0f }, 0.92f, 0.44f,"BrushedMetal_Albedo", "BrushedMetal_Normal", "BrushedMetal_MR", { 2.0f, 2.0f });
+        auto& forgedIron = makeMat("ForgedIron",     { 0.24f, 0.25f, 0.28f, 1.0f }, 0.92f, 0.44f,"BrushedMetal_Albedo", "BrushedMetal_Normal", "BrushedMetal_MR", { 2.0f, 2.0f });
+        forgedIron.anisotropy = 0.55f;
         makeMat("TreeBark",       { 0.85f, 0.78f, 0.70f, 1.0f }, 0.00f, 0.92f,"Bark_Albedo",         "Bark_Normal",         "White",           { 2.0f, 3.0f });
 
         auto& cloth = makeMat("RoyalCrimsonCloth", { 0.74f, 0.10f, 0.14f, 1.0f }, 0.05f, 0.78f, "White", "FlatNormal", "White");
         cloth.doubleSided = true;
         cloth.subsurfaceStrength = 0.25f;
+        cloth.sheenStrength = 0.78f;
 
         auto& oakLeaf = makeMat("LushFoliage", { 0.82f, 0.92f, 0.72f, 1.0f }, 0.0f, 0.68f, "White", "AlpineStone_Normal", "White", { 3.0f, 3.0f });
         oakLeaf.subsurfaceStrength = 0.65f;
@@ -684,6 +688,11 @@ namespace acheron
         return registerMesh(std::move(*res));
     }
 
+    Result<ObjImportResult> AssetManager::loadObjAsset(const std::string& filePath)
+    {
+        return ObjLoader::importFile(filePath, *this);
+    }
+
     Result<GltfImportResult> AssetManager::loadGltfAsset(const std::string& filePath)
     {
         return GltfLoader::importFile(filePath, *this);
@@ -741,6 +750,14 @@ namespace acheron
         auto res = rhi::GpuTexture::loadFromMemoryWIC(m_device, bytes, byteCount, srgb, wName);
         if (!res) return std::unexpected(res.error());
         return registerTexture(name, std::move(*res));
+    }
+
+    TextureHandle AssetManager::createTextureFromRGBA8(
+        const std::string& name, u32 width, u32 height, const u8* rgba8Pixels, bool srgb)
+    {
+        const std::wstring wName(name.begin(), name.end());
+        auto tex = rhi::GpuTexture::createTexture2D(m_device, width, height, rgba8Pixels, srgb, true, wName);
+        return registerTexture(name, std::move(tex));
     }
 
     TextureHandle AssetManager::findTexture(const std::string& name) const

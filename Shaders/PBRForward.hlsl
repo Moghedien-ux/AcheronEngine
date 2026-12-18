@@ -5,7 +5,7 @@
 
 StructuredBuffer<GpuLight>           gLights        : register(t0, space0);
 Texture2D<float>                     gShadowMap     : register(t1, space0);
-StructuredBuffer<row_major float4x4> gBoneMatrices  : register(t2, space0);
+StructuredBuffer<GpuBoneMatrix>      gBoneMatrices  : register(t2, space0);
 Texture2D<float2>                    gBrdfLut       : register(t3, space0);
 Texture2D<float4>                    gEnvMap        : register(t4, space0);
 Texture2D<float>                     gSnowTrailMap  : register(t5, space0);
@@ -174,10 +174,10 @@ PSInput VSMain(VSInput input)
     if ((gTextureIndices.w & MAT_FLAG_SKINNED) != 0)
     {
         float4x4 skin =
-            gBoneMatrices[min(input.boneIndices.x, 63u)] * input.boneWeights.x +
-            gBoneMatrices[min(input.boneIndices.y, 63u)] * input.boneWeights.y +
-            gBoneMatrices[min(input.boneIndices.z, 63u)] * input.boneWeights.z +
-            gBoneMatrices[min(input.boneIndices.w, 63u)] * input.boneWeights.w;
+            gBoneMatrices[min(input.boneIndices.x, 255u)].m * input.boneWeights.x +
+            gBoneMatrices[min(input.boneIndices.y, 255u)].m * input.boneWeights.y +
+            gBoneMatrices[min(input.boneIndices.z, 255u)].m * input.boneWeights.z +
+            gBoneMatrices[min(input.boneIndices.w, 255u)].m * input.boneWeights.w;
 
         localPos = mul(localPos, skin);
         localN   = mul(float4(localN, 0.0), skin).xyz;

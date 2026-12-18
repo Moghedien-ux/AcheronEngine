@@ -7,7 +7,7 @@ cbuffer ShadowCB : register(b0)
     float4 gShadowTimeAndWind; // x: elapsedTime, y: windStrength, z: alphaCutoff, w: unused
 };
 
-StructuredBuffer<row_major float4x4> gBoneMatrices : register(t2, space0);
+StructuredBuffer<GpuBoneMatrix>      gBoneMatrices : register(t2, space0);
 StructuredBuffer<GpuInstanceData>    gInstances    : register(t6, space0);
 Texture2D<float4> gBindlessTextures[] : register(t0, space1);
 SamplerState      gAnisoWrap          : register(s0);
@@ -35,10 +35,10 @@ VSOut VSMain(VSInput input, uint instId : SV_InstanceID)
     if ((gTextureIndices.w & MAT_FLAG_SKINNED) != 0)
     {
         float4x4 skin =
-            gBoneMatrices[min(input.boneIndices.x, 63u)] * input.boneWeights.x +
-            gBoneMatrices[min(input.boneIndices.y, 63u)] * input.boneWeights.y +
-            gBoneMatrices[min(input.boneIndices.z, 63u)] * input.boneWeights.z +
-            gBoneMatrices[min(input.boneIndices.w, 63u)] * input.boneWeights.w;
+            gBoneMatrices[min(input.boneIndices.x, 255u)].m * input.boneWeights.x +
+            gBoneMatrices[min(input.boneIndices.y, 255u)].m * input.boneWeights.y +
+            gBoneMatrices[min(input.boneIndices.z, 255u)].m * input.boneWeights.z +
+            gBoneMatrices[min(input.boneIndices.w, 255u)].m * input.boneWeights.w;
         localPos = mul(localPos, skin);
     }
 
@@ -54,9 +54,15 @@ VSOut VSMain(VSInput input, uint instId : SV_InstanceID)
     {
         float t = gShadowTimeAndWind.x;
         float w = input.color.a * gSpecialParams.y * gShadowTimeAndWind.y;
-        float wave = sin(t * 2.1 + worldPos.x * 0.45 + worldPos.z * 0.35);
-        worldPos.x += wave * w * 0.28;
-        worldPos.z += cos(t * 1.7 + worldPos.z * 0.5) * w * 0.20;
+        float trunkW   = saturate(input.color.a) * w;
+        float branchPh = worldPos.x * 0.45 + worldPos.z * 0.37;
+        float leafPh   = dot(worldPos.xyz, float3(2.3, 1.7, 2.9));
+        float2 pushXZ  = float2(0.86, 0.51) * 0.60
+                       + float2(sin(t * 2.1 + branchPh), cos(t * 1.7 + worldPos.z * 0.48)) * 0.38
+                       + float2(sin(t * 6.4 + leafPh),   cos(t * 5.9 - leafPh * 0.8)) * 0.14;
+        worldPos.x += pushXZ.x * trunkW * 0.24;
+        worldPos.z += pushXZ.y * trunkW * 0.24;
+        worldPos.y -= abs(sin(t * 2.1 + branchPh)) * 0.035 * trunkW;
     }
 
     VSOut o;

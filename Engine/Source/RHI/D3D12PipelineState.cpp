@@ -52,20 +52,52 @@ namespace acheron::rhi
         pso.RasterizerState.ConservativeRaster    = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
 
         pso.BlendState.AlphaToCoverageEnable  = FALSE;
-        pso.BlendState.IndependentBlendEnable = FALSE;
-        for (auto& rt : pso.BlendState.RenderTarget)
+        pso.BlendState.IndependentBlendEnable = desc.oitDualBlend ? TRUE : FALSE;
+        if (desc.oitDualBlend)
         {
-            rt.BlendEnable           = (desc.alphaBlend || desc.additiveBlend) ? TRUE : FALSE;
-            rt.LogicOpEnable         = FALSE;
-            rt.SrcBlend              = D3D12_BLEND_SRC_ALPHA;
-            rt.DestBlend             = desc.additiveBlend ? D3D12_BLEND_ONE : D3D12_BLEND_INV_SRC_ALPHA;
-            rt.BlendOp               = D3D12_BLEND_OP_ADD;
-            rt.SrcBlendAlpha         = D3D12_BLEND_ONE;
-            rt.DestBlendAlpha        = desc.additiveBlend ? D3D12_BLEND_ONE : D3D12_BLEND_INV_SRC_ALPHA;
-            rt.BlendOpAlpha          = D3D12_BLEND_OP_ADD;
-            rt.RenderTargetWriteMask = desc.preserveAlphaWrite
-                ? (D3D12_COLOR_WRITE_ENABLE_RED | D3D12_COLOR_WRITE_ENABLE_GREEN | D3D12_COLOR_WRITE_ENABLE_BLUE)
-                : D3D12_COLOR_WRITE_ENABLE_ALL;
+            for (auto& rt : pso.BlendState.RenderTarget)
+            {
+                rt.BlendEnable           = FALSE;
+                rt.LogicOpEnable         = FALSE;
+                rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+            }
+            // RT0: WBOIT Premultiplied Accumulation (ONE, ONE)
+            auto& rt0 = pso.BlendState.RenderTarget[0];
+            rt0.BlendEnable           = TRUE;
+            rt0.SrcBlend              = D3D12_BLEND_ONE;
+            rt0.DestBlend             = D3D12_BLEND_ONE;
+            rt0.BlendOp               = D3D12_BLEND_OP_ADD;
+            rt0.SrcBlendAlpha         = D3D12_BLEND_ONE;
+            rt0.DestBlendAlpha        = D3D12_BLEND_ONE;
+            rt0.BlendOpAlpha          = D3D12_BLEND_OP_ADD;
+            rt0.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+            // RT1: WBOIT Revealage Product (ZERO, INV_SRC_COLOR)
+            auto& rt1 = pso.BlendState.RenderTarget[1];
+            rt1.BlendEnable           = TRUE;
+            rt1.SrcBlend              = D3D12_BLEND_ZERO;
+            rt1.DestBlend             = D3D12_BLEND_INV_SRC_COLOR;
+            rt1.BlendOp               = D3D12_BLEND_OP_ADD;
+            rt1.SrcBlendAlpha         = D3D12_BLEND_ZERO;
+            rt1.DestBlendAlpha        = D3D12_BLEND_INV_SRC_ALPHA;
+            rt1.BlendOpAlpha          = D3D12_BLEND_OP_ADD;
+            rt1.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_RED;
+        }
+        else
+        {
+            for (auto& rt : pso.BlendState.RenderTarget)
+            {
+                rt.BlendEnable           = (desc.alphaBlend || desc.additiveBlend) ? TRUE : FALSE;
+                rt.LogicOpEnable         = FALSE;
+                rt.SrcBlend              = D3D12_BLEND_SRC_ALPHA;
+                rt.DestBlend             = desc.additiveBlend ? D3D12_BLEND_ONE : D3D12_BLEND_INV_SRC_ALPHA;
+                rt.BlendOp               = D3D12_BLEND_OP_ADD;
+                rt.SrcBlendAlpha         = D3D12_BLEND_ONE;
+                rt.DestBlendAlpha        = desc.additiveBlend ? D3D12_BLEND_ONE : D3D12_BLEND_INV_SRC_ALPHA;
+                rt.BlendOpAlpha          = D3D12_BLEND_OP_ADD;
+                rt.RenderTargetWriteMask = desc.preserveAlphaWrite
+                    ? (D3D12_COLOR_WRITE_ENABLE_RED | D3D12_COLOR_WRITE_ENABLE_GREEN | D3D12_COLOR_WRITE_ENABLE_BLUE)
+                    : D3D12_COLOR_WRITE_ENABLE_ALL;
+            }
         }
 
         pso.DepthStencilState.DepthEnable    = desc.depthEnable ? TRUE : FALSE;
@@ -103,6 +135,122 @@ namespace acheron::rhi
         ComPtr<ID3D12PipelineState> out;
         checkHr(device->CreateComputePipelineState(&desc, IID_PPV_ARGS(&out)), "CreateComputePipelineState");
         setDebugName(out.Get(), debugName);
+        return out;
+    }
+
+    namespace
+    {
+        template<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE Type, typename T>
+        struct alignas(void*) PsoSubobject
+        {
+            D3D12_PIPELINE_STATE_SUBOBJECT_TYPE type{ Type };
+            T data{};
+        };
+
+        struct MeshStreamBase
+        {
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_ROOT_SIGNATURE, ID3D12RootSignature*> rootSig{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_MS, D3D12_SHADER_BYTECODE> ms{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_PS, D3D12_SHADER_BYTECODE> ps{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_BLEND, D3D12_BLEND_DESC> blend{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_SAMPLE_MASK, UINT> sampleMask{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_RASTERIZER, D3D12_RASTERIZER_DESC> rasterizer{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL, D3D12_DEPTH_STENCIL_DESC> depthStencil{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_RENDER_TARGET_FORMATS, D3D12_RT_FORMAT_ARRAY> rtFormats{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL_FORMAT, DXGI_FORMAT> dsvFormat{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_SAMPLE_DESC, DXGI_SAMPLE_DESC> sampleDesc{};
+        };
+
+        struct MeshStreamWithAS
+        {
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_ROOT_SIGNATURE, ID3D12RootSignature*> rootSig{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_AS, D3D12_SHADER_BYTECODE> as{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_MS, D3D12_SHADER_BYTECODE> ms{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_PS, D3D12_SHADER_BYTECODE> ps{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_BLEND, D3D12_BLEND_DESC> blend{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_SAMPLE_MASK, UINT> sampleMask{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_RASTERIZER, D3D12_RASTERIZER_DESC> rasterizer{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL, D3D12_DEPTH_STENCIL_DESC> depthStencil{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_RENDER_TARGET_FORMATS, D3D12_RT_FORMAT_ARRAY> rtFormats{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL_FORMAT, DXGI_FORMAT> dsvFormat{};
+            PsoSubobject<D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_SAMPLE_DESC, DXGI_SAMPLE_DESC> sampleDesc{};
+        };
+
+        template<typename StreamT>
+        void populateCommonMeshStream(StreamT& s, const MeshPsoDesc& desc)
+        {
+            s.rootSig.data = desc.rootSignature;
+            s.ms.data      = desc.ms.view();
+            s.ps.data      = desc.ps.view();
+
+            D3D12_BLEND_DESC blend{};
+            blend.AlphaToCoverageEnable  = FALSE;
+            blend.IndependentBlendEnable = FALSE;
+            for (auto& rt : blend.RenderTarget)
+            {
+                rt.BlendEnable           = desc.alphaBlend ? TRUE : FALSE;
+                rt.LogicOpEnable         = FALSE;
+                rt.SrcBlend              = D3D12_BLEND_SRC_ALPHA;
+                rt.DestBlend             = D3D12_BLEND_INV_SRC_ALPHA;
+                rt.BlendOp               = D3D12_BLEND_OP_ADD;
+                rt.SrcBlendAlpha         = D3D12_BLEND_ONE;
+                rt.DestBlendAlpha        = D3D12_BLEND_INV_SRC_ALPHA;
+                rt.BlendOpAlpha          = D3D12_BLEND_OP_ADD;
+                rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+            }
+            s.blend.data      = blend;
+            s.sampleMask.data = UINT_MAX;
+
+            D3D12_RASTERIZER_DESC rast{};
+            rast.FillMode              = desc.fillMode;
+            rast.CullMode              = desc.cullMode;
+            rast.FrontCounterClockwise = desc.frontCounterClockwise ? TRUE : FALSE;
+            rast.DepthClipEnable       = TRUE;
+            rast.ConservativeRaster    = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
+            s.rasterizer.data = rast;
+
+            D3D12_DEPTH_STENCIL_DESC ds{};
+            ds.DepthEnable    = desc.depthEnable ? TRUE : FALSE;
+            ds.DepthWriteMask = desc.depthWrite ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO;
+            ds.DepthFunc      = desc.depthFunc;
+            ds.StencilEnable  = FALSE;
+            s.depthStencil.data = ds;
+
+            D3D12_RT_FORMAT_ARRAY rts{};
+            rts.NumRenderTargets = (std::min)(desc.numRenderTargets, 8u);
+            for (u32 i = 0; i < rts.NumRenderTargets; ++i) rts.RTFormats[i] = desc.rtvFormats[i];
+            s.rtFormats.data = rts;
+
+            s.dsvFormat.data         = desc.dsvFormat;
+            s.sampleDesc.data.Count  = 1;
+            s.sampleDesc.data.Quality = 0;
+        }
+    }
+
+    ComPtr<ID3D12PipelineState> createMeshPso(ID3D12Device2* device2, const MeshPsoDesc& desc)
+    {
+        if (!device2 || !desc.rootSignature || !desc.ms.isValid() || !desc.ps.isValid())
+        {
+            throw EngineException("createMeshPso: invalid device2, rootSignature, ms, or ps");
+        }
+
+        ComPtr<ID3D12PipelineState> out;
+        if (desc.as.isValid())
+        {
+            MeshStreamWithAS stream{};
+            populateCommonMeshStream(stream, desc);
+            stream.as.data = desc.as.view();
+            D3D12_PIPELINE_STATE_STREAM_DESC sd{ sizeof(stream), &stream };
+            checkHr(device2->CreatePipelineState(&sd, IID_PPV_ARGS(&out)), "CreatePipelineState(MeshWithAS)");
+        }
+        else
+        {
+            MeshStreamBase stream{};
+            populateCommonMeshStream(stream, desc);
+            D3D12_PIPELINE_STATE_STREAM_DESC sd{ sizeof(stream), &stream };
+            checkHr(device2->CreatePipelineState(&sd, IID_PPV_ARGS(&out)), "CreatePipelineState(MeshNoAS)");
+        }
+        setDebugName(out.Get(), desc.debugName);
         return out;
     }
 }

@@ -1,0 +1,27 @@
+// AcheronScript (.achs) — Runic Obelisk Proximity Resonance
+// Pulses luminous energy and rewards nearby explorers with ember bursts!
+
+var triggered = 0.0;
+var cooldown = 0.0;
+
+fn onStart() {
+    log("Runic Obelisk resonance active.");
+}
+
+fn onUpdate(dt) {
+    var d = distToPlayer();
+    var pulse = 0.72 + 0.28 * sin(time() * 3.2);
+    setColorTint(0.75 + pulse * 0.35, 0.90 + pulse * 0.20, 1.15, 1.0);
+
+    if (cooldown > 0.0) {
+        cooldown = cooldown - dt;
+    }
+
+    if (d < 5.2 && cooldown <= 0.0) {
+        burstParticles(28);
+        playSound("powerup", 0.75);
+        addScore(50);
+        showBanner("Runic Obelisk Resonates! +50 Aether Score");
+        cooldown = 6.0;
+    }
+}

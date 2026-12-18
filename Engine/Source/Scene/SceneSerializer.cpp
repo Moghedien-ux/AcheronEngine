@@ -45,6 +45,12 @@ namespace acheron
             << (env.groundPlaneEnabled ? 1 : 0) << " " << env.groundPlaneY << "\n";
         out << "ENV_WORLD " << env.cloudCoverage << " " << env.cloudSpeed << " "
             << env.windStrength << " " << env.waterLevel << "\n";
+        out << "ENV_WORLD_V11 " << env.cloudType << " " << env.cloudAltitude << " "
+            << env.cloudThickness << " " << env.cloudShadowStrength << " "
+            << env.aerialPerspectiveStrength << " "
+            << env.windDirectionXZ.x << " " << env.windDirectionXZ.y << " "
+            << env.oceanWaveAmplitude << " " << env.oceanWaveChoppiness << " "
+            << env.oceanFoamStrength << "\n";
 
         const auto& reg  = scene.registry();
         const auto& ents = reg.entities();
@@ -86,6 +92,10 @@ namespace acheron
                     << (anim->drawSkeleton ? 1 : 0) << " " << anim->speed << " "
                     << (anim->skeletonName.empty() ? "Sentinel_Skeleton" : anim->skeletonName) << " "
                     << (anim->activeClipName.empty() ? "Idle" : anim->activeClipName) << "\n";
+                out << "  ANIMATOR_EXT " << (anim->enableFootIK ? 1 : 0) << " " << (anim->enableClothSpring ? 1 : 0) << " "
+                    << (anim->useMotionMatching ? 1 : 0) << " "
+                    << anim->lookAtTarget.x << " " << anim->lookAtTarget.y << " " << anim->lookAtTarget.z << " "
+                    << anim->lookAtWeight << "\n";
             }
             if (const auto* mt = reg.tryGet<ecs::MotionTrackComponent>(e))
             {
@@ -183,6 +193,44 @@ namespace acheron
                     << rp->restLength << " " << rp->stiffness << " "
                     << (rp->targetEntityName.empty() ? "-" : rp->targetEntityName) << "\n";
             }
+            if (const auto* wz = reg.tryGet<ecs::WindZoneComponent>(e))
+            {
+                out << "  WINDZONE " << (wz->enabled ? 1 : 0) << " " << (wz->isRadial ? 1 : 0) << " "
+                    << wz->radius << " " << wz->strength << " "
+                    << wz->direction.x << " " << wz->direction.y << " " << wz->direction.z << " "
+                    << wz->turbulence << "\n";
+            }
+            if (const auto* bu = reg.tryGet<ecs::BuoyancyComponent>(e))
+            {
+                out << "  BUOYANCY " << (bu->enabled ? 1 : 0) << " "
+                    << bu->buoyancyForce << " " << bu->waterLinearDrag << " " << bu->waterAngularDrag << " "
+                    << bu->submergeOffset << " " << bu->waveTiltStrength << "\n";
+            }
+            if (const auto* mtc = reg.tryGet<ecs::MorphTargetComponent>(e))
+            {
+                out << "  MORPHTARGET " << (mtc->enabled ? 1 : 0) << " " << mtc->weights.size();
+                for (f32 w : mtc->weights) out << " " << w;
+                out << "\n";
+            }
+            if (const auto* epc = reg.tryGet<ecs::EntityPartComponent>(e))
+            {
+                out << "  ENTITYPART_COUNT " << epc->parts.size() << "\n";
+                auto tok = [](const std::string& s) {
+                    if (s.empty()) return std::string("-");
+                    std::string r = s;
+                    for (char& ch : r) if (ch == ' ' || ch == '\t' || ch == '\n') ch = '_';
+                    return r;
+                };
+                for (const auto& p : epc->parts)
+                {
+                    out << "  ENTITYPART " << tok(p.name) << " " << tok(p.attachBoneName) << " "
+                        << p.localOffset.x << " " << p.localOffset.y << " " << p.localOffset.z << " "
+                        << p.halfExtents.x << " " << p.halfExtents.y << " " << p.halfExtents.z << " "
+                        << p.hp << " " << p.maxHp << " " << p.damageMultiplier << " " << p.armorMitigation << " "
+                        << (p.isWeakPoint ? 1 : 0) << " " << (p.detachable ? 1 : 0) << " " << (p.detached ? 1 : 0) << " "
+                        << tok(p.childEntityName) << " " << tok(p.detachLootTag) << "\n";
+                }
+            }
         }
         return out.str();
     }
@@ -263,6 +311,13 @@ namespace acheron
                 auto& e = outScene.environment();
                 ls >> e.cloudCoverage >> e.cloudSpeed >> e.windStrength >> e.waterLevel;
             }
+            else if (key == "ENV_WORLD_V11")
+            {
+                auto& e = outScene.environment();
+                ls >> e.cloudType >> e.cloudAltitude >> e.cloudThickness >> e.cloudShadowStrength
+                   >> e.aerialPerspectiveStrength >> e.windDirectionXZ.x >> e.windDirectionXZ.y
+                   >> e.oceanWaveAmplitude >> e.oceanWaveChoppiness >> e.oceanFoamStrength;
+            }
             else if (key == "ENTITY")
             {
                 current = outScene.createEntity("Entity");
@@ -311,6 +366,17 @@ namespace acheron
                     anim.playing = (pl != 0); anim.looping = (lp != 0); anim.drawSkeleton = (ds != 0);
                     anim.skeleton = assets.findSkeleton(anim.skeletonName);
                     reg.emplace<ecs::AnimatorComponent>(current, anim);
+                }
+                else if (key == "ANIMATOR_EXT")
+                {
+                    if (auto* anim = reg.tryGet<ecs::AnimatorComponent>(current))
+                    {
+                        int fik = 1, csp = 1, mm = 0;
+                        ls >> fik >> csp >> mm >> anim->lookAtTarget.x >> anim->lookAtTarget.y >> anim->lookAtTarget.z >> anim->lookAtWeight;
+                        anim->enableFootIK      = (fik != 0);
+                        anim->enableClothSpring = (csp != 0);
+                        anim->useMotionMatching = (mm != 0);
+                    }
                 }
                 else if (key == "MOTIONTRACK")
                 {
@@ -462,6 +528,65 @@ namespace acheron
                     rp.enabled = (en != 0); rp.tethered = (teth != 0);
                     rp.targetEntityName = (tgt == "-") ? "" : tgt;
                     reg.emplace<ecs::RopeTetherComponent>(current, std::move(rp));
+                }
+                else if (key == "WINDZONE")
+                {
+                    int en = 1, rad = 0;
+                    ecs::WindZoneComponent wz;
+                    ls >> en >> rad >> wz.radius >> wz.strength >> wz.direction.x >> wz.direction.y >> wz.direction.z >> wz.turbulence;
+                    wz.enabled = (en != 0); wz.isRadial = (rad != 0);
+                    reg.emplace<ecs::WindZoneComponent>(current, wz);
+                }
+                else if (key == "BUOYANCY")
+                {
+                    int en = 1;
+                    ecs::BuoyancyComponent bu;
+                    ls >> en >> bu.buoyancyForce >> bu.waterLinearDrag >> bu.waterAngularDrag >> bu.submergeOffset >> bu.waveTiltStrength;
+                    bu.enabled = (en != 0);
+                    reg.emplace<ecs::BuoyancyComponent>(current, bu);
+                }
+                else if (key == "MORPHTARGET")
+                {
+                    int en = 1; usize cnt = 0;
+                    ecs::MorphTargetComponent mtc;
+                    ls >> en >> cnt;
+                    mtc.enabled = (en != 0);
+                    mtc.weights.resize(cnt, 0.0f);
+                    for (usize wi = 0; wi < cnt; ++wi) ls >> mtc.weights[wi];
+                    mtc.dirty = true;
+                    reg.emplace<ecs::MorphTargetComponent>(current, std::move(mtc));
+                }
+                else if (key == "ENTITYPART_COUNT")
+                {
+                    usize cnt = 0; ls >> cnt;
+                    ecs::EntityPartComponent epc;
+                    epc.parts.reserve(cnt);
+                    reg.emplace<ecs::EntityPartComponent>(current, std::move(epc));
+                }
+                else if (key == "ENTITYPART")
+                {
+                    auto* epc = reg.tryGet<ecs::EntityPartComponent>(current);
+                    if (!epc)
+                    {
+                        reg.emplace<ecs::EntityPartComponent>(current, ecs::EntityPartComponent{});
+                        epc = reg.tryGet<ecs::EntityPartComponent>(current);
+                    }
+                    ecs::EntityPartSpec p{};
+                    std::string nm, bn, ce, lt;
+                    int wp = 0, dch = 1, dtd = 0;
+                    ls >> nm >> bn
+                       >> p.localOffset.x >> p.localOffset.y >> p.localOffset.z
+                       >> p.halfExtents.x >> p.halfExtents.y >> p.halfExtents.z
+                       >> p.hp >> p.maxHp >> p.damageMultiplier >> p.armorMitigation
+                       >> wp >> dch >> dtd >> ce >> lt;
+                    p.name            = (nm == "-") ? "" : nm;
+                    p.attachBoneName  = (bn == "-") ? "" : bn;
+                    p.isWeakPoint     = (wp != 0);
+                    p.detachable      = (dch != 0);
+                    p.detached        = (dtd != 0);
+                    p.childEntityName = (ce == "-") ? "" : ce;
+                    p.detachLootTag   = (lt == "-") ? "" : lt;
+                    epc->parts.push_back(std::move(p));
                 }
             }
         }

@@ -273,4 +273,90 @@ namespace acheron
             ClassCategory category,
             const std::vector<ForgePropertySpec>& props);
     };
+
+    // =========================================================================
+    // Acheron 16.0: Native C++ Gameplay Class Hierarchy
+    // Actor & GameMode — pure C++ counterpart to AcheronScript (.achs) scripting.
+    // These are reflected, serializable, and instantiable via ClassRegistry,
+    // giving developers scripted vs. native C++ gameplay duality:
+    //   - .achs scripts  = visual/scripted gameplay
+    //   - C++ classes    = native code gameplay
+    // Both attach to entities via ScriptComponent / Vessel / new component system.
+    // =========================================================================
+
+    // Base native C++ gameplay object that owns components and can be placed in a scene.
+    class Actor : public AcheronObject
+    {
+        ACH_CLASS(Actor, AcheronObject, Object)
+    public:
+        static void reflectProperties(TypeBuilder<Actor>& b)
+        {
+            b.desc("Base native C++ gameplay object. Owns components and can be placed in a scene.")
+             .prop("actorName",      "Actor Name",    &Actor::actorName)
+             .prop("actorTag",       "Actor Tag",     &Actor::actorTag)
+             .prop("isPlayerControlled", "Player Controlled", &Actor::isPlayerControlled)
+             .prop("spawnAtStart",   "Spawn At Start", &Actor::spawnAtStart);
+        }
+
+        Actor() = default;
+        virtual ~Actor() = default;
+
+        virtual void onSpawn(GameplayContext& ctx) { (void)ctx; }
+        virtual void onTick(GameplayContext& ctx, f32 dt) { (void)ctx; (void)dt; }
+        virtual void onDestroy(GameplayContext& ctx) { (void)ctx; }
+
+        [[nodiscard]] const std::string& name() const noexcept { return actorName; }
+        [[nodiscard]] const std::string& tag() const noexcept { return actorTag; }
+        [[nodiscard]] bool isPlayer() const noexcept { return isPlayerControlled; }
+        [[nodiscard]] ecs::EntityId boundEntity() const noexcept { return boundEntityId; }
+        void bindEntity(ecs::EntityId id) noexcept { boundEntityId = id; }
+
+        std::string actorName{ "Actor" };
+        std::string actorTag{ "Default" };
+        bool isPlayerControlled{ false };
+        bool spawnAtStart{ true };
+
+    protected:
+        ecs::EntityId boundEntityId{ ecs::kNullEntity };
+    };
+
+    // Native C++ GameMode — world rules / match flow controller (singleton per scene).
+    class GameMode : public AcheronObject
+    {
+        ACH_CLASS(GameMode, AcheronObject, RealmDirective)
+    public:
+        static void reflectProperties(TypeBuilder<GameMode>& b)
+        {
+            b.desc("Native C++ world rules & match flow controller.")
+             .prop("gameModeName",   "GameMode Name",   &GameMode::gameModeName)
+             .prop("timeLimit",      "Time Limit (s)",  &GameMode::timeLimit_,      0.0f, 3600.0f, 5.0f)
+             .prop("targetScore",    "Target Score",    &GameMode::targetScore_,    0, 100000)
+             .prop("defaultPlayerClass", "Default Player Class", &GameMode::defaultPlayerClass)
+             .prop("autoSpawnPlayer", "Auto Spawn Player", &GameMode::autoSpawnPlayer_);
+        }
+
+        GameMode() = default;
+        virtual ~GameMode() = default;
+
+        virtual void onRealmBegin(GameplayContext& ctx) { (void)ctx; }
+        virtual void onRealmTick(GameplayContext& ctx, f32 dt) { (void)ctx; (void)dt; }
+        virtual void onRealmEnd(GameplayContext& ctx) { (void)ctx; }
+        virtual void onScoreAdded(GameplayContext& ctx, i32 delta) { (void)ctx; (void)delta; }
+
+        [[nodiscard]] bool matchActive() const noexcept { return matchActive_; }
+        [[nodiscard]] f32 matchTime() const noexcept { return matchTime_; }
+        [[nodiscard]] i32 currentScore() const noexcept { return currentScore_; }
+
+        void setMatchActive(bool active) noexcept { matchActive_ = active; }
+        void addScore(i32 delta) { currentScore_ += delta; }
+
+        std::string gameModeName{ "DefaultGameMode" };
+        bool matchActive_{ false };
+        f32 matchTime_{ 0.0f };
+        f32 timeLimit_{ 0.0f };
+        i32 targetScore_{ 0 };
+        i32 currentScore_{ 0 };
+        std::string defaultPlayerClass{ "Avatar" };
+        bool autoSpawnPlayer_{ true };
+    };
 }

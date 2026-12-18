@@ -21,6 +21,19 @@ namespace acheron
         Vec3 normal{ 0.0f, 1.0f, 0.0f };
     };
 
+    struct PartRaycastHit
+    {
+        bool hit{ false };
+        ecs::EntityId entity{ ecs::kNullEntity };
+        usize partIndex{ 0 };
+        std::string partName;
+        f32 distance{ 1e9f };
+        f32 damageMultiplier{ 1.0f };
+        bool isWeakPoint{ false };
+        Vec3 point{ 0.0f };
+        Vec3 normal{ 0.0f, 1.0f, 0.0f };
+    };
+
     struct PhysicsStats
     {
         u32 activeBodies{ 0 };
@@ -43,6 +56,12 @@ namespace acheron
             const Scene& scene,
             const AssetManager& assets,
             const Ray& ray,
+            ecs::EntityId ignoreEntity = ecs::kNullEntity);
+
+        [[nodiscard]] static PartRaycastHit raycastEntityParts(
+            const Scene& scene,
+            const Ray& ray,
+            f32 maxDistance = 120.0f,
             ecs::EntityId ignoreEntity = ecs::kNullEntity);
 
         [[nodiscard]] static RaycastHit sphereCast(

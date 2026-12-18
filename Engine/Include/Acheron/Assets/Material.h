@@ -16,7 +16,8 @@ namespace acheron
         StylizedToon,     // Ramp-Mapped Cel / Painterly Shading + Colored Shadow Shift + Rim
         Foliage,          // Soft Botanical Canopy + Backlit Sun Translucency
         Unlit,            // Pure Emissive / Stylized Unlit Surface
-        Refractive        // Chromatic Dispersion Refractive Ice / Crystal / Glass
+        Refractive,       // Chromatic Dispersion Refractive Ice / Crystal / Glass
+        Eye               // Corneal Parallax Refraction + Tear Clearcoat + Sclera SSS
     };
 
     struct Material
@@ -33,6 +34,12 @@ namespace acheron
         // Clearcoat dielectric top-layer (automotive lacquer, glazed porcelain, varnished wood)
         f32 clearcoat{ 0.0f };
         f32 clearcoatRoughness{ 0.12f };
+
+        // Hero Material BRDF Extensions (Acheron 14.0 — micro-fiber cloth sheen, brushed metal anisotropy, thin-film iridescence)
+        f32 sheenStrength{ 0.0f };
+        f32 anisotropy{ 0.0f };
+        f32 iridescence{ 0.0f };
+        f32 heightScale{ 0.0f }; // > 0 overrides default POM relief depth (0 = auto fallback via global pomStrength)
 
         Vec3 emissiveColor{ 0.0f, 0.0f, 0.0f };
         f32 emissiveStrength{ 0.0f };

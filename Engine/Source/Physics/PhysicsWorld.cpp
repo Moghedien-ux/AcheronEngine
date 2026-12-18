@@ -938,4 +938,81 @@ namespace acheron
         });
         return results;
     }
+
+    PartRaycastHit PhysicsWorld::raycastEntityParts(
+        const Scene& scene,
+        const Ray& ray,
+        f32 maxDistance,
+        ecs::EntityId ignoreEntity)
+    {
+        PartRaycastHit closest{};
+        closest.distance = (std::max)(0.05f, maxDistance);
+        const auto& reg = scene.registry();
+
+        reg.each<ecs::TransformComponent, ecs::EntityPartComponent>(
+            [&](ecs::EntityId e, const ecs::TransformComponent& tr, const ecs::EntityPartComponent& epc) {
+                if (e == ignoreEntity) return;
+                const auto* tag = reg.tryGet<ecs::TagComponent>(e);
+                if (tag && !tag->active) return;
+
+                const auto* anim = reg.tryGet<ecs::AnimatorComponent>(e);
+                const Mat4 invWorld = tr.worldMatrix.inverse();
+                const Vec3 localOrigin = invWorld.transformPoint(ray.origin);
+                const Vec3 localDirUnnorm = invWorld.transformVector(ray.direction);
+                const f32 dirScale = localDirUnnorm.length();
+                if (dirScale < 1e-7f) return;
+                const Ray localRay{ localOrigin, localDirUnnorm / dirScale };
+
+                for (usize i = 0; i < epc.parts.size(); ++i)
+                {
+                    const auto& part = epc.parts[i];
+                    if (part.detached) continue;
+
+                    Vec3 centerModel = part.localOffset;
+                    if (anim && anim->hasValidPose && !anim->boneModelPositions.empty() && !part.attachBoneName.empty())
+                    {
+                        // Optional bone-indexed lookup encoded via numeric string or matched index
+                        const usize boneCount = anim->boneModelPositions.size();
+                        bool matched = false;
+                        if (part.attachBoneName == "Head" && boneCount > 2) { centerModel += anim->boneModelPositions[2]; matched = true; }
+                        else if (part.attachBoneName == "Chest" && boneCount > 1) { centerModel += anim->boneModelPositions[1]; matched = true; }
+                        if (!matched) centerModel += anim->boneModelPositions[0];
+                    }
+
+                    const AABB box{ centerModel - part.halfExtents, centerModel + part.halfExtents };
+                    f32 localT = 0.0f;
+                    if (localRay.intersectAABB(box, localT))
+                    {
+                        const f32 worldT = localT / dirScale;
+                        if (worldT > 0.02f && worldT < closest.distance)
+                        {
+                            closest.hit              = true;
+                            closest.entity           = e;
+                            closest.partIndex        = i;
+                            closest.partName         = part.name;
+                            closest.distance         = worldT;
+                            closest.damageMultiplier = part.damageMultiplier;
+                            closest.isWeakPoint      = part.isWeakPoint;
+                            closest.point            = ray.at(worldT);
+                            const Vec3 hitModel      = localRay.at(localT) - centerModel;
+                            const Vec3 rel{
+                                hitModel.x / (std::max)(0.01f, part.halfExtents.x),
+                                hitModel.y / (std::max)(0.01f, part.halfExtents.y),
+                                hitModel.z / (std::max)(0.01f, part.halfExtents.z)
+                            };
+                            Vec3 nLocal{ 0.0f, 1.0f, 0.0f };
+                            if (std::abs(rel.x) >= std::abs(rel.y) && std::abs(rel.x) >= std::abs(rel.z))
+                                nLocal = { rel.x >= 0.0f ? 1.0f : -1.0f, 0.0f, 0.0f };
+                            else if (std::abs(rel.z) >= std::abs(rel.y))
+                                nLocal = { 0.0f, 0.0f, rel.z >= 0.0f ? 1.0f : -1.0f };
+                            else
+                                nLocal = { 0.0f, rel.y >= 0.0f ? 1.0f : -1.0f, 0.0f };
+                            closest.normal = tr.worldRotation.rotate(nLocal).normalized();
+                        }
+                    }
+                }
+            });
+
+        return closest;
+    }
 }

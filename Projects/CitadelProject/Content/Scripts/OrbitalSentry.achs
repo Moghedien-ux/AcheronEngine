@@ -1,0 +1,23 @@
+// AcheronScript (.achs) — Autonomous Levitating Orbital Relic / Sentry
+// Attach to any mesh entity in the Inspector to make it smoothly orbit its start point!
+
+var originX = 0.0;
+var originY = 0.0;
+var originZ = 0.0;
+var radius = 2.4;
+var speed = 1.4;
+
+fn onStart() {
+    originX = getPosX();
+    originY = getPosY();
+    originZ = getPosZ();
+}
+
+fn onUpdate(dt) {
+    var a = time() * speed;
+    var x = originX + cos(a) * radius;
+    var y = originY + sin(a * 2.0) * 0.45;
+    var z = originZ + sin(a) * radius;
+    setPos(x, y, z);
+    rotate(0.0, 95.0 * dt, 0.0);
+}

@@ -1,16 +1,26 @@
 #include <Acheron/Assets/Mesh.h>
+#include <Acheron/Content/MeshOptimizer.h>
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <unordered_map>
 
 namespace acheron
 {
+    static_assert(sizeof(Vertex) == 96, "Vertex size must match GpuVertex (96 bytes) in MeshletGBuffer.hlsl");
+
     void Mesh::setGeometry(std::vector<Vertex> vertices, std::vector<u32> indices)
     {
         m_vertices = std::move(vertices);
         m_indices  = std::move(indices);
         m_bvhNodes.clear();
         m_bvhTriIndices.clear();
+        m_extraLodVertices.clear();
+        m_meshlets.clear();
+        m_meshletCullData.clear();
+        m_meshletVertices.clear();
+        m_meshletTriangles.clear();
+        m_subMeshMeshletRanges.clear();
         calculateBounds();
         if (m_subMeshes.empty() && !m_indices.empty())
         {
@@ -305,9 +315,350 @@ namespace acheron
         }
     }
 
+    void Mesh::buildMeshlets()
+    {
+        m_extraLodVertices.clear();
+        m_meshlets.clear();
+        m_meshletCullData.clear();
+        m_meshletVertices.clear();
+        m_meshletTriangles.clear();
+        m_subMeshMeshletRanges.clear();
+
+        if (m_vertices.empty() || m_indices.size() < 3) return;
+
+        constexpr u32 kMaxMeshletVerts = 64u;
+        constexpr u32 kMaxMeshletTris  = 124u;
+
+        // Build per-submesh cluster hierarchy so each SubMesh preserves its material assignment
+        struct Slice { u32 start; u32 count; AABB bounds; };
+        std::vector<Slice> slices;
+        if (m_subMeshes.empty())
+        {
+            slices.push_back(Slice{ 0u, static_cast<u32>(m_indices.size()), m_bounds });
+        }
+        else
+        {
+            slices.reserve(m_subMeshes.size());
+            for (const auto& sm : m_subMeshes)
+            {
+                slices.push_back(Slice{
+                    sm.indexStart,
+                    sm.indexCount,
+                    sm.bounds.isValid() ? sm.bounds : m_bounds
+                });
+            }
+        }
+        m_subMeshMeshletRanges.resize(slices.size());
+
+        auto appendClustersForTriList = [&](
+            const std::vector<Vertex>& vertSource,
+            u32 vertPoolOffset,
+            const std::vector<u32>& triIdxList,
+            u32 lodLevel,
+            u32 submeshIdx,
+            f32 lodError,
+            f32 parentError)
+        {
+            const u32 numTris = static_cast<u32>(triIdxList.size() / 3);
+            if (numTris == 0 || vertSource.empty()) return;
+
+            // Sort triangles along a compact 3D Morton / axis-sorted centroid order for tight spatial clusters
+            struct TriSort { f32 key; u32 t; };
+            AABB triBounds{};
+            std::vector<Vec3> triCentroids(numTris);
+            std::vector<u32> validTris;
+            validTris.reserve(numTris);
+
+            for (u32 t = 0; t < numTris; ++t)
+            {
+                const u32 i0 = triIdxList[t * 3 + 0];
+                const u32 i1 = triIdxList[t * 3 + 1];
+                const u32 i2 = triIdxList[t * 3 + 2];
+                if (i0 >= vertSource.size() || i1 >= vertSource.size() || i2 >= vertSource.size()) continue;
+                if (i0 == i1 || i1 == i2 || i0 == i2) continue;
+                const Vec3 c = (vertSource[i0].position + vertSource[i1].position + vertSource[i2].position) * (1.0f / 3.0f);
+                triCentroids[t] = c;
+                triBounds.expand(c);
+                validTris.push_back(t);
+            }
+            if (validTris.empty()) return;
+
+            const Vec3 ext = triBounds.extents() * 2.0f;
+            const Vec3 bMin = triBounds.min;
+            const Vec3 invExt{
+                ext.x > 1e-5f ? 1.0f / ext.x : 0.0f,
+                ext.y > 1e-5f ? 1.0f / ext.y : 0.0f,
+                ext.z > 1e-5f ? 1.0f / ext.z : 0.0f
+            };
+            auto expandBits = [](u32 v) -> u32 {
+                v = (v * 0x00010001u) & 0xFF0000FFu;
+                v = (v * 0x00000101u) & 0x0F00F00Fu;
+                v = (v * 0x00000011u) & 0xC30C30C3u;
+                v = (v * 0x00000005u) & 0x49249249u;
+                return v;
+            };
+            std::sort(validTris.begin(), validTris.end(), [&](u32 a, u32 b) {
+                auto morton = [&](u32 ti) -> u32 {
+                    const Vec3& p = triCentroids[ti];
+                    const u32 qx = std::clamp(static_cast<u32>((p.x - bMin.x) * invExt.x * 1023.0f), 0u, 1023u);
+                    const u32 qy = std::clamp(static_cast<u32>((p.y - bMin.y) * invExt.y * 1023.0f), 0u, 1023u);
+                    const u32 qz = std::clamp(static_cast<u32>((p.z - bMin.z) * invExt.z * 1023.0f), 0u, 1023u);
+                    return (expandBits(qx) << 2) | (expandBits(qy) << 1) | expandBits(qz);
+                };
+                return morton(a) < morton(b);
+            });
+
+            std::vector<u32> vertUseStamp(vertSource.size(), 0u);
+            std::vector<u8>  vertLocalSlot(vertSource.size(), 0u);
+            u32 currentStamp = 1u;
+
+            std::vector<u32> localVerts;
+            std::vector<u32> packedTris;
+            std::vector<Vec3> triNormals;
+            localVerts.reserve(kMaxMeshletVerts);
+            packedTris.reserve(kMaxMeshletTris);
+            triNormals.reserve(kMaxMeshletTris);
+
+            auto flushCluster = [&]() {
+                if (packedTris.empty()) return;
+
+                const u32 mIdx = static_cast<u32>(m_meshlets.size());
+                const u32 vOff = static_cast<u32>(m_meshletVertices.size());
+                const u32 tOff = static_cast<u32>(m_meshletTriangles.size());
+
+                AABB clusterBox{};
+                for (u32 gv : localVerts)
+                {
+                    m_meshletVertices.push_back(vertPoolOffset + gv);
+                    clusterBox.expand(vertSource[gv].position);
+                }
+                for (u32 pt : packedTris) m_meshletTriangles.push_back(pt);
+
+                const Vec3 center = clusterBox.isValid() ? clusterBox.center() : Vec3::zero();
+                f32 radiusSq = 0.0f;
+                for (u32 gv : localVerts)
+                {
+                    radiusSq = (std::max)(radiusSq, (vertSource[gv].position - center).lengthSq());
+                }
+                const f32 radius = std::sqrt(radiusSq) + 1e-4f;
+
+                Vec3 avgN = Vec3::zero();
+                for (const Vec3& tn : triNormals) avgN += tn;
+                Vec4 cone{ 0.0f, 1.0f, 0.0f, 2.0f };
+                if (avgN.lengthSq() > 1e-6f && !triNormals.empty())
+                {
+                    const Vec3 axis = avgN.normalized();
+                    f32 minDot = 1.0f;
+                    for (const Vec3& tn : triNormals)
+                    {
+                        minDot = (std::min)(minDot, Vec3::dot(tn, axis));
+                    }
+                    if (minDot > 0.10f)
+                    {
+                        const f32 sinHalf = std::sqrt((std::max)(0.0f, 1.0f - minDot * minDot));
+                        cone = Vec4{ axis.x, axis.y, axis.z, (std::min)(0.985f, sinHalf + 0.02f) };
+                    }
+                }
+
+                m_meshlets.push_back(GpuMeshlet{
+                    .vertexOffset   = vOff,
+                    .triangleOffset = tOff,
+                    .vertexCount    = static_cast<u32>(localVerts.size()),
+                    .triangleCount  = static_cast<u32>(packedTris.size()),
+                    .lodLevel       = lodLevel,
+                    .submeshIndex   = submeshIdx
+                });
+                m_meshletCullData.push_back(GpuMeshletCullData{
+                    .boundSphere = Vec4{ center.x, center.y, center.z, radius },
+                    .normalCone  = cone,
+                    .lodMetrics  = Vec4{ lodError, parentError, radius, static_cast<f32>(mIdx) }
+                });
+
+                localVerts.clear();
+                packedTris.clear();
+                triNormals.clear();
+                ++currentStamp;
+                if (currentStamp == 0u)
+                {
+                    std::fill(vertUseStamp.begin(), vertUseStamp.end(), 0u);
+                    currentStamp = 1u;
+                }
+            };
+
+            for (u32 t : validTris)
+            {
+                const u32 i0 = triIdxList[t * 3 + 0];
+                const u32 i1 = triIdxList[t * 3 + 1];
+                const u32 i2 = triIdxList[t * 3 + 2];
+
+                u32 neededVerts = 0u;
+                if (vertUseStamp[i0] != currentStamp) ++neededVerts;
+                if (vertUseStamp[i1] != currentStamp && i1 != i0) ++neededVerts;
+                if (vertUseStamp[i2] != currentStamp && i2 != i0 && i2 != i1) ++neededVerts;
+
+                if (packedTris.size() >= kMaxMeshletTris || localVerts.size() + neededVerts > kMaxMeshletVerts)
+                {
+                    flushCluster();
+                }
+
+                auto addOrGetVert = [&](u32 gv) -> u8 {
+                    if (vertUseStamp[gv] != currentStamp)
+                    {
+                        vertUseStamp[gv] = currentStamp;
+                        const u8 slot = static_cast<u8>(localVerts.size());
+                        vertLocalSlot[gv] = slot;
+                        localVerts.push_back(gv);
+                        return slot;
+                    }
+                    return vertLocalSlot[gv];
+                };
+
+                const u8 l0 = addOrGetVert(i0);
+                const u8 l1 = addOrGetVert(i1);
+                const u8 l2 = addOrGetVert(i2);
+                const u32 packed = static_cast<u32>(l0)
+                    | (static_cast<u32>(l1) << 8u)
+                    | (static_cast<u32>(l2) << 16u);
+                packedTris.push_back(packed);
+
+                const Vec3 e1 = vertSource[i1].position - vertSource[i0].position;
+                const Vec3 e2 = vertSource[i2].position - vertSource[i0].position;
+                const Vec3 n  = Vec3::cross(e1, e2); // LH CW outward normal
+                if (n.lengthSq() > 1e-10f) triNormals.push_back(n.normalized());
+            }
+            flushCluster();
+        };
+
+        const u32 baseVertCount = static_cast<u32>(m_vertices.size());
+
+        for (u32 si = 0; si < static_cast<u32>(slices.size()); ++si)
+        {
+            const Slice& sl = slices[si];
+            const u32 firstMeshlet = static_cast<u32>(m_meshlets.size());
+            if (sl.count < 3 || sl.start + sl.count > m_indices.size())
+            {
+                m_subMeshMeshletRanges[si] = { firstMeshlet, 0u, 1u };
+                continue;
+            }
+
+            std::vector<u32> lod0Indices(
+                m_indices.begin() + static_cast<std::ptrdiff_t>(sl.start),
+                m_indices.begin() + static_cast<std::ptrdiff_t>(sl.start + sl.count));
+            const u32 triCount = static_cast<u32>(lod0Indices.size() / 3);
+            const f32 diag = (std::max)(0.05f, (sl.bounds.max - sl.bounds.min).length());
+
+            SimplifiedMesh lod1{};
+            SimplifiedMesh lod2{};
+            bool hasLod1 = false;
+            bool hasLod2 = false;
+
+            if (triCount >= 240u && triCount <= 160000u)
+            {
+                // Extract compact vertex subset referenced by this submesh for fast QEM
+                std::vector<Vertex> subVerts;
+                std::vector<u32>    subIndices;
+                subIndices.reserve(lod0Indices.size());
+                std::unordered_map<u32, u32> vRemap;
+                vRemap.reserve(triCount);
+                for (u32 idx : lod0Indices)
+                {
+                    if (idx >= m_vertices.size()) continue;
+                    auto it = vRemap.find(idx);
+                    if (it == vRemap.end())
+                    {
+                        const u32 newId = static_cast<u32>(subVerts.size());
+                        vRemap.emplace(idx, newId);
+                        subVerts.push_back(m_vertices[idx]);
+                        subIndices.push_back(newId);
+                    }
+                    else
+                    {
+                        subIndices.push_back(it->second);
+                    }
+                }
+
+                if (subIndices.size() >= 720u)
+                {
+                    MeshLodOptions opt1{};
+                    opt1.targetTriangleRatio = 0.50f;
+                    opt1.maxCollapseError    = 0.25f;
+                    opt1.weldByPosition      = (triCount <= 24000u);
+                    opt1.maxIterations       = 250000u;
+                    lod1 = MeshOptimizer::simplify(subVerts, subIndices, opt1);
+                    if (!lod1.vertices.empty() && lod1.indices.size() >= 9 && lod1.indices.size() < subIndices.size())
+                    {
+                        hasLod1 = true;
+                        if (triCount >= 600u && lod1.indices.size() >= 60u)
+                        {
+                            MeshLodOptions opt2{};
+                            opt2.targetTriangleRatio = 0.22f;
+                            opt2.maxCollapseError    = 0.50f;
+                            opt2.weldByPosition      = opt1.weldByPosition;
+                            opt2.maxIterations       = 200000u;
+                            lod2 = MeshOptimizer::simplify(subVerts, subIndices, opt2);
+                            if (!lod2.vertices.empty() && lod2.indices.size() >= 9 && lod2.indices.size() < lod1.indices.size())
+                            {
+                                hasLod2 = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            const f32 err1 = (std::max)(diag * 0.0045f, 0.015f);
+            const f32 err2 = (std::max)(diag * 0.0140f, err1 * 2.4f);
+
+            // Emit LOD 0 (always references m_vertices at offset 0)
+            appendClustersForTriList(
+                m_vertices, 0u, lod0Indices, 0u, si,
+                0.0f, hasLod1 ? err1 : 1e30f);
+
+            u32 lodCount = 1u;
+            if (hasLod1)
+            {
+                const u32 lod1PoolOff = baseVertCount + static_cast<u32>(m_extraLodVertices.size());
+                m_extraLodVertices.insert(m_extraLodVertices.end(), lod1.vertices.begin(), lod1.vertices.end());
+                appendClustersForTriList(
+                    lod1.vertices, lod1PoolOff, lod1.indices, 1u, si,
+                    err1, hasLod2 ? err2 : 1e30f);
+                ++lodCount;
+            }
+            if (hasLod2)
+            {
+                const u32 lod2PoolOff = baseVertCount + static_cast<u32>(m_extraLodVertices.size());
+                m_extraLodVertices.insert(m_extraLodVertices.end(), lod2.vertices.begin(), lod2.vertices.end());
+                appendClustersForTriList(
+                    lod2.vertices, lod2PoolOff, lod2.indices, 2u, si,
+                    err2, 1e30f);
+                ++lodCount;
+            }
+
+            m_subMeshMeshletRanges[si] = SubMeshMeshletRange{
+                .firstMeshlet = firstMeshlet,
+                .meshletCount = static_cast<u32>(m_meshlets.size()) - firstMeshlet,
+                .lodCount     = lodCount
+            };
+        }
+    }
+
+    SubMeshMeshletRange Mesh::subMeshMeshletRange(u32 submeshIdx) const noexcept
+    {
+        if (submeshIdx < m_subMeshMeshletRanges.size()) return m_subMeshMeshletRanges[submeshIdx];
+        if (!m_subMeshMeshletRanges.empty()) return m_subMeshMeshletRanges[0];
+        return { 0u, static_cast<u32>(m_meshlets.size()), 1u };
+    }
+
+    D3D12_GPU_VIRTUAL_ADDRESS Mesh::meshletVertexPoolGpuAddress() const noexcept
+    {
+        if (m_meshletVertexPoolBuffer.isValid()) return m_meshletVertexPoolBuffer.gpuAddress();
+        return m_vertexBuffer.gpuAddress();
+    }
+
     void Mesh::uploadToGpu(rhi::D3D12Device& device)
     {
         if (m_vertices.empty() || m_indices.empty()) return;
+
+        if (m_meshlets.empty()) buildMeshlets();
 
         const std::wstring wName(m_name.begin(), m_name.end());
         m_vertexBuffer.createStatic(device,
@@ -321,6 +672,42 @@ namespace acheron
             static_cast<u64>(m_indices.size()) * sizeof(u32),
             D3D12_RESOURCE_STATE_INDEX_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
             wName + L"_IB");
+
+        if (!m_meshlets.empty() && !m_meshletVertices.empty() && !m_meshletTriangles.empty())
+        {
+            if (!m_extraLodVertices.empty())
+            {
+                std::vector<Vertex> combinedVerts;
+                combinedVerts.reserve(m_vertices.size() + m_extraLodVertices.size());
+                combinedVerts.insert(combinedVerts.end(), m_vertices.begin(), m_vertices.end());
+                combinedVerts.insert(combinedVerts.end(), m_extraLodVertices.begin(), m_extraLodVertices.end());
+                m_meshletVertexPoolBuffer.createStatic(device,
+                    combinedVerts.data(),
+                    static_cast<u64>(combinedVerts.size()) * sizeof(Vertex),
+                    D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
+                    wName + L"_MeshletVPool");
+            }
+            m_meshletBuffer.createStatic(device,
+                m_meshlets.data(),
+                static_cast<u64>(m_meshlets.size()) * sizeof(GpuMeshlet),
+                D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
+                wName + L"_Meshlets");
+            m_meshletCullBuffer.createStatic(device,
+                m_meshletCullData.data(),
+                static_cast<u64>(m_meshletCullData.size()) * sizeof(GpuMeshletCullData),
+                D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
+                wName + L"_MeshletCull");
+            m_meshletVertBuffer.createStatic(device,
+                m_meshletVertices.data(),
+                static_cast<u64>(m_meshletVertices.size()) * sizeof(u32),
+                D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
+                wName + L"_MeshletVerts");
+            m_meshletTriBuffer.createStatic(device,
+                m_meshletTriangles.data(),
+                static_cast<u64>(m_meshletTriangles.size()) * sizeof(u32),
+                D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
+                wName + L"_MeshletTris");
+        }
     }
 
     D3D12_VERTEX_BUFFER_VIEW Mesh::vertexBufferView() const noexcept

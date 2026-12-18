@@ -12,6 +12,8 @@ static const float INV_PI = 0.31830988618;
 static const uint LIGHT_DIRECTIONAL = 0;
 static const uint LIGHT_POINT       = 1;
 static const uint LIGHT_SPOT        = 2;
+static const uint LIGHT_AREA_RECT   = 3;
+static const uint LIGHT_AREA_DISK   = 4;
 
 static const uint MAT_FLAG_SKINNED         = 1u;
 static const uint MAT_FLAG_TERRAIN_SPLAT   = 2u;
@@ -21,12 +23,19 @@ static const uint MAT_FLAG_INSTANCED       = 16u;
 static const uint MAT_FLAG_SHADING_TOON    = 32u;
 static const uint MAT_FLAG_SHADING_FOLIAGE = 64u;
 static const uint MAT_FLAG_SHADING_UNLIT   = 128u;
+static const uint MAT_FLAG_SHADING_EYE     = 256u;
 
 struct GpuInstanceData
 {
     row_major float4x4 world;
     row_major float4x4 normalMatrix;
-    float4 colorTint;
+    row_major float4x4 prevWorld;
+    float4             colorTint;
+};
+
+struct GpuBoneMatrix
+{
+    row_major float4x4 m;
 };
 
 struct GpuLight
@@ -57,8 +66,10 @@ cbuffer FrameCB : register(b0)
     float4 gCloudAndWindParams;     // x: cloudCoverage, y: cloudSpeed, z: windStrength, w: waterLevel
     uint4  gLightMeta;              // x: lightCount, y: debugViewMode, z: csmCascadeCount, w: flags (bit0 = hasIBL)
     float4 gWeatherParams;          // x: snowCoverage (0..1), y: weatherWetness (0..1), z: pomStrength (0..1), w: snowTrailStrength
-    float4 gSnowTrailBounds;        // xy: worldCenterXZ, z: halfExtent (36.0), w: unused
+    float4 gSnowTrailBounds;        // xy: worldCenterXZ, z: halfExtent (36.0), w: specAaStrength
     float4 gPlayerPosAndRadius;     // xyz: player world pos, w: grass bend radius
+    row_major float4x4 gUnjitteredViewProj;
+    row_major float4x4 gPrevViewProj;
 };
 #endif
 
@@ -76,6 +87,8 @@ cbuffer ObjectCB : register(b1)
     uint4  gTextureIndices;         // x: albedoTexIdx, y: normalTexIdx, z: mrTexIdx, w: materialFlags
     float4 gStyleParams0;           // x: toonSteps, y: toonSmoothness, z: rimStrength, w: foliageTranslucency
     float4 gStyleParams1;           // rgb: shadowTint (or outlineColor in OutlinePass), w: outlineWidth
+    row_major float4x4 gPrevWorld;
+    float4 gHeroBrdfParams;         // x: sheenStrength, y: anisotropy, z: iridescence, w: heightScale
 };
 
 // =============================================================================
@@ -432,6 +445,91 @@ float3 EvaluatePbrDirect(
     }
 
     return result;
+}
+
+// =============================================================================
+// Physical Atmosphere LUT Coordinate Mapping (Transmittance + sky-view horizon)
+// =============================================================================
+float2 AtmoTransmittanceUV(float rKm, float mu)
+{
+    static const float R_p = 6360.0;
+    static const float R_a = 6460.0;
+    float H   = sqrt(max(R_a * R_a - R_p * R_p, 1.0));
+    float rho = sqrt(max(rKm * rKm - R_p * R_p, 0.0));
+    float d   = max(-rKm * mu + sqrt(max(rKm * rKm * (mu * mu - 1.0) + R_a * R_a, 0.0)), 0.0);
+    float dMin = max(R_a - rKm, 0.0);
+    float dMax = rho + H;
+    float u = (d - dMin) / max(dMax - dMin, 1e-4);
+    float v = rho / max(H, 1e-4);
+    return clamp(float2(u, v), float2(0.002, 0.002), float2(0.998, 0.998));
+}
+
+float3 AtmoSkyViewUVToDir(float2 uv)
+{
+    float azimuth = (uv.x - 0.5) * TWO_PI;
+    float v = uv.y;
+    float adjV = (v < 0.5) ? (-2.0 * (v - 0.5)) : (2.0 * (v - 0.5));
+    float signY = (v < 0.5) ? 1.0 : -1.0; // v=0 zenith (+1), v=0.5 horizon (0), v=1 nadir (-1)
+    float sinLat = signY * (adjV * adjV);
+    float cosLat = sqrt(max(1.0 - sinLat * sinLat, 0.0));
+    return normalize(float3(cosLat * cos(azimuth), sinLat, cosLat * sin(azimuth)));
+}
+
+float2 AtmoSkyViewDirToUV(float3 dir)
+{
+    float3 d = normalize(dir);
+    float u = atan2(d.z, d.x) / TWO_PI + 0.5;
+    float sinLat = clamp(d.y, -1.0, 1.0);
+    float adj = sqrt(abs(sinLat));
+    float v = (sinLat >= 0.0) ? (0.5 - 0.5 * adj) : (0.5 + 0.5 * adj);
+    return float2(frac(u), clamp(v, 0.004, 0.996));
+}
+
+// =============================================================================
+// 3D Froxel & Cluster Exponential Depth Helpers + Hero BRDF Extensions
+// =============================================================================
+float FroxelDepthFromSlice(float sliceNorm, float nearZ, float farZ)
+{
+    float nz = max(nearZ, 0.01);
+    float fz = max(farZ, nz + 0.1);
+    return nz * pow(fz / nz, saturate(sliceNorm));
+}
+
+float FroxelSliceFromDepth(float viewDepth, float nearZ, float farZ)
+{
+    float nz = max(nearZ, 0.01);
+    float fz = max(farZ, nz + 0.1);
+    return saturate(log(max(viewDepth, nz) / nz) / max(log(fz / nz), 1e-4));
+}
+
+float DistributionCharlie(float roughness, float ndoth)
+{
+    float r = max(roughness, 0.08);
+    float invR = 1.0 / r;
+    float cos2h = ndoth * ndoth;
+    float sin2h = max(1.0 - cos2h, 0.0078125);
+    return (2.0 + invR) * pow(sin2h, invR * 0.5) / TWO_PI;
+}
+
+float VisibilityNeubelt(float ndotv, float ndotl)
+{
+    return 1.0 / max(4.0 * (ndotl + ndotv - ndotl * ndotv), 1e-4);
+}
+
+float DistributionGGXAniso(float ndoth, float tdoth, float bdoth, float ax, float ay)
+{
+    float a2 = max(ax * ay, 1e-4);
+    float3 v = float3(ay * tdoth, ax * bdoth, a2 * ndoth);
+    float  d = dot(v, v);
+    return (a2 / max(d * d, 1e-5)) * INV_PI * (a2 * a2);
+}
+
+float3 EvaluateThinFilmIridescence(float cosTheta, float strength)
+{
+    float d = 480.0 * max(cosTheta, 0.05) + 120.0;
+    float3 phase = float3(d / 650.0, d / 530.0, d / 460.0) * TWO_PI;
+    float3 spectral = 0.5 + 0.5 * cos(phase);
+    return lerp(float3(1.0, 1.0, 1.0), spectral * 1.35 + 0.25, saturate(strength));
 }
 
 #endif // ACHERON_COMMON_HLSLI
