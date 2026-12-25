@@ -1,0 +1,6 @@
+// Something a player can use: gets the message interact(from). Levers and triggers send activate(on) to the same things.
+property prompt : String = "Use" (label "Prompt", tooltip "What the player reads")
+property reach : Float = 2.5 (min 0.5, max 20, label "Reach", tooltip "From how far away it can be used, in metres")
+property enabled : Bool = true (label "Enabled")
+
+fn canUse(who) { return enabled && distanceTo(who) <= reach }

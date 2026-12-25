@@ -1,0 +1,5 @@
+// The player comes back here after a respawn.
+fn entered(who) {
+    if (isPlayer(who)) { send who.checkpoint(self); send checkpointReached(who) }   // GameMode listens and saves
+    super.entered(who)
+}

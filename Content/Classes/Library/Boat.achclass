@@ -1,0 +1,273 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Blue Plastic",
+          "mesh" : "builtin://mesh/cube"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.05,
+            0
+          ],
+          "scale" : [
+            2,
+            0.54,
+            5.6
+          ]
+        }
+      },
+      "id" : "Hull",
+      "name" : "Hull"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Default",
+          "mesh" : "builtin://mesh/cube"
+        },
+        "Transform" : {
+          "position" : [
+            -0.95,
+            0.45,
+            -0.2
+          ],
+          "scale" : [
+            0.1,
+            0.34,
+            5.2
+          ]
+        }
+      },
+      "id" : "SideL",
+      "name" : "SideL"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Default",
+          "mesh" : "builtin://mesh/cube"
+        },
+        "Transform" : {
+          "position" : [
+            0.95,
+            0.45,
+            -0.2
+          ],
+          "scale" : [
+            0.1,
+            0.34,
+            5.2
+          ]
+        }
+      },
+      "id" : "SideR",
+      "name" : "SideR"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Default",
+          "mesh" : "builtin://mesh/cube"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.45,
+            2.7
+          ],
+          "scale" : [
+            2,
+            0.34,
+            0.2
+          ]
+        }
+      },
+      "id" : "Bow",
+      "name" : "Bow"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Copper",
+          "mesh" : "builtin://mesh/cube"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.7,
+            0.75
+          ],
+          "scale" : [
+            0.9,
+            0.8,
+            0.3
+          ]
+        }
+      },
+      "id" : "Desk",
+      "name" : "Desk"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0.45,
+                0
+              ],
+              "scale" : [
+                0.4,
+                0.9,
+                0.4
+              ]
+            }
+          },
+          "id" : "Case",
+          "name" : "Case"
+        }
+      ],
+      "components" : {
+        "Thruster" : {
+          "backwards" : 0.4,
+          "control" : 1,
+          "force" : 7000,
+          "medium" : 2,
+          "seconds" : 0.5,
+          "steerDegrees" : 28,
+          "topSpeed" : 22
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            -0.3,
+            -2.95
+          ]
+        }
+      },
+      "id" : "Motor",
+      "name" : "Motor"
+    },
+    {
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            -0.3,
+            -1.6
+          ],
+          "rotation" : [
+            0,
+            0,
+            0.707107,
+            0.707107
+          ]
+        },
+        "Wing" : {
+          "chord" : 1.2,
+          "drag" : 0.004,
+          "span" : 0.3
+        }
+      },
+      "id" : "Keel",
+      "name" : "Keel"
+    },
+    {
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            0.32,
+            0
+          ]
+        }
+      },
+      "id" : "Seat",
+      "name" : "Seat"
+    },
+    {
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            0.2,
+            -2.9
+          ]
+        }
+      },
+      "id" : "Engine",
+      "name" : "Engine"
+    },
+    {
+      "components" : {
+        "FollowCamera" : {
+          "distance" : 8.5,
+          "height" : 1.8,
+          "pitchDegrees" : 14,
+          "turnSeconds" : 1.2
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            2,
+            -7
+          ]
+        }
+      },
+      "id" : "View",
+      "name" : "View"
+    }
+  ],
+  "components" : {
+    "Collider" : {
+      "halfExtents" : [
+        1,
+        0.42,
+        2.8
+      ],
+      "offset" : [
+        0,
+        0.2,
+        0
+      ]
+    },
+    "RigidBody" : {
+      "friction" : 0.4,
+      "mass" : 2500,
+      "massOffset" : [
+        0,
+        -0.3,
+        -0.1
+      ],
+      "waterDrag" : 0.35
+    },
+    "Vehicle" : {
+      "airDrag" : 1.2,
+      "steerSeconds" : 0.5,
+      "torque" : 0
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Boat",
+  "parent" : "Content/Classes/Library/Vehicle.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Boat.achscript"
+  },
+  "values" : {
+    "hideDriver" : false,
+    "leaveAt" : [
+      -1.8,
+      0.5,
+      0
+    ]
+  },
+  "version" : 1
+}

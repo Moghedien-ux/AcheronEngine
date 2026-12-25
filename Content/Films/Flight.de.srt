@@ -1,0 +1,7 @@
+1
+00:00:00,300 --> 00:00:03,200
+Ein Film, den die Engine von sich selbst gemacht hat.
+
+2
+00:00:03,400 --> 00:00:06,600
+Was gesagt wird, steht daneben, eine Datei je Sprache.

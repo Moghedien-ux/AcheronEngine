@@ -1,0 +1,13 @@
+{
+  "format": "AcheronClass",
+  "version": 1,
+  "name": "CppDoor",
+  "parent": "Content/Classes/Library/Interactable.achclass",
+  "settings": { "logic": "Door", "updateNear": 40 },
+  "children": [
+    { "id": "Leaf", "name": "Leaf", "children": [
+      { "id": "Panel", "name": "Panel", "components": {
+        "Transform": { "position": [ 0.5, 1.05, 0 ], "scale": [ 1, 2.1, 0.06 ] },
+        "MeshRenderer": { "mesh": "builtin://mesh/cube" } } } ] }
+  ]
+}

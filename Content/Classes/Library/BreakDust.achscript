@@ -1,0 +1,8 @@
+// Dust where something broke; goes away by itself.
+property amount : Int = 22 (min 0, max 128, label "Dust")
+
+on start() {
+    emitBurstAt(Dust, amount)
+    wait 3 s
+    destroy()
+}

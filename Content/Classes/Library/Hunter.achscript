@@ -1,0 +1,110 @@
+// One of a pack. When it does what is decided in Hunter.achplan; here is how it does it. Each function is a task: it may
+// wait, it ends early when something more important comes up, and false means that it did not work.
+property walkSpeed : Float = 1.5 (min 0, max 20, label "Walk Speed (m/s)")
+property runSpeed : Float = 4.6 (min 0, max 20, label "Run Speed (m/s)")
+property reach : Float = 2.1 (min 0.5, max 20, label "Reach (m)")
+property pause : Float = 2 (min 0, max 60, label "Rest after a Blow (s)")
+property circleAt : Float = 4.5 (min 1, max 50, label "Circles at (m)")
+property radius : Float = 6 (min 0, max 500, label "Patrol Radius (m)")
+property courage : Float = 0.5 (min 0, max 1, label "Courage", tooltip "How often another blow follows")
+property caution : Float = 0.3 (min 0, max 1, label "Caution", tooltip "How often it dodges an attack it sees")
+var home = vec3(0)
+var seen = 0
+
+on start() { home = worldPos() }
+on struck(by, amount, point, direction) { alert(by) }
+
+// Called after every task, however it ended.
+fn endTask(task, how) { stopMoving(); stop() }
+
+fn walkTo(place, speed, near) {
+    NavAgent.speed = speed
+    NavAgent.stopDistance = near
+    moveTo(place)
+    wait 0.05 s
+    while (isMoving()) { wait 0.1 s }
+    return length(flat(vectorTo(place))) < near + 1
+}
+
+fn patrol() {
+    setTarget(nil)
+    while (true) {
+        var way = random(0, 2 * pi)
+        walkTo(home + vec3(sin(way), 0, cos(way)) * radius * sqrt(rand()), walkSpeed, 0.5)
+        wait random(1, 4)
+    }
+}
+
+fn lookAfter() {
+    setTarget(nil)
+    wait 0.4 s
+    var place = noisePlace()
+    if (place) { walkTo(place, walkSpeed * 1.6, 1) }
+    wait 1.5 s
+    forget()
+}
+
+fn search() {
+    setTarget(nil)
+    var place = enemyPlace()
+    walkTo(place, runSpeed, 0.8)
+    while (true) {
+        wait random(0.4, 1)
+        var way = random(0, 2 * pi)
+        walkTo(place + vec3(sin(way), 0, cos(way)) * random(3, 7), walkSpeed * 1.8, 0.8)
+    }
+}
+
+fn circle() {
+    setTarget(enemy())
+    while (enemy()) {
+        watchBlows()
+        if (!isBusy()) {
+            var place = circleSpot(circleAt)
+            var far = length(flat(vectorTo(place)))
+            NavAgent.speed = clamp(far * 1.5, walkSpeed, runSpeed)
+            NavAgent.stopDistance = 0.4
+            if (far > 0.8) { moveTo(place) }
+        }
+        wait 0.2 s
+    }
+}
+
+fn closeIn(near) {
+    setTarget(enemy())
+    var giveUp = time() + 6
+    while (enemy() && time() < giveUp) {
+        var far = length(flat(vectorTo(enemyPlace())))
+        if (far < near) { return true }
+        NavAgent.speed = far > 4 ? runSpeed : runSpeed * 0.6
+        NavAgent.stopDistance = near * 0.7
+        moveTo(enemyPlace())
+        wait 0.1 s
+    }
+    return false
+}
+
+fn strike() {
+    stopMoving()
+    setTarget(enemy())
+    if (isBusy() || !attack(rand() < 0.25 ? "slam" : "swing")) { return false }
+    if (rand() < courage) { next = "swing" }
+    while (isBusy()) { wait 0.05 s }
+    return true
+}
+
+fn backOff() {
+    var end = time() + random(0.7, 1.2)
+    while (time() < end) { move(flat(vectorTo(enemyPlace())) * -0.4); wait 0.1 s }
+}
+
+// One look at each attack: sometimes it steps aside.
+fn watchBlows() {
+    var p = enemy()
+    if (!p || !p.isA("Fighter") || distanceTo(p) > reach + 1.5 || p.actionCount() == seen) { return }
+    if (p.action() != "swing" && p.action() != "slam") { return }
+    seen = p.actionCount()
+    if (rand() > caution) { return }
+    var to = normalize(flat(vectorTo(p)))
+    dodge(to * -1)
+}

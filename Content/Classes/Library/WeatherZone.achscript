@@ -1,0 +1,22 @@
+// Other weather while the player is inside. The Environment blends there and back in its transition time.
+// On several computers each has its own, for the player there.
+property weather : Enum(Clear, Cloudy, Overcast, Rain, Storm) = "Rain" (label "Weather")
+var before = nil
+var wasOn = false
+
+fn counts(who) { return !isPlayer(who) || who.isMine() }
+fn entered(who) {
+    var env = environment()
+    if (env) {
+        before = env.Environment.weatherState
+        wasOn = env.Environment.weatherEnabled
+        env.Environment.weatherEnabled = true
+        env.Environment.weatherState = weather
+    }
+    super.entered(who)
+}
+fn left(who) {
+    var env = environment()
+    if (env && before != nil) { env.Environment.weatherState = before; env.Environment.weatherEnabled = wasOn }
+    super.left(who)
+}

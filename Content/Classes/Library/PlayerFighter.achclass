@@ -1,0 +1,14 @@
+{
+  "components" : {
+    "CharacterController" : {
+      "enablePlayerInput" : true
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "PlayerFighter",
+  "parent" : "Content/Classes/Library/Fighter.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/PlayerFighter.achscript"
+  },
+  "version" : 1
+}

@@ -1,0 +1,10 @@
+{
+  "children" : [],
+  "components" : {},
+  "format" : "AcheronClass",
+  "name" : "ItemMenu",
+  "settings" : {
+    "logic" : "Content/Classes/Examples/ItemMenu.achscript"
+  },
+  "version" : 1
+}

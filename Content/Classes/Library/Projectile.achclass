@@ -1,0 +1,22 @@
+{
+  "components" : {
+    "MeshRenderer" : {
+      "material" : "builtin://material/Emissive Orange",
+      "mesh" : "builtin://mesh/sphere"
+    },
+    "Transform" : {
+      "scale" : [
+        0.12,
+        0.12,
+        0.12
+      ]
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Projectile",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Projectile.achscript",
+    "updateSleep" : 0
+  },
+  "version" : 1
+}

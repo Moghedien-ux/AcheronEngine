@@ -1,0 +1,10 @@
+{
+  "components" : {
+    "CameraRig" : { "height" : 1.65, "kind" : 1, "fovDegrees" : 75 },
+    "CharacterController" : { "enablePlayerInput" : true, "turnSpeedDegrees" : 720 }
+  },
+  "format" : "AcheronClass",
+  "name" : "Hero",
+  "parent" : "Content/Classes/Library/Character.achclass",
+  "version" : 1
+}

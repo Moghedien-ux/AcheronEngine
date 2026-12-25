@@ -1,0 +1,9 @@
+{
+  "format" : "AcheronClass",
+  "name" : "Checkpoint",
+  "parent" : "Content/Classes/Library/Trigger.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Checkpoint.achscript"
+  },
+  "version" : 1
+}

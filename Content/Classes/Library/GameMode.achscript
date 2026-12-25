@@ -1,0 +1,44 @@
+// The rules of a level: brings the player in, back after a death, and saves by itself. One per level; classes made from this one
+// replace playerDied() and spawnPlayer().
+property playerClass : Asset(Class) (label "Player Class", tooltip "Made at a PlayerStart when the level has no player")
+property respawnDelay : Float = 3 (min 0, max 600, label "Respawn Delay (s)")
+property loadsSave : Bool = false (label "Death Loads the Last Save", tooltip "The world goes back too; off: only the player does")
+property savesAtCheckpoints : Bool = true (label "Saves at Checkpoints")
+property autosave : Float = 0 (min 0, max 600, label "Autosave (min)", tooltip "0 = never")
+property slot : String = "auto" (label "Save", tooltip "Letters, digits, - and _")
+var waiting = false   // the player is dead
+
+on start() {
+    listen("died")
+    listen("checkpointReached")
+    if (!player()) { spawnPlayer() }
+    keepSaving()
+}
+on interrupted() {
+    keepSaving()
+    var p = player()
+    if (waiting && p) { bringBack(p) }
+}
+fn keepSaving() { if (autosave > 0) { every autosave * 60 s { if (!waiting) { saveGame(slot, "Autosave") } } } }
+
+fn spawnPlayer() {
+    if (!playerClass) { return nil }
+    var places = findAll("PlayerStart", 1000000)
+    var place = places.count > 0 ? places[0] : self
+    return spawn(playerClass, place.worldPos(), vec3(0, place.worldRot().y, 0))
+}
+
+on checkpointReached(who) { if (savesAtCheckpoints && !waiting) { saveGame(slot, "Checkpoint") } }
+
+on died(who) { if (!waiting && isPlayer(who)) { waiting = true; playerDied(who) } }
+fn playerDied(who) {
+    wait respawnDelay
+    bringBack(who)
+}
+fn bringBack(who) {
+    waiting = false
+    if (loadsSave && hasSave(slot)) { loadGame(slot); return }
+    if (!who || !isValid(who)) { spawnPlayer(); return }
+    send who.respawn()
+    send who.revive()
+}

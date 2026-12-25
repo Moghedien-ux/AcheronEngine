@@ -1,0 +1,56 @@
+{
+ "format": "AcheronClass",
+ "version": 1,
+ "name": "PasserElder",
+ "parent": "Content/Classes/Examples/Passer.achclass",
+ "children": [
+  {
+   "id": "Part0",
+   "name": "WalkerElder_body",
+   "components": {
+    "Transform": {
+     "rotation": [
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "Content/Valley/People/WalkerElder.gltf#mesh0/0",
+     "material": "Content/Valley/People/WalkerElder.gltf#material0"
+    },
+    "SkinnedMesh": {
+     "skeleton": "Content/Valley/People/WalkerElder.gltf#skin0",
+     "animGraph": "Content/Valley/People/WalkerFollows.achanimgraph",
+     "useAnimGraph": true,
+     "playing": true
+    }
+   }
+  },
+  {
+   "id": "Part1",
+   "name": "WalkerElder_head",
+   "components": {
+    "Transform": {
+     "rotation": [
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "Content/Valley/People/WalkerElder.gltf#mesh0/1",
+     "material": "Content/Valley/People/WalkerElder.gltf#material1"
+    },
+    "SkinnedMesh": {
+     "skeleton": "Content/Valley/People/WalkerElder.gltf#skin0",
+     "animGraph": "Content/Valley/People/WalkerFollows.achanimgraph",
+     "useAnimGraph": true,
+     "playing": true
+    }
+   }
+  }
+ ]
+}

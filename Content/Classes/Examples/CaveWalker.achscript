@@ -1,0 +1,19 @@
+// T26.10: down into the cave below the meadow, out at its other end, back over the top.
+property speed : Float = 3.4 (min 0.2, max 8, label "Speed (m/s)")
+
+fn go(name, place) {
+    NavAgent.speed = speed
+    moveTo(place)
+    wait 0.1 s
+    while (isMoving()) { wait 0.1 s }
+    log("Cave walker:", name, worldPos(), distanceTo(place) < 1.2 ? "reached" : "NOT reached")
+}
+on start() {
+    wait 1 s
+    while (true) {
+        go("the room", vec3(-1, 24, 14))
+        go("the far side", vec3(0, 30, 38))
+        go("above the room", vec3(-1, 30, 14))
+        go("the start", vec3(-4, 30, -10))
+    }
+}

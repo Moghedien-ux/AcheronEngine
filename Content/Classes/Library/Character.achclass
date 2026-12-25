@@ -1,0 +1,15 @@
+{
+  "abstract" : true,
+  "components" : {
+    "CharacterController" : {
+      "enablePlayerInput" : false
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Character",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Character.achscript",
+    "updateSleep" : 0
+  },
+  "version" : 1
+}

@@ -1,0 +1,513 @@
+{
+  "children" : [
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Rough Stone",
+              "mesh" : "builtin://mesh/cylinder"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "rotation" : [
+                0,
+                0,
+                0.707107,
+                0.707107
+              ],
+              "scale" : [
+                0.68,
+                0.24,
+                0.68
+              ]
+            }
+          },
+          "id" : "Tyre",
+          "name" : "Tyre"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.2544,
+                0.442,
+                0.102
+              ]
+            }
+          },
+          "id" : "Rim",
+          "name" : "Rim"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.2544,
+                0.102,
+                0.442
+              ]
+            }
+          },
+          "id" : "Rim2",
+          "name" : "Rim2"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            -0.78,
+            0.34,
+            1.35
+          ]
+        },
+        "Wheel" : {
+          "power" : 0,
+          "radius" : 0.34,
+          "steerDegrees" : 35
+        }
+      },
+      "id" : "WheelFL",
+      "name" : "WheelFL"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Rough Stone",
+              "mesh" : "builtin://mesh/cylinder"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "rotation" : [
+                0,
+                0,
+                0.707107,
+                0.707107
+              ],
+              "scale" : [
+                0.68,
+                0.24,
+                0.68
+              ]
+            }
+          },
+          "id" : "Tyre",
+          "name" : "Tyre"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.2544,
+                0.442,
+                0.102
+              ]
+            }
+          },
+          "id" : "Rim",
+          "name" : "Rim"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.2544,
+                0.102,
+                0.442
+              ]
+            }
+          },
+          "id" : "Rim2",
+          "name" : "Rim2"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0.78,
+            0.34,
+            1.35
+          ]
+        },
+        "Wheel" : {
+          "power" : 0,
+          "radius" : 0.34,
+          "steerDegrees" : 35
+        }
+      },
+      "id" : "WheelFR",
+      "name" : "WheelFR"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Rough Stone",
+              "mesh" : "builtin://mesh/cylinder"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "rotation" : [
+                0,
+                0,
+                0.707107,
+                0.707107
+              ],
+              "scale" : [
+                0.68,
+                0.24,
+                0.68
+              ]
+            }
+          },
+          "id" : "Tyre",
+          "name" : "Tyre"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.2544,
+                0.442,
+                0.102
+              ]
+            }
+          },
+          "id" : "Rim",
+          "name" : "Rim"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.2544,
+                0.102,
+                0.442
+              ]
+            }
+          },
+          "id" : "Rim2",
+          "name" : "Rim2"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            -0.78,
+            0.34,
+            -1.35
+          ]
+        },
+        "Wheel" : {
+          "handBrakeTorque" : 3000,
+          "power" : 0.5,
+          "radius" : 0.34
+        }
+      },
+      "id" : "WheelBL",
+      "name" : "WheelBL"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Rough Stone",
+              "mesh" : "builtin://mesh/cylinder"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "rotation" : [
+                0,
+                0,
+                0.707107,
+                0.707107
+              ],
+              "scale" : [
+                0.68,
+                0.24,
+                0.68
+              ]
+            }
+          },
+          "id" : "Tyre",
+          "name" : "Tyre"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.2544,
+                0.442,
+                0.102
+              ]
+            }
+          },
+          "id" : "Rim",
+          "name" : "Rim"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.2544,
+                0.102,
+                0.442
+              ]
+            }
+          },
+          "id" : "Rim2",
+          "name" : "Rim2"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0.78,
+            0.34,
+            -1.35
+          ]
+        },
+        "Wheel" : {
+          "handBrakeTorque" : 3000,
+          "power" : 0.5,
+          "radius" : 0.34
+        }
+      },
+      "id" : "WheelBR",
+      "name" : "WheelBR"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Red Plastic",
+          "mesh" : "builtin://mesh/cube"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.62,
+            0
+          ],
+          "scale" : [
+            1.7,
+            0.46,
+            4.1
+          ]
+        }
+      },
+      "id" : "Body",
+      "name" : "Body"
+    },
+    {
+      "components" : {
+        "Collider" : {},
+        "MeshRenderer" : {
+          "material" : "builtin://material/Chrome",
+          "mesh" : "builtin://mesh/cube"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            1.08,
+            -0.25
+          ],
+          "scale" : [
+            1.42,
+            0.5,
+            1.9
+          ]
+        }
+      },
+      "id" : "Cabin",
+      "name" : "Cabin"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Emissive Orange",
+          "mesh" : "builtin://mesh/sphere"
+        },
+        "Transform" : {
+          "position" : [
+            -0.62,
+            0.66,
+            2.05
+          ],
+          "scale" : [
+            0.22,
+            0.16,
+            0.1
+          ]
+        }
+      },
+      "id" : "LampL",
+      "name" : "LampL"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Emissive Orange",
+          "mesh" : "builtin://mesh/sphere"
+        },
+        "Transform" : {
+          "position" : [
+            0.62,
+            0.66,
+            2.05
+          ],
+          "scale" : [
+            0.22,
+            0.16,
+            0.1
+          ]
+        }
+      },
+      "id" : "LampR",
+      "name" : "LampR"
+    },
+    {
+      "components" : {
+        "FollowCamera" : {
+          "distance" : 6.2,
+          "height" : 1.3,
+          "pitchDegrees" : 12
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            2,
+            -6
+          ]
+        }
+      },
+      "id" : "View",
+      "name" : "View"
+    }
+  ],
+  "components" : {
+    "Collider" : {
+      "halfExtents" : [
+        0.88,
+        0.28,
+        2.1
+      ],
+      "offset" : [
+        0,
+        0.62,
+        0
+      ]
+    },
+    "RigidBody" : {
+      "friction" : 0.3,
+      "linearDamping" : 0,
+      "mass" : 1300,
+      "massOffset" : [
+        0,
+        -0.1,
+        0.1
+      ]
+    },
+    "Vehicle" : {
+      "torque" : 340
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Car",
+  "parent" : "Content/Classes/Library/Vehicle.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Vehicle.achscript"
+  },
+  "version" : 1
+}

@@ -1,0 +1,8 @@
+{
+  "format" : "AcheronClass",
+  "name" : "Spawner",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Spawner.achscript"
+  },
+  "version" : 1
+}

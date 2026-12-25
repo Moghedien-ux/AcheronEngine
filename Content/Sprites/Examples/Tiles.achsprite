@@ -1,0 +1,102 @@
+{
+  "edges": [
+    {
+      "name": "Ground"
+    }
+  ],
+  "format": "AcheronSprite",
+  "frameHeight": 16,
+  "frameWidth": 16,
+  "image": "Content/Sprites/Examples/Tiles.png",
+  "pixelsPerMetre": 16,
+  "tiles": [
+    {
+      "material": "Grass"
+    },
+    {
+      "frame": 1,
+      "material": "Grass"
+    },
+    {
+      "frame": 2,
+      "material": "Grass"
+    },
+    {
+      "frame": 3,
+      "material": "Grass"
+    },
+    {
+      "frame": 4,
+      "material": "Wood",
+      "shape": 5
+    },
+    {
+      "frame": 5,
+      "material": "Grass",
+      "shape": 2
+    },
+    {
+      "frame": 6,
+      "material": "Grass",
+      "shape": 3
+    },
+    {
+      "frame": 7,
+      "material": "Stone",
+      "shape": 4
+    },
+    {
+      "frame": 8,
+      "material": "Grass"
+    },
+    {
+      "frame": 9,
+      "material": "Grass"
+    },
+    {
+      "frame": 10,
+      "material": "Grass"
+    },
+    {
+      "frame": 11,
+      "material": "Grass"
+    },
+    {
+      "frame": 16,
+      "material": "Grass"
+    },
+    {
+      "frame": 17,
+      "material": "Grass"
+    },
+    {
+      "frame": 18,
+      "material": "Grass"
+    },
+    {
+      "frame": 19,
+      "material": "Grass"
+    },
+    {
+      "frame": 20,
+      "material": "Wood"
+    },
+    {
+      "frame": 24,
+      "material": "Grass"
+    },
+    {
+      "frame": 25,
+      "material": "Grass"
+    },
+    {
+      "frame": 26,
+      "material": "Grass"
+    },
+    {
+      "frame": 27,
+      "material": "Grass"
+    }
+  ],
+  "version": 1
+}

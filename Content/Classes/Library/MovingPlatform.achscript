@@ -1,0 +1,18 @@
+// Goes to and fro and takes along who stands on it. activate(on) starts and stops it.
+property travel : Vec3 = vec3(0, 3, 0) (label "Travel", tooltip "From where it stands to the other end, in metres")
+property seconds : Float = 4 (min 0.1, max 600, label "Seconds One Way")
+property pause : Float = 1 (min 0, max 600, label "Pause at the Ends")
+property runs : Bool = true (label "Runs at the Start")
+var home = vec3(0)
+var clock = 0
+
+on start() { home = getPos() }
+on activate(on) { runs = on }
+on update(dt) {
+    if (!runs) { return }
+    clock += dt
+    var turn = seconds + pause
+    var t = clock % (2 * turn)
+    var there = t < turn ? smoothstep(0, seconds, t) : 1 - smoothstep(0, seconds, t - turn)
+    setPos(home + travel * there)
+}

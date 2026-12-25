@@ -1,0 +1,491 @@
+{
+  "duration": 2,
+  "format": "AcheronEffect",
+  "layers": [
+    {
+      "blocks": [
+        {
+          "block": "rate",
+          "perSecond": 130
+        },
+        {
+          "block": "life",
+          "seconds": {
+            "random": [
+              0.449999988,
+              1
+            ]
+          }
+        },
+        {
+          "block": "size",
+          "metres": {
+            "parameter": "size",
+            "times": 0.25999999
+          }
+        },
+        {
+          "block": "disc",
+          "inner": 0,
+          "radius": {
+            "parameter": "size",
+            "times": 0.280000001
+          }
+        },
+        {
+          "angle": 12,
+          "block": "cone",
+          "speed": {
+            "random": [
+              1.10000002,
+              2.4000001
+            ]
+          },
+          "towards": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "block": "noise",
+          "change": 2,
+          "detail": 1.29999995,
+          "strength": 3
+        },
+        {
+          "amount": 0.600000024,
+          "block": "drag"
+        },
+        {
+          "blend": "Glow",
+          "block": "sprite",
+          "columns": 8,
+          "frames": 0,
+          "lit": true,
+          "rows": 8,
+          "texture": ""
+        },
+        {
+          "block": "colour",
+          "is": {
+            "curve": [
+              [
+                0,
+                [
+                  1,
+                  0.75,
+                  0.319999993
+                ]
+              ],
+              [
+                0.400000006,
+                [
+                  1,
+                  0.360000014,
+                  0.0700000003
+                ]
+              ],
+              [
+                1,
+                [
+                  0.449999988,
+                  0.0500000007,
+                  0.00999999978
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "block": "colour",
+          "is": {
+            "parameter": "tint",
+            "times": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "block": "brightness",
+          "is": 5
+        },
+        {
+          "block": "opacity",
+          "is": {
+            "curve": [
+              [
+                0,
+                0
+              ],
+              [
+                0.200000003,
+                0.600000024
+              ],
+              [
+                0.5,
+                1
+              ],
+              [
+                0.800000012,
+                0.600000024
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          }
+        },
+        {
+          "block": "grow",
+          "times": {
+            "curve": [
+              [
+                0,
+                0.550000012
+              ],
+              [
+                0.349999994,
+                1
+              ],
+              [
+                1,
+                0.349999994
+              ]
+            ]
+          }
+        },
+        {
+          "block": "turn",
+          "speed": {
+            "random": [
+              -30,
+              30
+            ]
+          },
+          "start": {
+            "random": [
+              0,
+              360
+            ]
+          }
+        },
+        {
+          "block": "light",
+          "range": 7,
+          "strength": 0.349999994
+        }
+      ],
+      "most": 512,
+      "name": "Flames",
+      "on": true
+    },
+    {
+      "blocks": [
+        {
+          "block": "rate",
+          "perSecond": 28
+        },
+        {
+          "block": "life",
+          "seconds": {
+            "random": [
+              1,
+              2.5999999
+            ]
+          }
+        },
+        {
+          "block": "size",
+          "metres": {
+            "random": [
+              0.00800000038,
+              0.0199999996
+            ]
+          }
+        },
+        {
+          "block": "disc",
+          "inner": 0,
+          "radius": {
+            "parameter": "size",
+            "times": 0.25
+          }
+        },
+        {
+          "angle": 20,
+          "block": "cone",
+          "speed": {
+            "random": [
+              1.5,
+              3.5
+            ]
+          },
+          "towards": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "block": "noise",
+          "change": 1,
+          "detail": 1.60000002,
+          "strength": 7
+        },
+        {
+          "amount": 0.699999988,
+          "block": "drag"
+        },
+        {
+          "block": "force",
+          "push": [
+            0,
+            1.20000005,
+            0
+          ]
+        },
+        {
+          "block": "wind",
+          "catches": 0.400000006
+        },
+        {
+          "blend": "Glow",
+          "block": "sprite",
+          "columns": 1,
+          "frames": 0,
+          "lit": true,
+          "rows": 1,
+          "texture": ""
+        },
+        {
+          "block": "colour",
+          "is": {
+            "curve": [
+              [
+                0,
+                [
+                  1,
+                  0.600000024,
+                  0.200000003
+                ]
+              ],
+              [
+                1,
+                [
+                  1,
+                  0.119999997,
+                  0.0199999996
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "block": "brightness",
+          "is": 26
+        },
+        {
+          "block": "opacity",
+          "is": {
+            "curve": [
+              [
+                0,
+                0
+              ],
+              [
+                0.200000003,
+                0.600000024
+              ],
+              [
+                0.5,
+                1
+              ],
+              [
+                0.800000012,
+                0.600000024
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          }
+        },
+        {
+          "block": "stretch",
+          "seconds": 0.0199999996
+        },
+        {
+          "amount": 0.5,
+          "block": "flicker",
+          "speed": 12
+        }
+      ],
+      "most": 256,
+      "name": "Embers",
+      "on": true
+    },
+    {
+      "blocks": [
+        {
+          "block": "rate",
+          "perSecond": 16
+        },
+        {
+          "block": "life",
+          "seconds": {
+            "random": [
+              2.20000005,
+              4
+            ]
+          }
+        },
+        {
+          "block": "size",
+          "metres": {
+            "parameter": "size",
+            "times": 0.75
+          }
+        },
+        {
+          "block": "offset",
+          "by": [
+            0,
+            1.10000002,
+            0
+          ]
+        },
+        {
+          "block": "disc",
+          "inner": 0,
+          "radius": {
+            "parameter": "size",
+            "times": 0.200000003
+          }
+        },
+        {
+          "angle": 10,
+          "block": "cone",
+          "speed": {
+            "random": [
+              0.899999976,
+              1.5
+            ]
+          },
+          "towards": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "block": "noise",
+          "change": 1,
+          "detail": 0.600000024,
+          "strength": 0.899999976
+        },
+        {
+          "amount": 0.25,
+          "block": "drag"
+        },
+        {
+          "block": "wind",
+          "catches": 0.25
+        },
+        {
+          "blend": "Smoke",
+          "block": "sprite",
+          "columns": 8,
+          "frames": 0,
+          "lit": true,
+          "rows": 8,
+          "texture": ""
+        },
+        {
+          "block": "colour",
+          "is": [
+            0.119999997,
+            0.109999999,
+            0.100000001
+          ]
+        },
+        {
+          "block": "opacity",
+          "is": {
+            "curve": [
+              [
+                0,
+                0
+              ],
+              [
+                0.25,
+                0.319999993
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          }
+        },
+        {
+          "block": "grow",
+          "times": {
+            "curve": [
+              [
+                0,
+                0.349999994
+              ],
+              [
+                1,
+                1.5
+              ]
+            ]
+          }
+        },
+        {
+          "block": "turn",
+          "speed": {
+            "random": [
+              -30,
+              30
+            ]
+          },
+          "start": {
+            "random": [
+              0,
+              360
+            ]
+          }
+        }
+      ],
+      "most": 256,
+      "name": "Smoke",
+      "on": true
+    }
+  ],
+  "loops": true,
+  "parameters": [
+    {
+      "name": "size",
+      "type": "number",
+      "value": 1
+    },
+    {
+      "name": "tint",
+      "type": "color",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "prewarm": 1,
+  "range": 0,
+  "version": 1
+}

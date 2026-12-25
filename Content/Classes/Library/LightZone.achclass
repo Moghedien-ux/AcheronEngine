@@ -1,0 +1,50 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "Light" : {
+          "color" : [
+            1,
+            0.78,
+            0.5
+          ],
+          "intensity" : 0,
+          "range" : 9,
+          "type" : 1
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            3,
+            0
+          ]
+        }
+      },
+      "id" : "Lamp",
+      "name" : "Lamp"
+    }
+  ],
+  "components" : {
+    "Collider" : {
+      "halfExtents" : [
+        4,
+        2,
+        4
+      ],
+      "isTrigger" : true,
+      "offset" : [
+        0,
+        2,
+        0
+      ]
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "LightZone",
+  "parent" : "Content/Classes/Library/Trigger.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/LightZone.achscript",
+    "network" : 2
+  },
+  "version" : 1
+}

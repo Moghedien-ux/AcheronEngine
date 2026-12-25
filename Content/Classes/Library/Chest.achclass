@@ -1,0 +1,71 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "Collider" : {},
+        "MeshRenderer" : {
+          "material" : "builtin://material/Rough Stone",
+          "mesh" : "builtin://mesh/cube"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.25,
+            0
+          ],
+          "scale" : [
+            0.9,
+            0.5,
+            0.55
+          ]
+        }
+      },
+      "id" : "Box",
+      "name" : "Box"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Copper",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0.06,
+                0.275
+              ],
+              "scale" : [
+                0.94,
+                0.12,
+                0.59
+              ]
+            }
+          },
+          "id" : "Top",
+          "name" : "Top"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            0.5,
+            -0.275
+          ]
+        }
+      },
+      "id" : "Lid",
+      "name" : "Lid"
+    }
+  ],
+  "format" : "AcheronClass",
+  "name" : "Chest",
+  "parent" : "Content/Classes/Library/Interactable.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Chest.achscript"
+  },
+  "version" : 1
+}

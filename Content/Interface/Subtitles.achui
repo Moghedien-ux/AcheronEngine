@@ -1,0 +1,27 @@
+{
+  "format": "AcheronInterface",
+  "version": 1,
+  "name": "Subtitles",
+  "reference": [1600, 900],
+  "safeArea": [40, 60],
+  "styleSheet": "Content/Interface/Default.achstyle",
+  "subtitle": true,
+  "root": {
+    "type": "panel", "id": 1, "name": "Screen", "anchors": [0, 0, 1, 1], "background": "#00000000", "borderWidth": 0, "padding": [0, 0, 0, 0],
+    "children": [
+      {
+        "type": "list", "id": 2, "name": "Lines", "list": "subtitles", "anchors": [0.5, 1, 0.5, 1], "pivot": [0.5, 1], "size": [1000, 0], "spacing": 4,
+        "sample": [ { "text": "Alda: The well has been shut for days." }, { "text": "[A door creaks]" } ],
+        "children": [
+          {
+            "type": "overlay", "id": 3, "name": "Line", "anchors": [0, 0, 1, 0],
+            "children": [
+              { "type": "panel", "id": 4, "name": "Back", "anchors": [0, 0, 1, 1], "background": "#000000b0", "borderWidth": 0, "radius": 6, "bindings": { "visible": "setting.subtitleBack" } },
+              { "type": "text", "id": 5, "name": "Text", "fontSize": 24, "wrap": true, "align": "center", "textColor": "#ffffff", "padding": [16, 6, 16, 6], "anchors": [0, 0, 1, 0], "bindings": { "text": "row.text" } }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

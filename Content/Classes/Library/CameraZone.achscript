@@ -1,0 +1,12 @@
+// While the player is inside, the game is seen through the part "View". Its Camera has the angle of view and the blend time.
+// On several computers each has its own, for the player there.
+property priority : Int = 10 (min 1, max 100, label "Priority", tooltip "The highest wins where zones overlap")
+property followPlayer : Bool = true (label "Look at the Player")
+
+fn counts(who) { return !isPlayer(who) || who.isMine() }
+fn entered(who) { View.Camera.priority = priority; super.entered(who) }
+fn left(who) { View.Camera.priority = 0; super.left(who) }
+
+on update(dt) {
+    if (followPlayer && inside.count > 0 && inside[0]) { View.turnTo(inside[0].worldPos() + vec3(0, 1.2, 0)) }
+}

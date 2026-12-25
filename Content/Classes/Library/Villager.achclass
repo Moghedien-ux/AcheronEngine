@@ -1,0 +1,19 @@
+{
+  "components" : {
+    "Mind" : {
+      "plan" : "Content/Classes/Library/Villager.achplan"
+    },
+    "NavAgent" : {},
+    "Senses" : {
+      "enemies" : "",
+      "team" : "villagers"
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Villager",
+  "parent" : "Content/Classes/Library/FurredCharacter.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Villager.achscript"
+  },
+  "version" : 1
+}

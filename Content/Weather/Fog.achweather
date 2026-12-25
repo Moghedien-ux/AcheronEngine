@@ -1,0 +1,21 @@
+{
+  "format": "AcheronWeather",
+  "version": 1,
+  "data": {
+    "clouds": 0.7,
+    "cloudType": 0.15,
+    "cloudDensity": 0.03,
+    "cirrus": 0.3,
+    "sun": 0.5,
+    "fog": 0.055,
+    "fogHeight": 18,
+    "fogNoise": 0.8,
+    "fogColor": [
+      0.9,
+      0.92,
+      0.94
+    ],
+    "wind": 1.5,
+    "greyLight": 0.4
+  }
+}

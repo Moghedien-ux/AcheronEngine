@@ -1,0 +1,135 @@
+{
+  "actions": [
+    {
+      "down": [
+        "S"
+      ],
+      "label": "Move",
+      "left": [
+        "A"
+      ],
+      "name": "Move",
+      "padStick": "left",
+      "right": [
+        "D"
+      ],
+      "stick": true,
+      "up": [
+        "W"
+      ]
+    },
+    {
+      "down": [],
+      "label": "Look Around",
+      "left": [],
+      "name": "Look",
+      "padStick": "right",
+      "right": [],
+      "stick": true,
+      "up": []
+    },
+    {
+      "keys": [
+        "Space",
+        "PadA"
+      ],
+      "label": "Jump",
+      "name": "Jump"
+    },
+    {
+      "keys": [
+        "Shift",
+        "PadLS"
+      ],
+      "label": "Sprint",
+      "name": "Sprint"
+    },
+    {
+      "keys": [
+        "Ctrl"
+      ],
+      "label": "Walk Slowly",
+      "name": "Walk"
+    },
+    {
+      "keys": [
+        "E",
+        "PadRB"
+      ],
+      "label": "Use",
+      "name": "Interact"
+    },
+    {
+      "keys": [
+        "MouseLeft",
+        "J",
+        "PadX"
+      ],
+      "label": "Attack",
+      "name": "Attack"
+    },
+    {
+      "keys": [
+        "MouseMiddle",
+        "K",
+        "PadY"
+      ],
+      "label": "Heavy Attack",
+      "name": "HeavyAttack"
+    },
+    {
+      "keys": [
+        "Alt",
+        "C",
+        "PadB"
+      ],
+      "label": "Dodge",
+      "name": "Dodge"
+    },
+    {
+      "keys": [
+        "Q",
+        "Tab",
+        "PadRS"
+      ],
+      "label": "Look at Opponent",
+      "name": "LockOn"
+    },
+    {
+      "keys": [
+        "M",
+        "PadBack"
+      ],
+      "label": "Map",
+      "name": "Map"
+    },
+    {
+      "keys": [
+        "F5"
+      ],
+      "label": "Quick Save",
+      "name": "QuickSave"
+    },
+    {
+      "keys": [
+        "F9"
+      ],
+      "label": "Quick Load",
+      "name": "QuickLoad"
+    },
+    {
+      "keys": [
+        "Escape",
+        "PadStart"
+      ],
+      "label": "Menu",
+      "name": "Menu"
+    }
+  ],
+  "facts": [],
+  "format": "AcheronGame",
+  "levels": [],
+  "name": "Acheron Game",
+  "playerSaves": true,
+  "version": 1
+}

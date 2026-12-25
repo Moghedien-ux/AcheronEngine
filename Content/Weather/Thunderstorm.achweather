@@ -1,0 +1,27 @@
+{
+  "format": "AcheronWeather",
+  "version": 1,
+  "data": {
+    "clouds": 0.98,
+    "cloudType": 0.95,
+    "cloudDensity": 0.09,
+    "cirrus": 0,
+    "sun": 0.13,
+    "fog": 0.01,
+    "fogHeight": 0,
+    "fogNoise": 0.7,
+    "fogColor": [
+      0.6,
+      0.66,
+      0.75
+    ],
+    "wind": 23,
+    "brightness": -0.8,
+    "greyLight": 0.7,
+    "rain": 0.85,
+    "lightning": 9,
+    "lightningNearest": 600,
+    "lightningFarthest": 5000,
+    "lightningBolts": 0.55
+  }
+}

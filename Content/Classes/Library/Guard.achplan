@@ -1,0 +1,19 @@
+// What a guard does. It walks its Patrol or behind the leader of its Formation; against an enemy it goes from cover to cover while another one
+// of its group goes around and strikes.
+live:
+    when enemy && hurt                  -> take cover
+    when enemy && turn && unseen < 2    -> go around, strike, back off
+    when enemy && unseen < 2            -> take cover
+    when enemy                          -> search
+    when noise                          -> look after it
+    when follows                        -> march
+    else                                -> walk the round
+
+take cover:     takeCover()         rests 0.5
+go around:      goAround()          sets distance = reach
+strike:         strike()            needs distance < reach + 0.7  uses turn  finishes  rests pause
+back off:       backOff()           while enemy
+search:         search()
+look after it:  lookAfter()
+march:          march()             while follows
+walk the round: walkTheRound()

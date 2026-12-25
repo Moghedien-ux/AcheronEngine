@@ -1,0 +1,9 @@
+{
+  "format" : "AcheronClass",
+  "name" : "Duelist",
+  "parent" : "Content/Classes/Library/Fighter.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Duelist.achscript"
+  },
+  "version" : 1
+}

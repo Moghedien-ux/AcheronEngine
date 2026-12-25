@@ -1,0 +1,10 @@
+{
+  "format" : "AcheronClass",
+  "name" : "Talker",
+  "parent" : "Content/Classes/Library/Interactable.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Talker.achscript"
+  },
+  "values" : { "prompt" : "Talk" },
+  "version" : 1
+}

@@ -1,0 +1,15 @@
+{
+ "entities" : [
+  { "children" : [], "name" : "Ground", "uuid" : "000000000000e700", "components" : { "TileMap" : { "sheet" : "Content/Sprites/Examples/Tiles.achsprite", "solid" : true, "tiles" : "-14 -4 49 11 4 24*20 18 3*0 4 18*20 18 12 24*28 26 3*0 12 18*28 26 12 24*28 26 3*0 12 18*28 26 12 28 15*27 8*28 26 3*0 11 17*27 28 26 12 26 2*0 22 4*0 22 5*0 22 0 6 7*28 26 6*0 8 2*21 8 6*0 22 0 22 2*0 12 26 12 26 16*0 6 6*27 25 3*5 5*0 21 12*0 12 26 12 26 4*0 3*5 28*0 4*5 6*0 12 26 12 26 45*0 12 26 12 26 8*0 3*5 25*0 2*5 7*0 12 26 12 26 45*0 12 26 11 25 45*0 11 25" }, "Transform" : { "position" : [ 0, 0, 0 ] } } },
+  { "children" : [], "name" : "Wall", "uuid" : "000000000000e701", "components" : { "TileMap" : { "sheet" : "Content/Sprites/Examples/Tiles.achsprite", "solid" : false, "tiles" : "15 0 18 6 56*13 14 4*13 14 4*13 14 4*13 14 21*13 3*0 3*13 3*0 3*13 3*0" }, "Transform" : { "position" : [ 0, 0, 1 ] } } },
+  { "class" : "Content/Classes/Examples/SideRunner.achclass", "children" : [], "name" : "Runner", "uuid" : "000000000000e702", "components" : { "Transform" : { "position" : [ -10, 0.02, 0 ] } } },
+  { "children" : [], "name" : "Crate 1", "uuid" : "000000000000e703", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Gold", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ 8, 2.5, 0 ], "scale" : [ 0.9, 0.9, 0.9 ] }, "RigidBody" : { "mass" : 12, "plane" : 1 } } },
+  { "children" : [], "name" : "Crate 2", "uuid" : "000000000000e704", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Gold", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ 8.1, 3.55, 0 ], "scale" : [ 0.9, 0.9, 0.9 ] }, "RigidBody" : { "mass" : 12, "plane" : 1 } } },
+  { "children" : [], "name" : "Crate 3", "uuid" : "000000000000e705", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Gold", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ 8.2, 4.6, 0 ], "scale" : [ 0.9, 0.9, 0.9 ] }, "RigidBody" : { "mass" : 12, "plane" : 1 } } },
+  { "children" : [], "name" : "Lamp", "uuid" : "000000000000e706", "components" : { "Light" : { "castShadows" : true, "color" : [ 1, 0.72, 0.4 ], "intensity" : 60, "range" : 9, "type" : 1 }, "Transform" : { "position" : [ 24.5, 3.4, -0.9 ] } } },
+  { "children" : [], "name" : "Sun", "uuid" : "000000000000e708", "components" : { "Light" : { "intensity" : 5, "type" : 0 }, "Transform" : { "rotation" : [ 0.36, -0.28, 0.12, 0.88 ] } } },
+  { "children" : [], "name" : "Environment", "uuid" : "000000000000e707", "components" : { "Environment" : {}, "Transform" : {} } }
+ ],
+ "format" : "AcheronScene",
+ "version" : 1
+}

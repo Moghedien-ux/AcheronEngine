@@ -1,0 +1,91 @@
+{
+  "format": "AcheronAnimGraph",
+  "layers": [
+    {
+      "entryState": "Locomotion",
+      "name": "Locomotion",
+      "states": [
+        {
+          "id": 1,
+          "kind": "Blend1D",
+          "name": "Locomotion",
+          "paramX": "speed",
+          "pos": [
+            100,
+            120
+          ],
+          "samples1D": [
+            {
+              "clip": "builtin://anim/idle",
+              "coord": 0
+            },
+            {
+              "clip": "builtin://anim/walk",
+              "coord": 0.5
+            },
+            {
+              "clip": "builtin://anim/run",
+              "coord": 1
+            }
+          ],
+          "syncGroup": "Locomotion"
+        },
+        {
+          "clip": "builtin://anim/wave",
+          "id": 2,
+          "kind": "Clip",
+          "name": "Wave",
+          "pos": [
+            360,
+            120
+          ]
+        }
+      ],
+      "transitions": [
+        {
+          "condition": "wave > 0.5",
+          "curve": "Linear",
+          "duration": 0.25,
+          "from": "Locomotion",
+          "id": 3,
+          "to": "Wave"
+        },
+        {
+          "condition": "wave < 0.5",
+          "curve": "Linear",
+          "duration": 0.25,
+          "from": "Wave",
+          "id": 4,
+          "to": "Locomotion"
+        }
+      ],
+      "weight": 1
+    }
+  ],
+  "name": "MannequinLocomotion",
+  "nextId": 5,
+  "parameters": [
+    {
+      "default": 0.5,
+      "max": 1.5,
+      "min": 0,
+      "name": "speed",
+      "type": "Float"
+    },
+    {
+      "default": 0,
+      "max": 1,
+      "min": -1,
+      "name": "direction",
+      "type": "Float"
+    },
+    {
+      "default": 0,
+      "max": 1,
+      "min": 0,
+      "name": "wave",
+      "type": "Float"
+    }
+  ],
+  "version": 1
+}

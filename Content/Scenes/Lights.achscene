@@ -1,0 +1,562 @@
+{
+ "format": "AcheronScene",
+ "version": 1,
+ "entities": [
+  {
+   "name": "Moon",
+   "uuid": "0000000026d81000",
+   "components": {
+    "Transform": {
+     "rotation": [
+      0.40821789367673483,
+      0.23456971600980447,
+      -0.109381654946615,
+      0.875426098065593
+     ]
+    },
+    "Light": {
+     "type": 0,
+     "intensity": 0.02,
+     "color": [
+      0.6,
+      0.75,
+      1
+     ],
+     "castShadows": true
+    }
+   }
+  },
+  {
+   "name": "Night",
+   "uuid": "0000000026d81001",
+   "components": {
+    "Transform": {},
+    "Environment": {
+     "timeOfDayEnabled": true,
+     "timeOfDay": 0.5,
+     "fogDensityV": 0.045,
+     "fogFalloff": 0.1,
+     "exposure": -2.3
+    }
+   }
+  },
+  {
+   "name": "Ground",
+   "uuid": "0000000026d81002",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      -0.5,
+      0
+     ],
+     "scale": [
+      60,
+      1,
+      40
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026d81003",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      3,
+      6
+     ],
+     "scale": [
+      60,
+      6,
+      0.4
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Block",
+   "uuid": "0000000026d81004",
+   "components": {
+    "Transform": {
+     "position": [
+      -1.6,
+      0.35,
+      3.6
+     ],
+     "scale": [
+      0.5,
+      0.7,
+      0.5
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Block",
+   "uuid": "0000000026d81005",
+   "components": {
+    "Transform": {
+     "position": [
+      -0.5,
+      0.35,
+      4.3
+     ],
+     "scale": [
+      0.5,
+      1,
+      0.5
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Block",
+   "uuid": "0000000026d81006",
+   "components": {
+    "Transform": {
+     "position": [
+      0.6000000000000001,
+      0.35,
+      3.6
+     ],
+     "scale": [
+      0.5,
+      1.2999999999999998,
+      0.5
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Block",
+   "uuid": "0000000026d81007",
+   "components": {
+    "Transform": {
+     "position": [
+      1.7000000000000002,
+      0.35,
+      4.3
+     ],
+     "scale": [
+      0.5,
+      0.7,
+      0.5
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Pole",
+   "uuid": "0000000026d81008",
+   "components": {
+    "Transform": {
+     "position": [
+      9,
+      3,
+      2.6
+     ],
+     "scale": [
+      0.12,
+      6,
+      0.12
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Arm",
+   "uuid": "0000000026d81009",
+   "components": {
+    "Transform": {
+     "position": [
+      9,
+      6,
+      2.1
+     ],
+     "scale": [
+      0.1,
+      0.1,
+      1.1
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Window",
+   "uuid": "0000000026d8100a",
+   "components": {
+    "Transform": {
+     "position": [
+      -10.5,
+      5.2,
+      -4
+     ],
+     "rotation": [
+      0.3206220426432839,
+      0.16418757760305308,
+      -0.05653431672787095,
+      0.9311540238672668
+     ]
+    },
+    "Light": {
+     "castShadows": true,
+     "type": 2,
+     "color": [
+      0.75,
+      0.85,
+      1
+     ],
+     "intensity": 420,
+     "range": 24,
+     "innerCone": 5,
+     "outerCone": 19,
+     "pattern": "Content/Lights/Window.png",
+     "wholePicture": true,
+     "patternBlur": 0.02
+    }
+   }
+  },
+  {
+   "name": "Torch",
+   "uuid": "0000000026d8100b",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      1.9,
+      2.4
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "Light": {
+     "castShadows": true,
+     "type": 1,
+     "color": [
+      1,
+      0.5,
+      0.16
+     ],
+     "intensity": 22,
+     "range": 12,
+     "life": 1,
+     "lifeAmount": 0.7,
+     "sway": 0.03
+    }
+   }
+  },
+  {
+   "name": "Flame",
+   "uuid": "0000000026d8100c",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      1.9,
+      2.4
+     ],
+     "scale": [
+      0.14,
+      0.2,
+      0.14
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/sphere",
+     "material": "builtin://material/Emissive Orange",
+     "castShadows": false
+    }
+   }
+  },
+  {
+   "name": "Street Lamp",
+   "uuid": "0000000026d8100d",
+   "components": {
+    "Transform": {
+     "position": [
+      9,
+      5.9,
+      1.6
+     ],
+     "rotation": [
+      0.7071067811865475,
+      0,
+      0,
+      0.7071067811865476
+     ]
+    },
+    "Light": {
+     "castShadows": true,
+     "type": 1,
+     "color": [
+      1,
+      0.78,
+      0.5
+     ],
+     "intensity": 130,
+     "range": 26,
+     "profile": "Content/Lights/StreetLamp.ies"
+    }
+   }
+  },
+  {
+   "name": "Leaves",
+   "uuid": "0000000026d8100e",
+   "components": {
+    "Transform": {
+     "position": [
+      -4.2,
+      5.6,
+      -3
+     ],
+     "rotation": [
+      0.3987490689252462,
+      0,
+      0,
+      0.917060074385124
+     ]
+    },
+    "Light": {
+     "castShadows": true,
+     "type": 2,
+     "color": [
+      0.8,
+      1,
+      0.75
+     ],
+     "intensity": 90,
+     "range": 18,
+     "innerCone": 14,
+     "outerCone": 22,
+     "pattern": "Content/Lights/Leaves.png",
+     "patternRight": 0.02,
+     "patternUp": 0.01
+    }
+   }
+  },
+  {
+   "name": "Water",
+   "uuid": "0000000026d8100f",
+   "components": {
+    "Transform": {
+     "position": [
+      4.4,
+      0.4,
+      3
+     ],
+     "rotation": [
+      -0.24192189559966773,
+      0,
+      0,
+      0.9702957262759965
+     ]
+    },
+    "Light": {
+     "castShadows": true,
+     "type": 2,
+     "color": [
+      0.3,
+      0.75,
+      1
+     ],
+     "intensity": 60,
+     "range": 12,
+     "innerCone": 20,
+     "outerCone": 36,
+     "pattern": "Content/Lights/Water.png",
+     "patternUp": 0.05,
+     "patternScale": 1.5
+    }
+   }
+  },
+  {
+   "name": "Wall Lamp",
+   "uuid": "0000000026d81010",
+   "components": {
+    "Transform": {
+     "position": [
+      13.5,
+      3,
+      5.55
+     ],
+     "rotation": [
+      0.7071067811865475,
+      0,
+      0,
+      0.7071067811865476
+     ]
+    },
+    "Light": {
+     "castShadows": true,
+     "type": 1,
+     "color": [
+      1,
+      0.85,
+      0.65
+     ],
+     "intensity": 14,
+     "range": 9,
+     "profile": "Content/Lights/WallLamp.ies"
+    }
+   }
+  },
+  {
+   "name": "Tube",
+   "uuid": "0000000026d81011",
+   "components": {
+    "Transform": {
+     "position": [
+      -14,
+      3.2,
+      5.2
+     ],
+     "rotation": [
+      0.7071067811865475,
+      0,
+      0,
+      0.7071067811865476
+     ]
+    },
+    "Light": {
+     "castShadows": true,
+     "type": 1,
+     "color": [
+      0.8,
+      0.95,
+      1
+     ],
+     "intensity": 5,
+     "range": 8,
+     "life": 3,
+     "lifeAmount": 1
+    }
+   }
+  },
+  {
+   "name": "Eye",
+   "uuid": "0000000026d81012",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      4.2,
+      -11
+     ],
+     "rotation": [
+      0.0697564737441253,
+      0,
+      0,
+      0.9975640502598242
+     ]
+    },
+    "Camera": {
+     "priority": 90,
+     "fov": 60
+    }
+   }
+  }
+ ]
+}

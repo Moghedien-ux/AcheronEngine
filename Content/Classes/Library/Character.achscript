@@ -1,0 +1,12 @@
+// Somebody who walks: the Character Controller does the walking, this is what all of them can do.
+
+fn stop() { move(vec3(0)) }
+
+// Walks towards a point or entity; true when it is there.
+fn goTo(target, speed, near) {
+    var to = flat(vectorTo(target))
+    if (length(to) <= near) { stop(); return true }
+    move(normalize(to) * speed)
+    return false
+}
+fn flat(v) { v.y = 0; return v }

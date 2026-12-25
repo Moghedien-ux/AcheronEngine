@@ -1,0 +1,23 @@
+// Fires projectiles from its part "Muzzle". Hang it below a character, or place it as a trap and switch it with activate(on).
+property projectile : Asset(Class) = "Content/Classes/Library/Projectile.achclass" (label "Projectile")
+property perSecond : Float = 4 (min 0.05, max 60, label "Shots per Second")
+property spread : Float = 0.5 (min 0, max 45, label "Spread (deg)")
+property sound : Asset(Audio) (label "Sound")
+var ready = 0
+var firing = false
+
+on fire(from) { shoot(from) }
+on activate(on) {
+    if (firing) { firing = on; return }
+    firing = on
+    while (firing) { shoot(self); wait 1 / perSecond }
+}
+
+fn shoot(from) {
+    if (time() < ready || !projectile) { return }
+    ready = time() + 1 / perSecond
+    var shot = spawn(projectile, Muzzle.worldPos(), worldRot() + vec3(random(-spread, spread), random(-spread, spread), 0))
+    if (shot && from) { shot.owner = from }
+    if (sound) { playSound(sound) }
+}
+on interrupted() { if (firing) { firing = false; send self.activate(true) } }

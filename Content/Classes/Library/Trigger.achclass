@@ -1,0 +1,23 @@
+{
+  "components" : {
+    "Collider" : {
+      "halfExtents" : [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "isTrigger" : true,
+      "offset" : [
+        0,
+        1.5,
+        0
+      ]
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Trigger",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Trigger.achscript"
+  },
+  "version" : 1
+}

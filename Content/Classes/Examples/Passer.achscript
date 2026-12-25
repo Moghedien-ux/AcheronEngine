@@ -1,0 +1,18 @@
+// T26.12: walks to a place somewhere on the square, stands a little, walks on.
+property half : Float = 40 (min 1, max 1000, label "Half Side of the Square (m)")
+property rest : Float = 3 (min 0, max 600, label "Rest (s)")
+
+on start() {
+    NavAgent.speed = random(1.1, 1.7)
+    wait random(0, 1) s
+    walk()
+}
+on arrived() {
+    wait random(0, rest) s
+    walk()
+}
+on pathFailed() {
+    wait 1 s
+    walk()
+}
+fn walk() { moveTo(vec3(random(-half, half), 0, random(-half, half))) }

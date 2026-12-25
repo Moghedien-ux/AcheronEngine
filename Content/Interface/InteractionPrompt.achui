@@ -1,0 +1,15 @@
+{
+  "format": "AcheronInterface",
+  "version": 1,
+  "name": "InteractionPrompt",
+  "reference": [400, 44],
+  "styleSheet": "Content/Interface/Default.achstyle",
+  "root": {
+    "type": "row", "id": 1, "name": "Prompt", "style": "Prompt",
+    "bindings": { "visible": "= Player.focus != nil && !fact.temp.talking" },
+    "children": [
+      { "type": "text", "id": 2, "name": "Key", "fontSize": 20, "textColor": "#e88024", "bindings": { "text": "key.Interact" } },
+      { "type": "text", "id": 3, "name": "Text", "fontSize": 20, "text": "Use" }
+    ]
+  }
+}

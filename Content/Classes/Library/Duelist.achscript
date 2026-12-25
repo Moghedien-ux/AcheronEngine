@@ -1,0 +1,39 @@
+// An opponent: sees the player, comes closer, circles, attacks when it is ready and sometimes steps out of the way.
+property sight : Float = 11 (min 0, max 200, label "Sight (m)")
+property reach : Float = 2.1 (min 0.5, max 20, label "Reach (m)")
+property pause : Float = 1.5 (min 0, max 60, label "Pause between Attacks (s)")
+property courage : Float = 0.6 (min 0, max 1, label "Courage", tooltip "How often another blow follows")
+property caution : Float = 0.35 (min 0, max 1, label "Caution", tooltip "How often it dodges an attack it sees")
+var ready = 0
+var side = 1
+var seen = 0
+
+on start() {
+    ready = time() + random(0.5, 1) * pause
+    every 0.1 s { think() }
+    every 2.5 s { if (rand() < 0.5) { side = -side } }
+}
+fn think() {
+    if (isDead()) { return }
+    var p = player()
+    if (!p || !p.isA("Fighter") || p.isDead() || distanceTo(p) > sight * (target ? 1.5 : 1)) {
+        if (target) { setTarget(nil); stop() }
+        return
+    }
+    setTarget(p)
+    if (isBusy()) { return }
+    var to = flat(vectorTo(p))
+    var far = length(to)
+    to = normalize(to)
+    // One look at each attack.
+    if (p.action() == "swing" || p.action() == "slam") {
+        if (p.actionCount() != seen && far < reach + 1) { seen = p.actionCount(); if (rand() < caution) { dodge(vec3(to.z, 0, -to.x) * side - to * 0.6); return } }
+    }
+    if (far > reach + 0.2) { move(to * (far > reach + 3 ? 4 : 1.7)); return }
+    if (time() > ready) {
+        ready = time() + random(0.7, 1.5) * pause
+        if (attack(rand() < 0.25 ? "slam" : "swing") && rand() < courage) { next = "swing" }
+        return
+    }
+    move(vec3(to.z, 0, -to.x) * side * 1.1 - to * (far < reach - 0.5 ? 0.9 : 0))
+}

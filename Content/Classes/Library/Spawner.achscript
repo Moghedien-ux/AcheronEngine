@@ -1,0 +1,31 @@
+// Makes instances of a class around itself.
+property what : Asset(Class) (label "Class")
+property count : Int = 3 (min 1, max 1000, label "Count", tooltip "In all; see also At Once")
+property atOnce : Int = 3 (min 1, max 1000, label "At Once", tooltip "How many of them may exist at the same time")
+property interval : Float = 1 (min 0, max 3600, label "Interval (s)")
+property radius : Float = 3 (min 0, max 1000, label "Radius")
+property runs : Bool = true (label "Runs at the Start")
+var alive = []
+var made = 0
+var working = false
+
+on start() { if (runs) { send self.activate(true) } }
+on activate(on) {
+    runs = on
+    if (!on || working || !what) { return }
+    working = true
+    while (runs && made < count) {
+        for (i in alive.count) { var n = alive.count - 1 - i; if (!isValid(alive[n])) { removeAt(alive, n) } }
+        if (alive.count < atOnce) {
+            var way = random(0, 2 * pi)
+            var far = radius * sqrt(rand())
+            var e = spawn(what, worldPos() + vec3(sin(way) * far, 0, cos(way) * far), vec3(0, random(0, 360), 0))
+            add(alive, e)
+            made += 1
+            send spawned(e)
+        }
+        wait max(interval, 0.02)
+    }
+    working = false
+}
+on interrupted() { working = false; if (runs) { send self.activate(true) } }

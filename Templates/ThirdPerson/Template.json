@@ -1,0 +1,9 @@
+{
+  "format": "AcheronTemplate",
+  "name": "Third Person",
+  "description": "A figure seen from behind. The camera follows, turns with the mouse and stays out of walls.",
+  "order": 1,
+  "start": "Content/Scenes/Start.achscene",
+  "hud": "Hud",
+  "takes": [ "Content/Interface", "Content/Languages", "Content/Classes/Library", "Content/Animations" ]
+}

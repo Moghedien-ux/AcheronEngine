@@ -1,0 +1,41 @@
+{
+  "format": "AcheronInterface",
+  "version": 1,
+  "name": "Talk",
+  "reference": [1920, 1080],
+  "safeArea": [48, 40],
+  "styleSheet": "Content/Interface/Default.achstyle",
+  "subtitle": true,
+  "takesInput": true,
+  "showsMouse": true,
+  "closeOnBack": false,
+  "parameters": { "speaker": "Somebody", "text": "What is said stands here.", "choosing": false },
+  "animations": {
+    "open": { "time": 0.14, "ease": "out", "opacity": [0, 1] },
+    "close": { "time": 0.1, "ease": "in", "opacity": [1, 0] }
+  },
+  "root": {
+    "type": "panel", "id": 1, "name": "Talk", "anchors": [0, 0, 1, 1], "background": "#00000000", "padding": [0, 0, 0, 0],
+    "children": [
+      {
+        "type": "column", "id": 2, "name": "Box", "style": "Talk", "anchors": [0.5, 1, 0.5, 1], "pivot": [0.5, 1], "offsets": [0, -30, 0, -30], "size": [1100, 0],
+        "children": [
+          { "type": "text", "id": 3, "name": "Speaker", "fontSize": 22, "textColor": "#e88024", "anchors": [0, 0, 1, 0], "bindings": { "text": "param.speaker", "visible": "= param.speaker != \"\"" } },
+          { "type": "text", "id": 4, "name": "Text", "fontSize": 26, "wrap": true, "anchors": [0, 0, 1, 0], "bindings": { "text": "param.text" } },
+          {
+            "type": "list", "id": 5, "name": "Answers", "list": "answers", "anchors": [0, 0, 1, 0], "spacing": 6, "bindings": { "visible": "param.choosing" },
+            "sample": [ { "text": "Yes, of course.", "number": 1 }, { "text": "Not now.", "number": 2 } ],
+            "children": [ { "type": "button", "id": 6, "name": "Answer", "align": "left", "fontSize": 22, "anchors": [0, 0, 1, 0], "bindings": { "text": "= row.number + \".  \" + row.text" }, "events": { "clicked": "{action}" } } ]
+          },
+          {
+            "type": "row", "id": 7, "name": "Next", "anchors": [1, 0, 1, 0], "pivot": [1, 0], "bindings": { "visible": "= !param.choosing" },
+            "children": [
+              { "type": "text", "id": 8, "name": "Key", "fontSize": 17, "textColor": "#e88024", "bindings": { "text": "key.Interact" } },
+              { "type": "text", "id": 9, "name": "NextText", "style": "Hint", "text": "Next" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

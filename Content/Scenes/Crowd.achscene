@@ -1,0 +1,10237 @@
+{
+ "format": "AcheronScene",
+ "version": 1,
+ "entities": [
+  {
+   "name": "Environment",
+   "uuid": "0000000026dc1000",
+   "components": {
+    "Transform": {},
+    "Environment": {
+     "cloudCoverage": 0.4,
+     "exposure": 0.4
+    }
+   }
+  },
+  {
+   "name": "Sun",
+   "uuid": "0000000026dc1001",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      60,
+      0
+     ],
+     "rotation": [
+      0.1113508668497102,
+      0.888496828306681,
+      -0.30593399230627694,
+      0.32338639874356057
+     ]
+    },
+    "Light": {
+     "type": 0,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "intensity": 7,
+     "castShadows": true
+    }
+   }
+  },
+  {
+   "name": "Square",
+   "uuid": "0000000026dc1002",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      -0.5,
+      0
+     ]
+    },
+    "Block": {
+     "shape": 0,
+     "size": [
+      100,
+      0.5,
+      100
+     ],
+     "tile": 2
+    },
+    "MeshRenderer": {
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 4
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026dc1003",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Block": {
+     "shape": 0,
+     "size": [
+      5,
+      2.4,
+      5
+     ],
+     "tile": 2
+    },
+    "MeshRenderer": {
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 4
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026dc1004",
+   "components": {
+    "Transform": {
+     "position": [
+      -20,
+      0,
+      14
+     ]
+    },
+    "Block": {
+     "shape": 0,
+     "size": [
+      2,
+      4.4,
+      14
+     ],
+     "tile": 2
+    },
+    "MeshRenderer": {
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 4
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026dc1005",
+   "components": {
+    "Transform": {
+     "position": [
+      18,
+      0,
+      -16
+     ]
+    },
+    "Block": {
+     "shape": 0,
+     "size": [
+      14,
+      4.4,
+      2
+     ],
+     "tile": 2
+    },
+    "MeshRenderer": {
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 4
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026dc1006",
+   "components": {
+    "Transform": {
+     "position": [
+      22,
+      0,
+      22
+     ]
+    },
+    "Block": {
+     "shape": 0,
+     "size": [
+      2.4,
+      7,
+      2.4
+     ],
+     "tile": 2
+    },
+    "MeshRenderer": {
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 4
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026dc1007",
+   "components": {
+    "Transform": {
+     "position": [
+      -24,
+      0,
+      -20
+     ]
+    },
+    "Block": {
+     "shape": 0,
+     "size": [
+      2.4,
+      7,
+      2.4
+     ],
+     "tile": 2
+    },
+    "MeshRenderer": {
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 4
+    }
+   }
+  },
+  {
+   "name": "Passer 1",
+   "uuid": "0000000026dc1008",
+   "components": {
+    "Transform": {
+     "position": [
+      7.7644844353199005,
+      0,
+      -16.05881690979004
+     ],
+     "rotation": [
+      0,
+      0.9911865245417933,
+      0,
+      -0.13247367122096723
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 2",
+   "uuid": "0000000026dc1009",
+   "components": {
+    "Transform": {
+     "position": [
+      38.96735191345215,
+      0,
+      13.774833679199219
+     ],
+     "rotation": [
+      0,
+      0.9957944944997009,
+      0,
+      -0.09161509004571797
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 3",
+   "uuid": "0000000026dc100a",
+   "components": {
+    "Transform": {
+     "position": [
+      29.59148406982422,
+      0,
+      33.22612762451172
+     ],
+     "rotation": [
+      0,
+      0.23210008189416104,
+      0,
+      0.9726919101055194
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 4",
+   "uuid": "0000000026dc100b",
+   "components": {
+    "Transform": {
+     "position": [
+      39.78985071182251,
+      0,
+      -23.229293823242188
+     ],
+     "rotation": [
+      0,
+      0.5707685223543748,
+      0,
+      0.8211110119158088
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 5",
+   "uuid": "0000000026dc100c",
+   "components": {
+    "Transform": {
+     "position": [
+      39.420809745788574,
+      0,
+      -35.27727127075195
+     ],
+     "rotation": [
+      0,
+      0.9344011056680792,
+      0,
+      0.35622264628497596
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 6",
+   "uuid": "0000000026dc100d",
+   "components": {
+    "Transform": {
+     "position": [
+      -37.5797176361084,
+      0,
+      -34.24052029848099
+     ],
+     "rotation": [
+      0,
+      0.8547926412357769,
+      0,
+      -0.5189696913011052
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 7",
+   "uuid": "0000000026dc100e",
+   "components": {
+    "Transform": {
+     "position": [
+      33.92107963562012,
+      0,
+      24.76630210876465
+     ],
+     "rotation": [
+      0,
+      0.7263316122276023,
+      0,
+      -0.6873444471870358
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 8",
+   "uuid": "0000000026dc100f",
+   "components": {
+    "Transform": {
+     "position": [
+      -34.902963638305664,
+      0,
+      9.449493885040283
+     ],
+     "rotation": [
+      0,
+      0.999919400053384,
+      0,
+      0.012696196157926965
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 9",
+   "uuid": "0000000026dc1010",
+   "components": {
+    "Transform": {
+     "position": [
+      -23.688106536865234,
+      0,
+      31.38551950454712
+     ],
+     "rotation": [
+      0,
+      0.21480962025096362,
+      0,
+      0.9766559409780072
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 10",
+   "uuid": "0000000026dc1011",
+   "components": {
+    "Transform": {
+     "position": [
+      24.21860933303833,
+      0,
+      -28.292465209960938
+     ],
+     "rotation": [
+      0,
+      0.08536457129914299,
+      0,
+      0.9963497829411685
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 11",
+   "uuid": "0000000026dc1012",
+   "components": {
+    "Transform": {
+     "position": [
+      17.3190638422966,
+      0,
+      19.103031158447266
+     ],
+     "rotation": [
+      0,
+      0.4166249916193059,
+      0,
+      -0.9090784434570063
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 12",
+   "uuid": "0000000026dc1013",
+   "components": {
+    "Transform": {
+     "position": [
+      25.40964126586914,
+      0,
+      26.868152618408203
+     ],
+     "rotation": [
+      0,
+      0.7235541240037004,
+      0,
+      -0.6902676507248746
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 13",
+   "uuid": "0000000026dc1014",
+   "components": {
+    "Transform": {
+     "position": [
+      -37.10416793823242,
+      0,
+      -12.879235744476318
+     ],
+     "rotation": [
+      0,
+      0.4547570803062008,
+      0,
+      0.8906155163208082
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 14",
+   "uuid": "0000000026dc1015",
+   "components": {
+    "Transform": {
+     "position": [
+      12.708370685577393,
+      0,
+      -9.353790283203125
+     ],
+     "rotation": [
+      0,
+      0.8079294055719037,
+      0,
+      0.5892792848999786
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 15",
+   "uuid": "0000000026dc1016",
+   "components": {
+    "Transform": {
+     "position": [
+      23.214874267578125,
+      0,
+      -14.9688720703125
+     ],
+     "rotation": [
+      0,
+      0.3842827588842499,
+      0,
+      -0.9232154468076829
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 16",
+   "uuid": "0000000026dc1017",
+   "components": {
+    "Transform": {
+     "position": [
+      4.64691162109375,
+      0,
+      -23.954925537109375
+     ],
+     "rotation": [
+      0,
+      0.992884716531047,
+      0,
+      0.11907955189310332
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 17",
+   "uuid": "0000000026dc1018",
+   "components": {
+    "Transform": {
+     "position": [
+      5.924787521362305,
+      0,
+      -6.790475845336914
+     ],
+     "rotation": [
+      0,
+      0.8059339610228774,
+      0,
+      0.5920054480070054
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 18",
+   "uuid": "0000000026dc1019",
+   "components": {
+    "Transform": {
+     "position": [
+      27.221288681030273,
+      0,
+      8.06330680847168
+     ],
+     "rotation": [
+      0,
+      0.8956171860586084,
+      0,
+      0.4448256467836134
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 19",
+   "uuid": "0000000026dc101a",
+   "components": {
+    "Transform": {
+     "position": [
+      17.395811080932617,
+      0,
+      6.949529647827148
+     ],
+     "rotation": [
+      0,
+      0.9505357579702314,
+      0,
+      0.3106151522703901
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 20",
+   "uuid": "0000000026dc101b",
+   "components": {
+    "Transform": {
+     "position": [
+      5.898427963256836,
+      0,
+      -21.011323928833008
+     ],
+     "rotation": [
+      0,
+      0.2676565801133625,
+      0,
+      0.9635143772264216
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 21",
+   "uuid": "0000000026dc101c",
+   "components": {
+    "Transform": {
+     "position": [
+      7.302765846252441,
+      0,
+      2.0053482055664062
+     ],
+     "rotation": [
+      0,
+      0.98989254329884,
+      0,
+      0.14181943703651537
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 22",
+   "uuid": "0000000026dc101d",
+   "components": {
+    "Transform": {
+     "position": [
+      -16.399803161621094,
+      0,
+      -3.8476181030273438
+     ],
+     "rotation": [
+      0,
+      0.24761723978237685,
+      0,
+      0.9688579372449589
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 23",
+   "uuid": "0000000026dc101e",
+   "components": {
+    "Transform": {
+     "position": [
+      21.694986820220947,
+      0,
+      -23.811655044555664
+     ],
+     "rotation": [
+      0,
+      0.3700271849444232,
+      0,
+      0.9290209267837327
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 24",
+   "uuid": "0000000026dc101f",
+   "components": {
+    "Transform": {
+     "position": [
+      28.014092445373535,
+      0,
+      8.309478759765625
+     ],
+     "rotation": [
+      0,
+      0.9325608226422349,
+      0,
+      -0.361012897377418
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 25",
+   "uuid": "0000000026dc1020",
+   "components": {
+    "Transform": {
+     "position": [
+      34.576873779296875,
+      0,
+      -20.10467529296875
+     ],
+     "rotation": [
+      0,
+      0.9981111250572294,
+      0,
+      0.0614343717880455
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 26",
+   "uuid": "0000000026dc1021",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.5186767578125,
+      0,
+      10.527191162109375
+     ],
+     "rotation": [
+      0,
+      0.8439611905439465,
+      0,
+      -0.5364042401544235
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 27",
+   "uuid": "0000000026dc1022",
+   "components": {
+    "Transform": {
+     "position": [
+      -21.469573974609375,
+      0,
+      -24.63622808456421
+     ],
+     "rotation": [
+      0,
+      0.9328272538521535,
+      0,
+      -0.36032390216394183
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 28",
+   "uuid": "0000000026dc1023",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.97110366821289,
+      0,
+      -17.347886823117733
+     ],
+     "rotation": [
+      0,
+      0.6447948781467834,
+      0,
+      -0.7643556535511952
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 29",
+   "uuid": "0000000026dc1024",
+   "components": {
+    "Transform": {
+     "position": [
+      21.306324005126953,
+      0,
+      -5.432491302490234
+     ],
+     "rotation": [
+      0,
+      0.9141712030744292,
+      0,
+      0.4053282761780267
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 30",
+   "uuid": "0000000026dc1025",
+   "components": {
+    "Transform": {
+     "position": [
+      0.7422828674316406,
+      0,
+      -19.686412811279297
+     ],
+     "rotation": [
+      0,
+      0.7947166725749353,
+      0,
+      0.6069805683309994
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 31",
+   "uuid": "0000000026dc1026",
+   "components": {
+    "Transform": {
+     "position": [
+      27.478961944580078,
+      0,
+      -17.38058090209961
+     ],
+     "rotation": [
+      0,
+      0.9560503025894422,
+      0,
+      -0.29320269255011266
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 32",
+   "uuid": "0000000026dc1027",
+   "components": {
+    "Transform": {
+     "position": [
+      -35.291500091552734,
+      0,
+      30.05312204360962
+     ],
+     "rotation": [
+      0,
+      0.8321404305518443,
+      0,
+      -0.554564968097509
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 33",
+   "uuid": "0000000026dc1028",
+   "components": {
+    "Transform": {
+     "position": [
+      -4.120626449584961,
+      0,
+      -26.066770553588867
+     ],
+     "rotation": [
+      0,
+      0.5158513078048816,
+      0,
+      -0.8566781357289289
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 34",
+   "uuid": "0000000026dc1029",
+   "components": {
+    "Transform": {
+     "position": [
+      -16.946868896484375,
+      0,
+      -22.286376953125
+     ],
+     "rotation": [
+      0,
+      0.9900809671388239,
+      0,
+      0.14049796621108476
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 35",
+   "uuid": "0000000026dc102a",
+   "components": {
+    "Transform": {
+     "position": [
+      21.98176383972168,
+      0,
+      -10.876932144165039
+     ],
+     "rotation": [
+      0,
+      0.003290787318099454,
+      0,
+      0.9999945853447543
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 36",
+   "uuid": "0000000026dc102b",
+   "components": {
+    "Transform": {
+     "position": [
+      -6.309745572507381,
+      0,
+      -31.332688331604004
+     ],
+     "rotation": [
+      0,
+      0.029769003771638058,
+      0,
+      -0.9995568049963165
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 37",
+   "uuid": "0000000026dc102c",
+   "components": {
+    "Transform": {
+     "position": [
+      -17.785720825195312,
+      0,
+      6.0834503173828125
+     ],
+     "rotation": [
+      0,
+      0.9577066636008674,
+      0,
+      -0.2877463231641631
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 38",
+   "uuid": "0000000026dc102d",
+   "components": {
+    "Transform": {
+     "position": [
+      31.898574829101562,
+      0,
+      17.687301635742188
+     ],
+     "rotation": [
+      0,
+      0.08020506968634218,
+      0,
+      -0.9967783839934576
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 39",
+   "uuid": "0000000026dc102e",
+   "components": {
+    "Transform": {
+     "position": [
+      -19.462661743164062,
+      0,
+      -21.859359741210938
+     ],
+     "rotation": [
+      0,
+      0.9998972408042286,
+      0,
+      0.014335544359755138
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 40",
+   "uuid": "0000000026dc102f",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.454866409301758,
+      0,
+      22.897558212280273
+     ],
+     "rotation": [
+      0,
+      0.9997861164557995,
+      0,
+      -0.020681425053183128
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 41",
+   "uuid": "0000000026dc1030",
+   "components": {
+    "Transform": {
+     "position": [
+      35.51955223083496,
+      0,
+      22.300596237182617
+     ],
+     "rotation": [
+      0,
+      0.9999204946737913,
+      0,
+      -0.012609691959780883
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 42",
+   "uuid": "0000000026dc1031",
+   "components": {
+    "Transform": {
+     "position": [
+      33.209638595581055,
+      0,
+      -8.835458755493164
+     ],
+     "rotation": [
+      0,
+      0.9651248491646801,
+      0,
+      -0.2617900409199202
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 43",
+   "uuid": "0000000026dc1032",
+   "components": {
+    "Transform": {
+     "position": [
+      31.091833114624023,
+      0,
+      -3.0160999298095703
+     ],
+     "rotation": [
+      0,
+      0.8727293687805513,
+      0,
+      0.4882043105789835
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 44",
+   "uuid": "0000000026dc1033",
+   "components": {
+    "Transform": {
+     "position": [
+      19.526853561401367,
+      0,
+      31.8894100189209
+     ],
+     "rotation": [
+      0,
+      0.38502565254592336,
+      0,
+      -0.9229058710841458
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 45",
+   "uuid": "0000000026dc1034",
+   "components": {
+    "Transform": {
+     "position": [
+      -25.570383071899414,
+      0,
+      -20.330474376678467
+     ],
+     "rotation": [
+      0,
+      0.877324321358593,
+      0,
+      0.47989794243431
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 46",
+   "uuid": "0000000026dc1035",
+   "components": {
+    "Transform": {
+     "position": [
+      -36.053524017333984,
+      0,
+      -29.10123586654663
+     ],
+     "rotation": [
+      0,
+      0.873922405921674,
+      0,
+      -0.4860654569377183
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 47",
+   "uuid": "0000000026dc1036",
+   "components": {
+    "Transform": {
+     "position": [
+      25.236282348632812,
+      0,
+      -21.158828735351562
+     ],
+     "rotation": [
+      0,
+      0.9864554187191428,
+      0,
+      -0.16402959147556473
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 48",
+   "uuid": "0000000026dc1037",
+   "components": {
+    "Transform": {
+     "position": [
+      -17.164735794067383,
+      0,
+      -25.15007972717285
+     ],
+     "rotation": [
+      0,
+      0.9498384094714933,
+      0,
+      -0.3127411004212009
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 49",
+   "uuid": "0000000026dc1038",
+   "components": {
+    "Transform": {
+     "position": [
+      11.424808502197266,
+      0,
+      33.38075637817383
+     ],
+     "rotation": [
+      0,
+      0.2734708864940587,
+      0,
+      -0.9618802806171638
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 50",
+   "uuid": "0000000026dc1039",
+   "components": {
+    "Transform": {
+     "position": [
+      -20.390148162841797,
+      0,
+      14.495792388916016
+     ],
+     "rotation": [
+      0,
+      0.3653571271783255,
+      0,
+      0.9308674285955014
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 51",
+   "uuid": "0000000026dc103a",
+   "components": {
+    "Transform": {
+     "position": [
+      25.86832284927368,
+      0,
+      -13.244199752807617
+     ],
+     "rotation": [
+      0,
+      0.8304213622644467,
+      0,
+      0.5571358551510219
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 52",
+   "uuid": "0000000026dc103b",
+   "components": {
+    "Transform": {
+     "position": [
+      15.468950271606445,
+      0,
+      -31.134939193725586
+     ],
+     "rotation": [
+      0,
+      0.46875324910959826,
+      0,
+      -0.8833291523827316
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 53",
+   "uuid": "0000000026dc103c",
+   "components": {
+    "Transform": {
+     "position": [
+      -11.585044860839844,
+      0,
+      -17.945213317871094
+     ],
+     "rotation": [
+      0,
+      0.9388329578840342,
+      0,
+      -0.3443728752249735
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 54",
+   "uuid": "0000000026dc103d",
+   "components": {
+    "Transform": {
+     "position": [
+      -2.1462631225585938,
+      0,
+      4.475746154785156
+     ],
+     "rotation": [
+      0,
+      0.21216033280783878,
+      0,
+      -0.9772348710432243
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 55",
+   "uuid": "0000000026dc103e",
+   "components": {
+    "Transform": {
+     "position": [
+      -4.039268493652344,
+      0,
+      38.606910705566406
+     ],
+     "rotation": [
+      0,
+      0.2314093486427124,
+      0,
+      0.9728564710997998
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 56",
+   "uuid": "0000000026dc103f",
+   "components": {
+    "Transform": {
+     "position": [
+      6.764261722564697,
+      0,
+      12.020559310913086
+     ],
+     "rotation": [
+      0,
+      0.4892975446116802,
+      0,
+      0.8721169146605178
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 57",
+   "uuid": "0000000026dc1040",
+   "components": {
+    "Transform": {
+     "position": [
+      8.629982471466064,
+      0,
+      21.34603500366211
+     ],
+     "rotation": [
+      0,
+      0.9640872504318895,
+      0,
+      -0.26558571790418084
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 58",
+   "uuid": "0000000026dc1041",
+   "components": {
+    "Transform": {
+     "position": [
+      -35.891361236572266,
+      0,
+      31.640913486480713
+     ],
+     "rotation": [
+      0,
+      0.9970935206144378,
+      0,
+      0.07618734244417268
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 59",
+   "uuid": "0000000026dc1042",
+   "components": {
+    "Transform": {
+     "position": [
+      -5.312681198120117,
+      0,
+      26.0500431060791
+     ],
+     "rotation": [
+      0,
+      0.6940520806925234,
+      0,
+      -0.7199247941878227
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 60",
+   "uuid": "0000000026dc1043",
+   "components": {
+    "Transform": {
+     "position": [
+      -27.405080795288086,
+      0,
+      31.9433331489563
+     ],
+     "rotation": [
+      0,
+      0.8523853667766591,
+      0,
+      0.5229141291885507
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 61",
+   "uuid": "0000000026dc1044",
+   "components": {
+    "Transform": {
+     "position": [
+      -32.215843200683594,
+      0,
+      -22.483479976654053
+     ],
+     "rotation": [
+      0,
+      0.19934321970440777,
+      0,
+      0.9799297325614119
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 62",
+   "uuid": "0000000026dc1045",
+   "components": {
+    "Transform": {
+     "position": [
+      21.008851528167725,
+      0,
+      21.27509117126465
+     ],
+     "rotation": [
+      0,
+      0.9699748995011112,
+      0,
+      -0.24320504587242714
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 63",
+   "uuid": "0000000026dc1046",
+   "components": {
+    "Transform": {
+     "position": [
+      -38.980112075805664,
+      0,
+      -7.459686100482941
+     ],
+     "rotation": [
+      0,
+      0.54892656828123,
+      0,
+      -0.83587057768233
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 64",
+   "uuid": "0000000026dc1047",
+   "components": {
+    "Transform": {
+     "position": [
+      -4.476594924926758,
+      0,
+      -25.345849990844727
+     ],
+     "rotation": [
+      0,
+      0.6380348177278254,
+      0,
+      0.7700075138380278
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 65",
+   "uuid": "0000000026dc1048",
+   "components": {
+    "Transform": {
+     "position": [
+      -27.177939414978027,
+      0,
+      7.8858256340026855
+     ],
+     "rotation": [
+      0,
+      0.9672589761119412,
+      0,
+      -0.2537913968811378
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 66",
+   "uuid": "0000000026dc1049",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.084667205810547,
+      0,
+      12.636966705322266
+     ],
+     "rotation": [
+      0,
+      0.3783618893529792,
+      0,
+      0.9256577556987484
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 67",
+   "uuid": "0000000026dc104a",
+   "components": {
+    "Transform": {
+     "position": [
+      28.34787607192993,
+      0,
+      -31.254148483276367
+     ],
+     "rotation": [
+      0,
+      0.030964814662341095,
+      0,
+      -0.9995204751544247
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 68",
+   "uuid": "0000000026dc104b",
+   "components": {
+    "Transform": {
+     "position": [
+      -28.809051513671875,
+      0,
+      -19.32677984237671
+     ],
+     "rotation": [
+      0,
+      0.27820135023091974,
+      0,
+      0.9605227788708048
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 69",
+   "uuid": "0000000026dc104c",
+   "components": {
+    "Transform": {
+     "position": [
+      15.237724781036377,
+      0,
+      -5.011615753173828
+     ],
+     "rotation": [
+      0,
+      0.8466141383257884,
+      0,
+      -0.5322071972332608
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 70",
+   "uuid": "0000000026dc104d",
+   "components": {
+    "Transform": {
+     "position": [
+      -37.4681282043457,
+      0,
+      -35.109498500823975
+     ],
+     "rotation": [
+      0,
+      0.0014356721997680218,
+      0,
+      0.9999989694221364
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 71",
+   "uuid": "0000000026dc104e",
+   "components": {
+    "Transform": {
+     "position": [
+      -30.377390645444393,
+      0,
+      -0.5678176879882812
+     ],
+     "rotation": [
+      0,
+      0.19219065585894018,
+      0,
+      0.9813576064822194
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 72",
+   "uuid": "0000000026dc104f",
+   "components": {
+    "Transform": {
+     "position": [
+      38.92559289932251,
+      0,
+      -14.933395385742188
+     ],
+     "rotation": [
+      0,
+      0.46171642723751494,
+      0,
+      0.8870275874058396
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 73",
+   "uuid": "0000000026dc1050",
+   "components": {
+    "Transform": {
+     "position": [
+      -22.995221614837646,
+      0,
+      -14.1264009475708
+     ],
+     "rotation": [
+      0,
+      0.9946860744649099,
+      0,
+      0.10295442324440345
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 74",
+   "uuid": "0000000026dc1051",
+   "components": {
+    "Transform": {
+     "position": [
+      1.062922477722168,
+      0,
+      38.420047760009766
+     ],
+     "rotation": [
+      0,
+      0.7901710063144376,
+      0,
+      -0.6128864338358526
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 75",
+   "uuid": "0000000026dc1052",
+   "components": {
+    "Transform": {
+     "position": [
+      7.758884429931641,
+      0,
+      -27.376842498779297
+     ],
+     "rotation": [
+      0,
+      0.7763284191447369,
+      0,
+      0.6303286330385394
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 76",
+   "uuid": "0000000026dc1053",
+   "components": {
+    "Transform": {
+     "position": [
+      23.469209671020508,
+      0,
+      20.073022842407227
+     ],
+     "rotation": [
+      0,
+      0.9999777333443375,
+      0,
+      0.006673291206075084
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 77",
+   "uuid": "0000000026dc1054",
+   "components": {
+    "Transform": {
+     "position": [
+      -33.03908348083496,
+      0,
+      18.071415424346924
+     ],
+     "rotation": [
+      0,
+      0.7209779691635037,
+      0,
+      -0.6929579842825032
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 78",
+   "uuid": "0000000026dc1055",
+   "components": {
+    "Transform": {
+     "position": [
+      -35.25157928466797,
+      0,
+      -30.956838130950928
+     ],
+     "rotation": [
+      0,
+      0.8421919333292831,
+      0,
+      0.539177843976442
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 79",
+   "uuid": "0000000026dc1056",
+   "components": {
+    "Transform": {
+     "position": [
+      -22.36563205718994,
+      0,
+      -19.169352054595947
+     ],
+     "rotation": [
+      0,
+      0.9084428193271347,
+      0,
+      -0.41800914345617723
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 80",
+   "uuid": "0000000026dc1057",
+   "components": {
+    "Transform": {
+     "position": [
+      4.546480178833008,
+      0,
+      28.433008193969727
+     ],
+     "rotation": [
+      0,
+      0.9918368401443816,
+      0,
+      -0.1275134602009075
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 81",
+   "uuid": "0000000026dc1058",
+   "components": {
+    "Transform": {
+     "position": [
+      28.82187843322754,
+      0,
+      0.6037616729736328
+     ],
+     "rotation": [
+      0,
+      0.39979756058666926,
+      0,
+      0.9166034641811848
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 82",
+   "uuid": "0000000026dc1059",
+   "components": {
+    "Transform": {
+     "position": [
+      11.536152362823486,
+      0,
+      1.0189437866210938
+     ],
+     "rotation": [
+      0,
+      0.9957994337629422,
+      0,
+      -0.09156138769920281
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 83",
+   "uuid": "0000000026dc105a",
+   "components": {
+    "Transform": {
+     "position": [
+      22.019920349121094,
+      0,
+      38.941307067871094
+     ],
+     "rotation": [
+      0,
+      0.9294514461632432,
+      0,
+      -0.368944452763632
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 84",
+   "uuid": "0000000026dc105b",
+   "components": {
+    "Transform": {
+     "position": [
+      15.118064880371094,
+      0,
+      30.389060974121094
+     ],
+     "rotation": [
+      0,
+      0.8562641923638039,
+      0,
+      0.5165381233515708
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 85",
+   "uuid": "0000000026dc105c",
+   "components": {
+    "Transform": {
+     "position": [
+      33.382225036621094,
+      0,
+      -0.06748199462890625
+     ],
+     "rotation": [
+      0,
+      0.37670908053651825,
+      0,
+      -0.926331619152305
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 86",
+   "uuid": "0000000026dc105d",
+   "components": {
+    "Transform": {
+     "position": [
+      36.695213317871094,
+      0,
+      34.798240661621094
+     ],
+     "rotation": [
+      0,
+      0.40871283076562237,
+      0,
+      -0.9126630385676587
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 87",
+   "uuid": "0000000026dc105e",
+   "components": {
+    "Transform": {
+     "position": [
+      3.8460922241210938,
+      0,
+      -37.005958557128906
+     ],
+     "rotation": [
+      0,
+      0.800379481790392,
+      0,
+      -0.5994936906498213
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 88",
+   "uuid": "0000000026dc105f",
+   "components": {
+    "Transform": {
+     "position": [
+      -33.35946083068848,
+      0,
+      8.35536241531372
+     ],
+     "rotation": [
+      0,
+      0.10970182145708811,
+      0,
+      0.993964541806697
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 89",
+   "uuid": "0000000026dc1060",
+   "components": {
+    "Transform": {
+     "position": [
+      36.389029026031494,
+      0,
+      -39.026288986206055
+     ],
+     "rotation": [
+      0,
+      0.45586201428649853,
+      0,
+      -0.8900504614518528
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 90",
+   "uuid": "0000000026dc1061",
+   "components": {
+    "Transform": {
+     "position": [
+      27.37584114074707,
+      0,
+      -36.48695945739746
+     ],
+     "rotation": [
+      0,
+      0.9812833433296292,
+      0,
+      0.19256946825451068
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 91",
+   "uuid": "0000000026dc1062",
+   "components": {
+    "Transform": {
+     "position": [
+      -31.59404754638672,
+      0,
+      1.3078713417053223
+     ],
+     "rotation": [
+      0,
+      0.15918314613089427,
+      0,
+      0.9872490698845304
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 92",
+   "uuid": "0000000026dc1063",
+   "components": {
+    "Transform": {
+     "position": [
+      -12.635619640350342,
+      0,
+      -23.147563934326172
+     ],
+     "rotation": [
+      0,
+      0.9710657096289921,
+      0,
+      0.23881245273800544
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 93",
+   "uuid": "0000000026dc1064",
+   "components": {
+    "Transform": {
+     "position": [
+      22.621583938598633,
+      0,
+      22.29119300842285
+     ],
+     "rotation": [
+      0,
+      0.23220462890083965,
+      0,
+      -0.9726669575538296
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 94",
+   "uuid": "0000000026dc1065",
+   "components": {
+    "Transform": {
+     "position": [
+      -10.990591049194336,
+      0,
+      25.653963088989258
+     ],
+     "rotation": [
+      0,
+      0.9912693807762761,
+      0,
+      -0.13185224584897332
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 95",
+   "uuid": "0000000026dc1066",
+   "components": {
+    "Transform": {
+     "position": [
+      0.9479236602783203,
+      0,
+      -29.78621482849121
+     ],
+     "rotation": [
+      0,
+      0.9731405783272139,
+      0,
+      -0.23021167392852948
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 96",
+   "uuid": "0000000026dc1067",
+   "components": {
+    "Transform": {
+     "position": [
+      2.1403884887695312,
+      0,
+      -32.41985321044922
+     ],
+     "rotation": [
+      0,
+      0.7503072103393027,
+      0,
+      0.6610893208280204
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 97",
+   "uuid": "0000000026dc1068",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.20121192932129,
+      0,
+      -26.481445133686066
+     ],
+     "rotation": [
+      0,
+      0.8389589606493334,
+      0,
+      0.544194691582149
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 98",
+   "uuid": "0000000026dc1069",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.589418411254883,
+      0,
+      2.4970149993896484
+     ],
+     "rotation": [
+      0,
+      0.04629835333053759,
+      0,
+      -0.9989276562789122
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 99",
+   "uuid": "0000000026dc106a",
+   "components": {
+    "Transform": {
+     "position": [
+      2.4468994140625,
+      0,
+      6.399993896484375
+     ],
+     "rotation": [
+      0,
+      0.28359169277233853,
+      0,
+      -0.958945124493847
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 100",
+   "uuid": "0000000026dc106b",
+   "components": {
+    "Transform": {
+     "position": [
+      34.549713134765625,
+      0,
+      34.591064453125
+     ],
+     "rotation": [
+      0,
+      0.9822763353502845,
+      0,
+      -0.18743852595135174
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 101",
+   "uuid": "0000000026dc106c",
+   "components": {
+    "Transform": {
+     "position": [
+      19.37774658203125,
+      0,
+      -32.981414794921875
+     ],
+     "rotation": [
+      0,
+      0.45872943524919757,
+      0,
+      0.88857599857072
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 102",
+   "uuid": "0000000026dc106d",
+   "components": {
+    "Transform": {
+     "position": [
+      -2.1690797805786133,
+      0,
+      34.51070308685303
+     ],
+     "rotation": [
+      0,
+      0.8908043129833823,
+      0,
+      -0.45438714327124646
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 103",
+   "uuid": "0000000026dc106e",
+   "components": {
+    "Transform": {
+     "position": [
+      -38.38096618652344,
+      0,
+      -24.657666981220245
+     ],
+     "rotation": [
+      0,
+      0.7045812396764285,
+      0,
+      -0.709623334379604
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 104",
+   "uuid": "0000000026dc106f",
+   "components": {
+    "Transform": {
+     "position": [
+      22.78717041015625,
+      0,
+      18.020782470703125
+     ],
+     "rotation": [
+      0,
+      0.611350613910027,
+      0,
+      -0.7913598592750539
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 105",
+   "uuid": "0000000026dc1070",
+   "components": {
+    "Transform": {
+     "position": [
+      -7.298736572265625,
+      0,
+      -36.73370361328125
+     ],
+     "rotation": [
+      0,
+      0.6323577312439388,
+      0,
+      0.7746765129626807
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 106",
+   "uuid": "0000000026dc1071",
+   "components": {
+    "Transform": {
+     "position": [
+      13.606219291687012,
+      0,
+      15.190181732177734
+     ],
+     "rotation": [
+      0,
+      0.9862941356980863,
+      0,
+      0.1649965996242494
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 107",
+   "uuid": "0000000026dc1072",
+   "components": {
+    "Transform": {
+     "position": [
+      9.38467025756836,
+      0,
+      -21.474781036376953
+     ],
+     "rotation": [
+      0,
+      0.7930725869133117,
+      0,
+      0.6091271393450038
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 108",
+   "uuid": "0000000026dc1073",
+   "components": {
+    "Transform": {
+     "position": [
+      -38.9432430267334,
+      0,
+      30.260212123394012
+     ],
+     "rotation": [
+      0,
+      0.19125374638695192,
+      0,
+      -0.9815406280398971
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 109",
+   "uuid": "0000000026dc1074",
+   "components": {
+    "Transform": {
+     "position": [
+      -32.11970329284668,
+      0,
+      -8.53255033493042
+     ],
+     "rotation": [
+      0,
+      0.866186646418075,
+      0,
+      0.4997206155113163
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 110",
+   "uuid": "0000000026dc1075",
+   "components": {
+    "Transform": {
+     "position": [
+      21.585922241210938,
+      0,
+      30.561294555664062
+     ],
+     "rotation": [
+      0,
+      0.35021255736014706,
+      0,
+      0.936670253967353
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 111",
+   "uuid": "0000000026dc1076",
+   "components": {
+    "Transform": {
+     "position": [
+      -23.396527767181396,
+      0,
+      -31.15002155303955
+     ],
+     "rotation": [
+      0,
+      0.8496979827991561,
+      0,
+      -0.5272697014119482
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 112",
+   "uuid": "0000000026dc1077",
+   "components": {
+    "Transform": {
+     "position": [
+      -14.65062141418457,
+      0,
+      0.7243251800537109
+     ],
+     "rotation": [
+      0,
+      0.057808491856294116,
+      0,
+      -0.9983276908256631
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 113",
+   "uuid": "0000000026dc1078",
+   "components": {
+    "Transform": {
+     "position": [
+      -20.208969116210938,
+      0,
+      14.527511596679688
+     ],
+     "rotation": [
+      0,
+      0.04511427740415462,
+      0,
+      -0.998981832654779
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 114",
+   "uuid": "0000000026dc1079",
+   "components": {
+    "Transform": {
+     "position": [
+      37.19688415527344,
+      0,
+      11.843643188476562
+     ],
+     "rotation": [
+      0,
+      0.8352732941860668,
+      0,
+      -0.5498349970850859
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 115",
+   "uuid": "0000000026dc107a",
+   "components": {
+    "Transform": {
+     "position": [
+      6.5625762939453125,
+      0,
+      26.844711303710938
+     ],
+     "rotation": [
+      0,
+      0.9036649457408708,
+      0,
+      -0.42824019643086875
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 116",
+   "uuid": "0000000026dc107b",
+   "components": {
+    "Transform": {
+     "position": [
+      3.7841033935546875,
+      0,
+      23.444290161132812
+     ],
+     "rotation": [
+      0,
+      0.9992072653328427,
+      0,
+      -0.0398100603624539
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 117",
+   "uuid": "0000000026dc107c",
+   "components": {
+    "Transform": {
+     "position": [
+      -31.463241577148438,
+      0,
+      -17.50068426132202
+     ],
+     "rotation": [
+      0,
+      0.011779097157885584,
+      0,
+      -0.9999306240285598
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 118",
+   "uuid": "0000000026dc107d",
+   "components": {
+    "Transform": {
+     "position": [
+      28.969955444335938,
+      0,
+      39.79591369628906
+     ],
+     "rotation": [
+      0,
+      0.8808129833501346,
+      0,
+      -0.4734643475086963
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 119",
+   "uuid": "0000000026dc107e",
+   "components": {
+    "Transform": {
+     "position": [
+      -28.136520385742188,
+      0,
+      13.080675601959229
+     ],
+     "rotation": [
+      0,
+      0.7517193755853574,
+      0,
+      0.6594831160610257
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 120",
+   "uuid": "0000000026dc107f",
+   "components": {
+    "Transform": {
+     "position": [
+      39.54398155212402,
+      0,
+      10.768089294433594
+     ],
+     "rotation": [
+      0,
+      0.5855343694860533,
+      0,
+      0.8106475819680029
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 121",
+   "uuid": "0000000026dc1080",
+   "components": {
+    "Transform": {
+     "position": [
+      35.992701053619385,
+      0,
+      1.3970088958740234
+     ],
+     "rotation": [
+      0,
+      0.5224336135661622,
+      0,
+      0.8526799630671533
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 122",
+   "uuid": "0000000026dc1081",
+   "components": {
+    "Transform": {
+     "position": [
+      20.305626392364502,
+      0,
+      -36.7509651184082
+     ],
+     "rotation": [
+      0,
+      0.1321006923014134,
+      0,
+      0.99123630234848
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 123",
+   "uuid": "0000000026dc1082",
+   "components": {
+    "Transform": {
+     "position": [
+      -11.223816871643066,
+      0,
+      15.054125785827637
+     ],
+     "rotation": [
+      0,
+      0.5617954273157327,
+      0,
+      -0.8272761919982548
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 124",
+   "uuid": "0000000026dc1083",
+   "components": {
+    "Transform": {
+     "position": [
+      -29.925098419189453,
+      0,
+      6.299498081207275
+     ],
+     "rotation": [
+      0,
+      0.9453075863549141,
+      0,
+      -0.3261802679192084
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 125",
+   "uuid": "0000000026dc1084",
+   "components": {
+    "Transform": {
+     "position": [
+      3.8777637481689453,
+      0,
+      -27.386770248413086
+     ],
+     "rotation": [
+      0,
+      0.9998535504672359,
+      0,
+      0.01711366758069416
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 126",
+   "uuid": "0000000026dc1085",
+   "components": {
+    "Transform": {
+     "position": [
+      -10.214805603027344,
+      0,
+      -27.651634216308594
+     ],
+     "rotation": [
+      0,
+      0.8697906994280729,
+      0,
+      -0.4934208540266857
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 127",
+   "uuid": "0000000026dc1086",
+   "components": {
+    "Transform": {
+     "position": [
+      -16.272592544555664,
+      0,
+      -28.590059280395508
+     ],
+     "rotation": [
+      0,
+      0.3324598607157131,
+      0,
+      0.9431174057416651
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 128",
+   "uuid": "0000000026dc1087",
+   "components": {
+    "Transform": {
+     "position": [
+      27.47305393218994,
+      0,
+      0.8792495727539062
+     ],
+     "rotation": [
+      0,
+      0.4646598079300995,
+      0,
+      -0.8854892788139013
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 129",
+   "uuid": "0000000026dc1088",
+   "components": {
+    "Transform": {
+     "position": [
+      30.047340393066406,
+      0,
+      35.453529357910156
+     ],
+     "rotation": [
+      0,
+      0.572090005830592,
+      0,
+      0.8201908468330729
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 130",
+   "uuid": "0000000026dc1089",
+   "components": {
+    "Transform": {
+     "position": [
+      36.75297021865845,
+      0,
+      -24.678964614868164
+     ],
+     "rotation": [
+      0,
+      0.9915022800165221,
+      0,
+      0.13008931056023848
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 131",
+   "uuid": "0000000026dc108a",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.865917205810547,
+      0,
+      7.480716705322266
+     ],
+     "rotation": [
+      0,
+      0.30340014508396895,
+      0,
+      0.952863238855937
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 132",
+   "uuid": "0000000026dc108b",
+   "components": {
+    "Transform": {
+     "position": [
+      -33.05837392807007,
+      0,
+      -4.535393714904785
+     ],
+     "rotation": [
+      0,
+      0.5065326817574702,
+      0,
+      0.8622207619348918
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 133",
+   "uuid": "0000000026dc108c",
+   "components": {
+    "Transform": {
+     "position": [
+      36.4878249168396,
+      0,
+      12.623815536499023
+     ],
+     "rotation": [
+      0,
+      0.8402003854110726,
+      0,
+      -0.5422760481111858
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 134",
+   "uuid": "0000000026dc108d",
+   "components": {
+    "Transform": {
+     "position": [
+      -35.25467872619629,
+      0,
+      8.065674304962158
+     ],
+     "rotation": [
+      0,
+      0.9917713336228635,
+      0,
+      0.1280219582881263
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 135",
+   "uuid": "0000000026dc108e",
+   "components": {
+    "Transform": {
+     "position": [
+      -24.69228744506836,
+      0,
+      -29.554574489593506
+     ],
+     "rotation": [
+      0,
+      0.9040575737897637,
+      0,
+      -0.4274106962552131
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 136",
+   "uuid": "0000000026dc108f",
+   "components": {
+    "Transform": {
+     "position": [
+      -34.78614807128906,
+      0,
+      8.505632877349854
+     ],
+     "rotation": [
+      0,
+      0.4353760298339016,
+      0,
+      -0.9002486948871793
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 137",
+   "uuid": "0000000026dc1090",
+   "components": {
+    "Transform": {
+     "position": [
+      12.680120468139648,
+      0,
+      5.029096603393555
+     ],
+     "rotation": [
+      0,
+      0.3979753582688303,
+      0,
+      0.9173961054042011
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 138",
+   "uuid": "0000000026dc1091",
+   "components": {
+    "Transform": {
+     "position": [
+      -21.899383068084717,
+      0,
+      -31.725897789001465
+     ],
+     "rotation": [
+      0,
+      0.3285779955564722,
+      0,
+      0.9444768397563229
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 139",
+   "uuid": "0000000026dc1092",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.71235275268555,
+      0,
+      -37.405755780637264
+     ],
+     "rotation": [
+      0,
+      0.9782533720143143,
+      0,
+      -0.20741345217372847
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 140",
+   "uuid": "0000000026dc1093",
+   "components": {
+    "Transform": {
+     "position": [
+      -31.195697784423828,
+      0,
+      -3.5239577293395996
+     ],
+     "rotation": [
+      0,
+      0.11514351280462888,
+      0,
+      0.9933488669440411
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 141",
+   "uuid": "0000000026dc1094",
+   "components": {
+    "Transform": {
+     "position": [
+      32.49303102493286,
+      0,
+      -27.72815704345703
+     ],
+     "rotation": [
+      0,
+      0.8684660587440695,
+      0,
+      0.4957486306683484
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 142",
+   "uuid": "0000000026dc1095",
+   "components": {
+    "Transform": {
+     "position": [
+      -31.1434268951416,
+      0,
+      39.668686389923096
+     ],
+     "rotation": [
+      0,
+      0.6957828963315051,
+      0,
+      -0.7182521570956414
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 143",
+   "uuid": "0000000026dc1096",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.22758102416992,
+      0,
+      -4.643762409687042
+     ],
+     "rotation": [
+      0,
+      0.4970653900629888,
+      0,
+      -0.8677130850699031
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 144",
+   "uuid": "0000000026dc1097",
+   "components": {
+    "Transform": {
+     "position": [
+      -25.079021453857422,
+      0,
+      -24.01326894760132
+     ],
+     "rotation": [
+      0,
+      0.2320208502336793,
+      0,
+      -0.9727108126554576
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 145",
+   "uuid": "0000000026dc1098",
+   "components": {
+    "Transform": {
+     "position": [
+      37.480621337890625,
+      0,
+      -1.56494140625
+     ],
+     "rotation": [
+      0,
+      0.6882070693901622,
+      0,
+      -0.7255143207693453
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 146",
+   "uuid": "0000000026dc1099",
+   "components": {
+    "Transform": {
+     "position": [
+      8.62213134765625,
+      0,
+      26.531524658203125
+     ],
+     "rotation": [
+      0,
+      0.8642985391135288,
+      0,
+      -0.5029791598925545
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 147",
+   "uuid": "0000000026dc109a",
+   "components": {
+    "Transform": {
+     "position": [
+      13.829193115234375,
+      0,
+      -11.28936767578125
+     ],
+     "rotation": [
+      0,
+      0.6077547054185313,
+      0,
+      -0.7941248126344084
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 148",
+   "uuid": "0000000026dc109b",
+   "components": {
+    "Transform": {
+     "position": [
+      -28.223876953125,
+      0,
+      -10.777127742767334
+     ],
+     "rotation": [
+      0,
+      0.05713549344621461,
+      0,
+      -0.9983664334244504
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 149",
+   "uuid": "0000000026dc109c",
+   "components": {
+    "Transform": {
+     "position": [
+      34.435577392578125,
+      0,
+      -16.9122314453125
+     ],
+     "rotation": [
+      0,
+      0.4930598071570281,
+      0,
+      0.8699954175547561
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 150",
+   "uuid": "0000000026dc109d",
+   "components": {
+    "Transform": {
+     "position": [
+      -14.405820369720459,
+      0,
+      5.282392501831055
+     ],
+     "rotation": [
+      0,
+      0.812586214556349,
+      0,
+      -0.58284101083656
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 151",
+   "uuid": "0000000026dc109e",
+   "components": {
+    "Transform": {
+     "position": [
+      -9.365816116333008,
+      0,
+      13.760290145874023
+     ],
+     "rotation": [
+      0,
+      0.3240765580168392,
+      0,
+      -0.9460308581351659
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 152",
+   "uuid": "0000000026dc109f",
+   "components": {
+    "Transform": {
+     "position": [
+      8.450155258178711,
+      0,
+      30.017576217651367
+     ],
+     "rotation": [
+      0,
+      0.8499993254210901,
+      0,
+      -0.5267837761204229
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 153",
+   "uuid": "0000000026dc10a0",
+   "components": {
+    "Transform": {
+     "position": [
+      -2.2887134552001953,
+      0,
+      -29.249582290649414
+     ],
+     "rotation": [
+      0,
+      0.29453532870270044,
+      0,
+      -0.9556405915123071
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 154",
+   "uuid": "0000000026dc10a1",
+   "components": {
+    "Transform": {
+     "position": [
+      -7.812023162841797,
+      0,
+      -14.488582611083984
+     ],
+     "rotation": [
+      0,
+      0.39091738492977457,
+      0,
+      0.9204257700432265
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 155",
+   "uuid": "0000000026dc10a2",
+   "components": {
+    "Transform": {
+     "position": [
+      -17.49105215072632,
+      0,
+      20.583925247192383
+     ],
+     "rotation": [
+      0,
+      0.30087719833750576,
+      0,
+      -0.9536628919699944
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 156",
+   "uuid": "0000000026dc10a3",
+   "components": {
+    "Transform": {
+     "position": [
+      7.422075271606445,
+      0,
+      11.755685806274414
+     ],
+     "rotation": [
+      0,
+      0.629694972523044,
+      0,
+      -0.7768424818321942
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 157",
+   "uuid": "0000000026dc10a4",
+   "components": {
+    "Transform": {
+     "position": [
+      -19.054784774780273,
+      0,
+      30.83653450012207
+     ],
+     "rotation": [
+      0,
+      0.9885712736999275,
+      0,
+      -0.15075422652550405
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 158",
+   "uuid": "0000000026dc10a5",
+   "components": {
+    "Transform": {
+     "position": [
+      -7.186765670776367,
+      0,
+      -39.94391441345215
+     ],
+     "rotation": [
+      0,
+      0.700993377748779,
+      0,
+      0.7131677813476697
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 159",
+   "uuid": "0000000026dc10a6",
+   "components": {
+    "Transform": {
+     "position": [
+      0.6694746017456055,
+      0,
+      -10.832958221435547
+     ],
+     "rotation": [
+      0,
+      0.8485466624650911,
+      0,
+      -0.5291205549015788
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 160",
+   "uuid": "0000000026dc10a7",
+   "components": {
+    "Transform": {
+     "position": [
+      35.68544387817383,
+      0,
+      -15.84280014038086
+     ],
+     "rotation": [
+      0,
+      0.06287044588217237,
+      0,
+      0.9980216966752661
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 161",
+   "uuid": "0000000026dc10a8",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.355768024921417,
+      0,
+      -39.18386459350586
+     ],
+     "rotation": [
+      0,
+      0.7865556437535669,
+      0,
+      0.6175194080184135
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 162",
+   "uuid": "0000000026dc10a9",
+   "components": {
+    "Transform": {
+     "position": [
+      -35.18033981323242,
+      0,
+      -28.18197011947632
+     ],
+     "rotation": [
+      0,
+      0.7336858596842312,
+      0,
+      -0.6794888220562652
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 163",
+   "uuid": "0000000026dc10aa",
+   "components": {
+    "Transform": {
+     "position": [
+      -27.108001708984375,
+      0,
+      -27.34985113143921
+     ],
+     "rotation": [
+      0,
+      0.9513377248197125,
+      0,
+      -0.30815017983907295
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 164",
+   "uuid": "0000000026dc10ab",
+   "components": {
+    "Transform": {
+     "position": [
+      -26.77652359008789,
+      0,
+      10.236341953277588
+     ],
+     "rotation": [
+      0,
+      0.05983704798262708,
+      0,
+      -0.9982081584963753
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 165",
+   "uuid": "0000000026dc10ac",
+   "components": {
+    "Transform": {
+     "position": [
+      33.379173278808594,
+      0,
+      18.662376403808594
+     ],
+     "rotation": [
+      0,
+      0.916683250408646,
+      0,
+      0.39961458734665795
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 166",
+   "uuid": "0000000026dc10ad",
+   "components": {
+    "Transform": {
+     "position": [
+      9.267845153808594,
+      0,
+      15.527610778808594
+     ],
+     "rotation": [
+      0,
+      0.8755097021574106,
+      0,
+      -0.48320053955706843
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 167",
+   "uuid": "0000000026dc10ae",
+   "components": {
+    "Transform": {
+     "position": [
+      15.117454528808594,
+      0,
+      18.135032653808594
+     ],
+     "rotation": [
+      0,
+      0.08045741825840624,
+      0,
+      0.9967580467932987
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 168",
+   "uuid": "0000000026dc10af",
+   "components": {
+    "Transform": {
+     "position": [
+      -36.10324651002884,
+      0,
+      -37.80940890312195
+     ],
+     "rotation": [
+      0,
+      0.937737400680012,
+      0,
+      0.3473450264015518
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 169",
+   "uuid": "0000000026dc10b0",
+   "components": {
+    "Transform": {
+     "position": [
+      -19.16510581970215,
+      0,
+      35.920915603637695
+     ],
+     "rotation": [
+      0,
+      0.7846608509500624,
+      0,
+      0.6199252769377321
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 170",
+   "uuid": "0000000026dc10b1",
+   "components": {
+    "Transform": {
+     "position": [
+      33.31387519836426,
+      0,
+      31.422815322875977
+     ],
+     "rotation": [
+      0,
+      0.9179680818942184,
+      0,
+      0.39665425829486495
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 171",
+   "uuid": "0000000026dc10b2",
+   "components": {
+    "Transform": {
+     "position": [
+      12.907876968383789,
+      0,
+      -24.803647994995117
+     ],
+     "rotation": [
+      0,
+      0.8507812596088254,
+      0,
+      0.5255199789717041
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 172",
+   "uuid": "0000000026dc10b3",
+   "components": {
+    "Transform": {
+     "position": [
+      33.024749755859375,
+      0,
+      17.90130615234375
+     ],
+     "rotation": [
+      0,
+      0.9842599029270174,
+      0,
+      -0.1767270310113828
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 173",
+   "uuid": "0000000026dc10b4",
+   "components": {
+    "Transform": {
+     "position": [
+      9.921875,
+      0,
+      1.484832763671875
+     ],
+     "rotation": [
+      0,
+      0.9380261410110472,
+      0,
+      0.3465645088290532
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 174",
+   "uuid": "0000000026dc10b5",
+   "components": {
+    "Transform": {
+     "position": [
+      -16.854705810546875,
+      0,
+      -11.9281005859375
+     ],
+     "rotation": [
+      0,
+      0.018652364336316132,
+      0,
+      -0.9998260295194686
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 175",
+   "uuid": "0000000026dc10b6",
+   "components": {
+    "Transform": {
+     "position": [
+      -36.69708251953125,
+      0,
+      -7.325284481048584
+     ],
+     "rotation": [
+      0,
+      0.6729709961326975,
+      0,
+      -0.7396688707551271
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 176",
+   "uuid": "0000000026dc10b7",
+   "components": {
+    "Transform": {
+     "position": [
+      -37.65213966369629,
+      0,
+      34.242431819438934
+     ],
+     "rotation": [
+      0,
+      0.744254150925306,
+      0,
+      -0.6678965180553436
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 177",
+   "uuid": "0000000026dc10b8",
+   "components": {
+    "Transform": {
+     "position": [
+      18.542661666870117,
+      0,
+      -7.731256484985352
+     ],
+     "rotation": [
+      0,
+      0.2263371457799452,
+      0,
+      0.974049021579606
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 178",
+   "uuid": "0000000026dc10b9",
+   "components": {
+    "Transform": {
+     "position": [
+      9.103386402130127,
+      0,
+      -4.123249053955078
+     ],
+     "rotation": [
+      0,
+      0.38374263061202996,
+      0,
+      0.9234400865518884
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 179",
+   "uuid": "0000000026dc10ba",
+   "components": {
+    "Transform": {
+     "position": [
+      -1.220872402191162,
+      0,
+      -28.017263412475586
+     ],
+     "rotation": [
+      0,
+      0.7383857562714802,
+      0,
+      0.6743785842799238
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 180",
+   "uuid": "0000000026dc10bb",
+   "components": {
+    "Transform": {
+     "position": [
+      27.020912170410156,
+      0,
+      33.854103088378906
+     ],
+     "rotation": [
+      0,
+      0.8050322198207158,
+      0,
+      0.5932310890795682
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 181",
+   "uuid": "0000000026dc10bc",
+   "components": {
+    "Transform": {
+     "position": [
+      -26.968040466308594,
+      0,
+      -22.347981929779053
+     ],
+     "rotation": [
+      0,
+      0.21449157662262908,
+      0,
+      0.9767258384817814
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 182",
+   "uuid": "0000000026dc10bd",
+   "components": {
+    "Transform": {
+     "position": [
+      17.111146450042725,
+      0,
+      7.050237655639648
+     ],
+     "rotation": [
+      0,
+      0.8552583907226158,
+      0,
+      -0.5182017802927363
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 183",
+   "uuid": "0000000026dc10be",
+   "components": {
+    "Transform": {
+     "position": [
+      -13.214731216430664,
+      0,
+      4.091825485229492
+     ],
+     "rotation": [
+      0,
+      0.11093350125863909,
+      0,
+      0.9938278313161186
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 184",
+   "uuid": "0000000026dc10bf",
+   "components": {
+    "Transform": {
+     "position": [
+      -1.2894129753112793,
+      0,
+      4.643650054931641
+     ],
+     "rotation": [
+      0,
+      0.8921200624662629,
+      0,
+      0.45179839989224324
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 185",
+   "uuid": "0000000026dc10c0",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.465999603271484,
+      0,
+      18.626424968242645
+     ],
+     "rotation": [
+      0,
+      0.9546877611847815,
+      0,
+      0.29760927177087326
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 186",
+   "uuid": "0000000026dc10c1",
+   "components": {
+    "Transform": {
+     "position": [
+      -27.842159271240234,
+      0,
+      -9.53122854232788
+     ],
+     "rotation": [
+      0,
+      0.9999989163327255,
+      0,
+      0.0014721865964303024
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 187",
+   "uuid": "0000000026dc10c2",
+   "components": {
+    "Transform": {
+     "position": [
+      -13.914937973022461,
+      0,
+      -26.459226608276367
+     ],
+     "rotation": [
+      0,
+      0.8697547555477225,
+      0,
+      0.4934842096786092
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 188",
+   "uuid": "0000000026dc10c3",
+   "components": {
+    "Transform": {
+     "position": [
+      -10.342254638671875,
+      0,
+      18.5540771484375
+     ],
+     "rotation": [
+      0,
+      0.37514741665736684,
+      0,
+      -0.9269651642728026
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 189",
+   "uuid": "0000000026dc10c4",
+   "components": {
+    "Transform": {
+     "position": [
+      13.30657958984375,
+      0,
+      -3.801116943359375
+     ],
+     "rotation": [
+      0,
+      0.8309365839598044,
+      0,
+      0.5563671390702465
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 190",
+   "uuid": "0000000026dc10c5",
+   "components": {
+    "Transform": {
+     "position": [
+      34.839324951171875,
+      0,
+      -30.87249755859375
+     ],
+     "rotation": [
+      0,
+      0.48405682457029214,
+      0,
+      0.8750365652856602
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 191",
+   "uuid": "0000000026dc10c6",
+   "components": {
+    "Transform": {
+     "position": [
+      21.22035503387451,
+      0,
+      4.193477630615234
+     ],
+     "rotation": [
+      0,
+      0.8325404295190458,
+      0,
+      -0.5539642887553697
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 192",
+   "uuid": "0000000026dc10c7",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.33176040649414,
+      0,
+      -21.253221333026886
+     ],
+     "rotation": [
+      0,
+      0.859819707737701,
+      0,
+      -0.5105977577172214
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 193",
+   "uuid": "0000000026dc10c8",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.380802154541016,
+      0,
+      22.135601043701172
+     ],
+     "rotation": [
+      0,
+      0.9386984995979104,
+      0,
+      -0.344739215716216
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 194",
+   "uuid": "0000000026dc10c9",
+   "components": {
+    "Transform": {
+     "position": [
+      24.864635467529297,
+      0,
+      -20.213260650634766
+     ],
+     "rotation": [
+      0,
+      0.9994212917467368,
+      0,
+      -0.03401590221181856
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 195",
+   "uuid": "0000000026dc10ca",
+   "components": {
+    "Transform": {
+     "position": [
+      -13.28927993774414,
+      0,
+      33.62714767456055
+     ],
+     "rotation": [
+      0,
+      0.5638904872627659,
+      0,
+      -0.8258495736964211
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 196",
+   "uuid": "0000000026dc10cb",
+   "components": {
+    "Transform": {
+     "position": [
+      14.211406707763672,
+      0,
+      34.91292953491211
+     ],
+     "rotation": [
+      0,
+      0.9143963305385796,
+      0,
+      0.4048201461113078
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 197",
+   "uuid": "0000000026dc10cc",
+   "components": {
+    "Transform": {
+     "position": [
+      9.882564544677734,
+      0,
+      -5.251178741455078
+     ],
+     "rotation": [
+      0,
+      0.17907605974972846,
+      0,
+      0.9838352325590458
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 198",
+   "uuid": "0000000026dc10cd",
+   "components": {
+    "Transform": {
+     "position": [
+      -27.153489589691162,
+      0,
+      -37.172532081604004
+     ],
+     "rotation": [
+      0,
+      0.9591780044408912,
+      0,
+      0.28280303357069875
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 199",
+   "uuid": "0000000026dc10ce",
+   "components": {
+    "Transform": {
+     "position": [
+      19.03069496154785,
+      0,
+      13.013200759887695
+     ],
+     "rotation": [
+      0,
+      0.8266855739207242,
+      0,
+      0.5626641643745965
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 200",
+   "uuid": "0000000026dc10cf",
+   "components": {
+    "Transform": {
+     "position": [
+      34.25381660461426,
+      0,
+      22.626428604125977
+     ],
+     "rotation": [
+      0,
+      0.5699326404027107,
+      0,
+      -0.8216914173846496
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 201",
+   "uuid": "0000000026dc10d0",
+   "components": {
+    "Transform": {
+     "position": [
+      -19.46272850036621,
+      0,
+      -9.449644088745117
+     ],
+     "rotation": [
+      0,
+      0.9480258583032756,
+      0,
+      -0.3181932934370831
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 202",
+   "uuid": "0000000026dc10d1",
+   "components": {
+    "Transform": {
+     "position": [
+      10.459794998168945,
+      0,
+      -39.945363998413086
+     ],
+     "rotation": [
+      0,
+      0.6880469548225587,
+      0,
+      -0.7256661683993569
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 203",
+   "uuid": "0000000026dc10d2",
+   "components": {
+    "Transform": {
+     "position": [
+      -6.631174087524414,
+      0,
+      -17.831697463989258
+     ],
+     "rotation": [
+      0,
+      0.9860365685434532,
+      0,
+      -0.16652893290672272
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 204",
+   "uuid": "0000000026dc10d3",
+   "components": {
+    "Transform": {
+     "position": [
+      -16.22807502746582,
+      0,
+      -29.81186866760254
+     ],
+     "rotation": [
+      0,
+      0.13168973492786323,
+      0,
+      0.9912909833720012
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 205",
+   "uuid": "0000000026dc10d4",
+   "components": {
+    "Transform": {
+     "position": [
+      -14.43021297454834,
+      0,
+      -6.010432243347168
+     ],
+     "rotation": [
+      0,
+      0.9301707227637963,
+      0,
+      0.36712726201288415
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 206",
+   "uuid": "0000000026dc10d5",
+   "components": {
+    "Transform": {
+     "position": [
+      -26.560168266296387,
+      0,
+      -31.622822284698486
+     ],
+     "rotation": [
+      0,
+      0.9990839565085009,
+      0,
+      0.042793081769367816
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 207",
+   "uuid": "0000000026dc10d6",
+   "components": {
+    "Transform": {
+     "position": [
+      -29.928245544433594,
+      0,
+      -14.385335445404053
+     ],
+     "rotation": [
+      0,
+      0.9455526098970823,
+      0,
+      0.32546929489095605
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 208",
+   "uuid": "0000000026dc10d7",
+   "components": {
+    "Transform": {
+     "position": [
+      -9.406709671020508,
+      0,
+      -7.259607315063477
+     ],
+     "rotation": [
+      0,
+      0.8289654920370828,
+      0,
+      -0.5592997523794527
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 209",
+   "uuid": "0000000026dc10d8",
+   "components": {
+    "Transform": {
+     "position": [
+      -7.076578140258789,
+      0,
+      -20.208864212036133
+     ],
+     "rotation": [
+      0,
+      0.7633648049652562,
+      0,
+      -0.64596762654204
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 210",
+   "uuid": "0000000026dc10d9",
+   "components": {
+    "Transform": {
+     "position": [
+      36.747541427612305,
+      0,
+      21.639699935913086
+     ],
+     "rotation": [
+      0,
+      0.6037460149520333,
+      0,
+      0.7971767366334389
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 211",
+   "uuid": "0000000026dc10da",
+   "components": {
+    "Transform": {
+     "position": [
+      3.6397480964660645,
+      0,
+      -7.589511871337891
+     ],
+     "rotation": [
+      0,
+      0.4585117015032442,
+      0,
+      -0.888688370343958
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 212",
+   "uuid": "0000000026dc10db",
+   "components": {
+    "Transform": {
+     "position": [
+      10.876216888427734,
+      0,
+      24.306926727294922
+     ],
+     "rotation": [
+      0,
+      0.10459466078284457,
+      0,
+      0.994514935501585
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 213",
+   "uuid": "0000000026dc10dc",
+   "components": {
+    "Transform": {
+     "position": [
+      -24.802415370941162,
+      0,
+      -34.655442237854004
+     ],
+     "rotation": [
+      0,
+      0.3206330634986014,
+      0,
+      0.947203483202792
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 214",
+   "uuid": "0000000026dc10dd",
+   "components": {
+    "Transform": {
+     "position": [
+      -2.9248714447021484,
+      0,
+      11.106462478637695
+     ],
+     "rotation": [
+      0,
+      0.6129802376133273,
+      0,
+      -0.7900982396484052
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 215",
+   "uuid": "0000000026dc10de",
+   "components": {
+    "Transform": {
+     "position": [
+      22.796297073364258,
+      0,
+      -9.993200302124023
+     ],
+     "rotation": [
+      0,
+      0.99994462299156,
+      0,
+      -0.010523827738375614
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 216",
+   "uuid": "0000000026dc10df",
+   "components": {
+    "Transform": {
+     "position": [
+      -0.7737636566162109,
+      0,
+      8.897523880004883
+     ],
+     "rotation": [
+      0,
+      0.16950676190676733,
+      0,
+      0.9855290242645736
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 217",
+   "uuid": "0000000026dc10e0",
+   "components": {
+    "Transform": {
+     "position": [
+      -24.337565898895264,
+      0,
+      -35.622591972351074
+     ],
+     "rotation": [
+      0,
+      0.4573613414953647,
+      0,
+      0.8892809473420424
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 218",
+   "uuid": "0000000026dc10e1",
+   "components": {
+    "Transform": {
+     "position": [
+      20.36327362060547,
+      0,
+      -1.5550613403320312
+     ],
+     "rotation": [
+      0,
+      0.5867068401877051,
+      0,
+      -0.809799409531125
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 219",
+   "uuid": "0000000026dc10e2",
+   "components": {
+    "Transform": {
+     "position": [
+      14.171257019042969,
+      0,
+      1.3276290893554688
+     ],
+     "rotation": [
+      0,
+      0.7018024052663862,
+      0,
+      0.7123716613975566
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 220",
+   "uuid": "0000000026dc10e3",
+   "components": {
+    "Transform": {
+     "position": [
+      -35.95874786376953,
+      0,
+      21.21959924697876
+     ],
+     "rotation": [
+      0,
+      0.7561057660553637,
+      0,
+      0.6544494407804408
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 221",
+   "uuid": "0000000026dc10e4",
+   "components": {
+    "Transform": {
+     "position": [
+      -11.943254470825195,
+      0,
+      -23.469552993774414
+     ],
+     "rotation": [
+      0,
+      0.9970242424407274,
+      0,
+      0.0770886501729894
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 222",
+   "uuid": "0000000026dc10e5",
+   "components": {
+    "Transform": {
+     "position": [
+      -9.033946990966797,
+      0,
+      12.946720123291016
+     ],
+     "rotation": [
+      0,
+      0.9048332903399426,
+      0,
+      0.42576603515615596
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 223",
+   "uuid": "0000000026dc10e6",
+   "components": {
+    "Transform": {
+     "position": [
+      -7.409267425537109,
+      0,
+      -38.36164474487305
+     ],
+     "rotation": [
+      0,
+      0.029798190662579584,
+      0,
+      0.9995559353198982
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 224",
+   "uuid": "0000000026dc10e7",
+   "components": {
+    "Transform": {
+     "position": [
+      -3.6519426107406616,
+      0,
+      -24.81696128845215
+     ],
+     "rotation": [
+      0,
+      0.9899200766629282,
+      0,
+      -0.14162712247187034
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 225",
+   "uuid": "0000000026dc10e8",
+   "components": {
+    "Transform": {
+     "position": [
+      1.7635726928710938,
+      0,
+      -7.750587463378906
+     ],
+     "rotation": [
+      0,
+      0.7983633850172096,
+      0,
+      -0.6021759754954218
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 226",
+   "uuid": "0000000026dc10e9",
+   "components": {
+    "Transform": {
+     "position": [
+      11.219139099121094,
+      0,
+      -8.343849182128906
+     ],
+     "rotation": [
+      0,
+      0.5378005313560248,
+      0,
+      -0.8430721134477035
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 227",
+   "uuid": "0000000026dc10ea",
+   "components": {
+    "Transform": {
+     "position": [
+      0.17665863037109375,
+      0,
+      -28.224220275878906
+     ],
+     "rotation": [
+      0,
+      0.9588571123470435,
+      0,
+      -0.28388912994598636
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 228",
+   "uuid": "0000000026dc10eb",
+   "components": {
+    "Transform": {
+     "position": [
+      -20.026941299438477,
+      0,
+      5.34998893737793
+     ],
+     "rotation": [
+      0,
+      0.27225849259506796,
+      0,
+      -0.9622241491512574
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 229",
+   "uuid": "0000000026dc10ec",
+   "components": {
+    "Transform": {
+     "position": [
+      2.653684616088867,
+      0,
+      -10.723505020141602
+     ],
+     "rotation": [
+      0,
+      0.9171270196499933,
+      0,
+      -0.39859506999951816
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 230",
+   "uuid": "0000000026dc10ed",
+   "components": {
+    "Transform": {
+     "position": [
+      8.511037826538086,
+      0,
+      -7.643098831176758
+     ],
+     "rotation": [
+      0,
+      0.9995602460284005,
+      0,
+      -0.029653238602949966
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 231",
+   "uuid": "0000000026dc10ee",
+   "components": {
+    "Transform": {
+     "position": [
+      8.88728141784668,
+      0,
+      -28.80051612854004
+     ],
+     "rotation": [
+      0,
+      0.44387944488469694,
+      0,
+      -0.8960865127926283
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 232",
+   "uuid": "0000000026dc10ef",
+   "components": {
+    "Transform": {
+     "position": [
+      -36.67570114135742,
+      0,
+      29.44864511489868
+     ],
+     "rotation": [
+      0,
+      0.4227236672251844,
+      0,
+      -0.9062586281893771
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 233",
+   "uuid": "0000000026dc10f0",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.489141464233398,
+      0,
+      17.257280349731445
+     ],
+     "rotation": [
+      0,
+      0.2650834509752901,
+      0,
+      -0.9642254736414253
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 234",
+   "uuid": "0000000026dc10f1",
+   "components": {
+    "Transform": {
+     "position": [
+      -1.5240764617919922,
+      0,
+      -10.132665634155273
+     ],
+     "rotation": [
+      0,
+      0.0087382612824495,
+      0,
+      0.9999618206660491
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 235",
+   "uuid": "0000000026dc10f2",
+   "components": {
+    "Transform": {
+     "position": [
+      -33.69887139648199,
+      0,
+      -5.311856269836426
+     ],
+     "rotation": [
+      0,
+      0.48906220147672613,
+      0,
+      -0.8722489111983678
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 236",
+   "uuid": "0000000026dc10f3",
+   "components": {
+    "Transform": {
+     "position": [
+      11.199493408203125,
+      0,
+      32.2296142578125
+     ],
+     "rotation": [
+      0,
+      0.23474680555539124,
+      0,
+      -0.9720565504545192
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 237",
+   "uuid": "0000000026dc10f4",
+   "components": {
+    "Transform": {
+     "position": [
+      33.61297607421875,
+      0,
+      7.721099853515625
+     ],
+     "rotation": [
+      0,
+      0.13614806586730238,
+      0,
+      -0.9906885000647745
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 238",
+   "uuid": "0000000026dc10f5",
+   "components": {
+    "Transform": {
+     "position": [
+      -23.452911376953125,
+      0,
+      35.89874505996704
+     ],
+     "rotation": [
+      0,
+      0.3842257092894821,
+      0,
+      0.9232391912830578
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 239",
+   "uuid": "0000000026dc10f6",
+   "components": {
+    "Transform": {
+     "position": [
+      25.011589527130127,
+      0,
+      24.870891571044922
+     ],
+     "rotation": [
+      0,
+      0.9776781447012501,
+      0,
+      -0.210108175408577
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 240",
+   "uuid": "0000000026dc10f7",
+   "components": {
+    "Transform": {
+     "position": [
+      28.163890838623047,
+      0,
+      18.936824798583984
+     ],
+     "rotation": [
+      0,
+      0.6231545288029294,
+      0,
+      0.7820987362426811
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 241",
+   "uuid": "0000000026dc10f8",
+   "components": {
+    "Transform": {
+     "position": [
+      -9.5615553855896,
+      0,
+      26.090478897094727
+     ],
+     "rotation": [
+      0,
+      0.8856825365624481,
+      0,
+      -0.46429133572392645
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 242",
+   "uuid": "0000000026dc10f9",
+   "components": {
+    "Transform": {
+     "position": [
+      -9.018697738647461,
+      0,
+      35.35595893859863
+     ],
+     "rotation": [
+      0,
+      0.9187177994417237,
+      0,
+      -0.3949146806450182
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 243",
+   "uuid": "0000000026dc10fa",
+   "components": {
+    "Transform": {
+     "position": [
+      -28.858137130737305,
+      0,
+      -26.068713665008545
+     ],
+     "rotation": [
+      0,
+      0.8701120024533524,
+      0,
+      -0.4928540384197103
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 244",
+   "uuid": "0000000026dc10fb",
+   "components": {
+    "Transform": {
+     "position": [
+      -3.443622589111328,
+      0,
+      -25.11026382446289
+     ],
+     "rotation": [
+      0,
+      0.5962146895323743,
+      0,
+      -0.8028250394611609
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 245",
+   "uuid": "0000000026dc10fc",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.942373275756836,
+      0,
+      -31.277799606323242
+     ],
+     "rotation": [
+      0,
+      0.576040490785388,
+      0,
+      -0.8174211600978588
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 246",
+   "uuid": "0000000026dc10fd",
+   "components": {
+    "Transform": {
+     "position": [
+      16.28570556640625,
+      0,
+      -31.888885498046875
+     ],
+     "rotation": [
+      0,
+      0.8695312271160652,
+      0,
+      0.4938779657668782
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 247",
+   "uuid": "0000000026dc10fe",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.578508377075195,
+      0,
+      31.537771224975586
+     ],
+     "rotation": [
+      0,
+      0.7094172210691542,
+      0,
+      0.7047887672562034
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 248",
+   "uuid": "0000000026dc10ff",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.500268936157227,
+      0,
+      -32.64897346496582
+     ],
+     "rotation": [
+      0,
+      0.30191999557200433,
+      0,
+      0.9533332661109655
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 249",
+   "uuid": "0000000026dc1100",
+   "components": {
+    "Transform": {
+     "position": [
+      -27.34574794769287,
+      0,
+      13.793914318084717
+     ],
+     "rotation": [
+      0,
+      0.7544904950251189,
+      0,
+      -0.6563109727231071
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 250",
+   "uuid": "0000000026dc1101",
+   "components": {
+    "Transform": {
+     "position": [
+      -9.247074127197266,
+      0,
+      8.993206024169922
+     ],
+     "rotation": [
+      0,
+      0.4151686670384172,
+      0,
+      -0.9097444574766828
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 251",
+   "uuid": "0000000026dc1102",
+   "components": {
+    "Transform": {
+     "position": [
+      -0.8680915832519531,
+      0,
+      23.825740814208984
+     ],
+     "rotation": [
+      0,
+      0.4504454232480509,
+      0,
+      0.8928039654229165
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 252",
+   "uuid": "0000000026dc1103",
+   "components": {
+    "Transform": {
+     "position": [
+      -35.6003737449646,
+      0,
+      -35.26571750640869
+     ],
+     "rotation": [
+      0,
+      0.848823523448653,
+      0,
+      0.5286762960831648
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 253",
+   "uuid": "0000000026dc1104",
+   "components": {
+    "Transform": {
+     "position": [
+      -36.495962142944336,
+      0,
+      34.31851625442505
+     ],
+     "rotation": [
+      0,
+      0.28882644751245107,
+      0,
+      -0.9573814721506456
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 254",
+   "uuid": "0000000026dc1105",
+   "components": {
+    "Transform": {
+     "position": [
+      -23.602867126464844,
+      0,
+      -19.762837886810303
+     ],
+     "rotation": [
+      0,
+      0.8808397566163093,
+      0,
+      0.4734145362830772
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 255",
+   "uuid": "0000000026dc1106",
+   "components": {
+    "Transform": {
+     "position": [
+      23.299283981323242,
+      0,
+      30.974950790405273
+     ],
+     "rotation": [
+      0,
+      0.9187269688901187,
+      0,
+      -0.39489334842964224
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 256",
+   "uuid": "0000000026dc1107",
+   "components": {
+    "Transform": {
+     "position": [
+      -33.22922706604004,
+      0,
+      -6.941344738006592
+     ],
+     "rotation": [
+      0,
+      0.6842707986977141,
+      0,
+      -0.7292279986736606
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 257",
+   "uuid": "0000000026dc1108",
+   "components": {
+    "Transform": {
+     "position": [
+      2.8519630432128906,
+      0,
+      -23.637523651123047
+     ],
+     "rotation": [
+      0,
+      0.617183679372278,
+      0,
+      0.7868191062223242
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 258",
+   "uuid": "0000000026dc1109",
+   "components": {
+    "Transform": {
+     "position": [
+      35.00394344329834,
+      0,
+      24.7979736328125
+     ],
+     "rotation": [
+      0,
+      0.4216145305584339,
+      0,
+      -0.9067751582514771
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 259",
+   "uuid": "0000000026dc110a",
+   "components": {
+    "Transform": {
+     "position": [
+      28.29071044921875,
+      0,
+      32.594146728515625
+     ],
+     "rotation": [
+      0,
+      0.4777680938450597,
+      0,
+      0.8784859978984629
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 260",
+   "uuid": "0000000026dc110b",
+   "components": {
+    "Transform": {
+     "position": [
+      -16.782987117767334,
+      0,
+      18.90559196472168
+     ],
+     "rotation": [
+      0,
+      0.9051667461521881,
+      0,
+      0.4250566570002878
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 261",
+   "uuid": "0000000026dc110c",
+   "components": {
+    "Transform": {
+     "position": [
+      -37.91424751281738,
+      0,
+      26.903145015239716
+     ],
+     "rotation": [
+      0,
+      0.6263685207124727,
+      0,
+      -0.7795270850076145
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 262",
+   "uuid": "0000000026dc110d",
+   "components": {
+    "Transform": {
+     "position": [
+      8.874578475952148,
+      0,
+      1.1625194549560547
+     ],
+     "rotation": [
+      0,
+      0.6743604021848897,
+      0,
+      -0.7384023618360345
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 263",
+   "uuid": "0000000026dc110e",
+   "components": {
+    "Transform": {
+     "position": [
+      16.172513961791992,
+      0,
+      26.813268661499023
+     ],
+     "rotation": [
+      0,
+      0.8033157186149942,
+      0,
+      -0.5955534033368254
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 264",
+   "uuid": "0000000026dc110f",
+   "components": {
+    "Transform": {
+     "position": [
+      -20.36210060119629,
+      0,
+      -33.64331245422363
+     ],
+     "rotation": [
+      0,
+      0.5380238170798232,
+      0,
+      0.842929636597775
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 265",
+   "uuid": "0000000026dc1110",
+   "components": {
+    "Transform": {
+     "position": [
+      17.428345680236816,
+      0,
+      33.27167510986328
+     ],
+     "rotation": [
+      0,
+      0.930088960870567,
+      0,
+      0.3673343502406341
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 266",
+   "uuid": "0000000026dc1111",
+   "components": {
+    "Transform": {
+     "position": [
+      -29.76360321044922,
+      0,
+      31.138803958892822
+     ],
+     "rotation": [
+      0,
+      0.9999329163243303,
+      0,
+      0.01158286886396578
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 267",
+   "uuid": "0000000026dc1112",
+   "components": {
+    "Transform": {
+     "position": [
+      -25.700197219848633,
+      0,
+      8.39087724685669
+     ],
+     "rotation": [
+      0,
+      0.9994682979303107,
+      0,
+      -0.03260554296876241
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 268",
+   "uuid": "0000000026dc1113",
+   "components": {
+    "Transform": {
+     "position": [
+      15.254802703857422,
+      0,
+      -16.82565689086914
+     ],
+     "rotation": [
+      0,
+      0.9703838432007266,
+      0,
+      0.24156820331945117
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 269",
+   "uuid": "0000000026dc1114",
+   "components": {
+    "Transform": {
+     "position": [
+      -4.700260162353516,
+      0,
+      -24.622821807861328
+     ],
+     "rotation": [
+      0,
+      0.0042027991254512155,
+      0,
+      0.9999911682007552
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 270",
+   "uuid": "0000000026dc1115",
+   "components": {
+    "Transform": {
+     "position": [
+      22.153105475008488,
+      0,
+      15.765295028686523
+     ],
+     "rotation": [
+      0,
+      0.23645125238898743,
+      0,
+      0.9716433529045929
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 271",
+   "uuid": "0000000026dc1116",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.711829662322998,
+      0,
+      -39.2161750793457
+     ],
+     "rotation": [
+      0,
+      0.9138655586882335,
+      0,
+      0.40601692162204617
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 272",
+   "uuid": "0000000026dc1117",
+   "components": {
+    "Transform": {
+     "position": [
+      -27.381534576416016,
+      0,
+      -36.56923055648804
+     ],
+     "rotation": [
+      0,
+      0.6192149080546716,
+      0,
+      -0.7852215595886581
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 273",
+   "uuid": "0000000026dc1118",
+   "components": {
+    "Transform": {
+     "position": [
+      -22.125816345214844,
+      0,
+      34.9856972694397
+     ],
+     "rotation": [
+      0,
+      0.5151813332228813,
+      0,
+      0.857081206128506
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 274",
+   "uuid": "0000000026dc1119",
+   "components": {
+    "Transform": {
+     "position": [
+      18.145477771759033,
+      0,
+      -11.054821014404297
+     ],
+     "rotation": [
+      0,
+      0.9999846600061031,
+      0,
+      0.0055389306258831926
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 275",
+   "uuid": "0000000026dc111a",
+   "components": {
+    "Transform": {
+     "position": [
+      25.671100616455078,
+      0,
+      6.187534332275391
+     ],
+     "rotation": [
+      0,
+      0.8232483976965609,
+      0,
+      0.5676813152553508
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 276",
+   "uuid": "0000000026dc111b",
+   "components": {
+    "Transform": {
+     "position": [
+      -11.264400482177734,
+      0,
+      22.131977081298828
+     ],
+     "rotation": [
+      0,
+      0.3385783356511651,
+      0,
+      -0.9409382076564258
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 277",
+   "uuid": "0000000026dc111c",
+   "components": {
+    "Transform": {
+     "position": [
+      -33.3869743347168,
+      0,
+      37.21674203872681
+     ],
+     "rotation": [
+      0,
+      0.34493291197628434,
+      0,
+      0.9386273415128928
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 278",
+   "uuid": "0000000026dc111d",
+   "components": {
+    "Transform": {
+     "position": [
+      36.61416292190552,
+      0,
+      7.2369384765625
+     ],
+     "rotation": [
+      0,
+      0.808687905854954,
+      0,
+      -0.5882379373382247
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 279",
+   "uuid": "0000000026dc111e",
+   "components": {
+    "Transform": {
+     "position": [
+      18.13201904296875,
+      0,
+      -3.453216552734375
+     ],
+     "rotation": [
+      0,
+      0.9272728176877503,
+      0,
+      -0.37438632664324184
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 280",
+   "uuid": "0000000026dc111f",
+   "components": {
+    "Transform": {
+     "position": [
+      26.993865966796875,
+      0,
+      -24.15252685546875
+     ],
+     "rotation": [
+      0,
+      0.9280492254447754,
+      0,
+      -0.37245756154406684
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 281",
+   "uuid": "0000000026dc1120",
+   "components": {
+    "Transform": {
+     "position": [
+      -25.05772590637207,
+      0,
+      17.287437915802002
+     ],
+     "rotation": [
+      0,
+      0.9616086080727502,
+      0,
+      -0.27442464335476124
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 282",
+   "uuid": "0000000026dc1121",
+   "components": {
+    "Transform": {
+     "position": [
+      17.401485443115234,
+      0,
+      -7.876300811767578
+     ],
+     "rotation": [
+      0,
+      0.7073583120645819,
+      0,
+      0.7068551608025124
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 283",
+   "uuid": "0000000026dc1122",
+   "components": {
+    "Transform": {
+     "position": [
+      -35.60380935668945,
+      0,
+      -5.179994106292725
+     ],
+     "rotation": [
+      0,
+      0.8380365616709323,
+      0,
+      -0.5456140772586073
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 284",
+   "uuid": "0000000026dc1123",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.968915939331055,
+      0,
+      -30.174856185913086
+     ],
+     "rotation": [
+      0,
+      0.6140602071591151,
+      0,
+      -0.7892591855554831
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 285",
+   "uuid": "0000000026dc1124",
+   "components": {
+    "Transform": {
+     "position": [
+      19.536170959472656,
+      0,
+      2.7048110961914062
+     ],
+     "rotation": [
+      0,
+      0.01991496713063041,
+      0,
+      -0.9998016773761614
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 286",
+   "uuid": "0000000026dc1125",
+   "components": {
+    "Transform": {
+     "position": [
+      32.668800354003906,
+      0,
+      26.505165100097656
+     ],
+     "rotation": [
+      0,
+      0.9995067730278038,
+      0,
+      0.031403991331459644
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 287",
+   "uuid": "0000000026dc1126",
+   "components": {
+    "Transform": {
+     "position": [
+      -3.1377792358398438,
+      0,
+      -22.193260192871094
+     ],
+     "rotation": [
+      0,
+      0.9993537149909159,
+      0,
+      -0.03594652046937625
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 288",
+   "uuid": "0000000026dc1127",
+   "components": {
+    "Transform": {
+     "position": [
+      -12.205820083618164,
+      0,
+      20.000638961791992
+     ],
+     "rotation": [
+      0,
+      0.9871989442602649,
+      0,
+      -0.15949371288993955
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 289",
+   "uuid": "0000000026dc1128",
+   "components": {
+    "Transform": {
+     "position": [
+      -21.80150032043457,
+      0,
+      32.5285267829895
+     ],
+     "rotation": [
+      0,
+      0.9954870837604007,
+      0,
+      -0.09489713413066204
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 290",
+   "uuid": "0000000026dc1129",
+   "components": {
+    "Transform": {
+     "position": [
+      2.4033164978027344,
+      0,
+      -6.114215850830078
+     ],
+     "rotation": [
+      0,
+      0.9947472998279039,
+      0,
+      0.10236117176495359
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 291",
+   "uuid": "0000000026dc112a",
+   "components": {
+    "Transform": {
+     "position": [
+      17.852611541748047,
+      0,
+      39.382381439208984
+     ],
+     "rotation": [
+      0,
+      0.7748162784648223,
+      0,
+      0.632186471403749
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 292",
+   "uuid": "0000000026dc112b",
+   "components": {
+    "Transform": {
+     "position": [
+      22.84688949584961,
+      0,
+      -20.499134063720703
+     ],
+     "rotation": [
+      0,
+      0.9016953345750969,
+      0,
+      -0.4323719736586822
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 293",
+   "uuid": "0000000026dc112c",
+   "components": {
+    "Transform": {
+     "position": [
+      16.420574188232422,
+      0,
+      28.36843490600586
+     ],
+     "rotation": [
+      0,
+      0.9848929423087492,
+      0,
+      0.17316435022952845
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 294",
+   "uuid": "0000000026dc112d",
+   "components": {
+    "Transform": {
+     "position": [
+      -7.445621490478516,
+      0,
+      -23.242206573486328
+     ],
+     "rotation": [
+      0,
+      0.9987351491286424,
+      0,
+      0.050280233640950196
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 295",
+   "uuid": "0000000026dc112e",
+   "components": {
+    "Transform": {
+     "position": [
+      36.49270057678223,
+      0,
+      -22.30006217956543
+     ],
+     "rotation": [
+      0,
+      0.7181831661791465,
+      0,
+      0.6958541081411365
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 296",
+   "uuid": "0000000026dc112f",
+   "components": {
+    "Transform": {
+     "position": [
+      27.268447875976562,
+      0,
+      18.628463745117188
+     ],
+     "rotation": [
+      0,
+      0.5113066467843649,
+      0,
+      0.859398343583538
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 297",
+   "uuid": "0000000026dc1130",
+   "components": {
+    "Transform": {
+     "position": [
+      -16.26563787460327,
+      0,
+      -4.273653030395508
+     ],
+     "rotation": [
+      0,
+      0.9365696178578561,
+      0,
+      -0.35048159852635563
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 298",
+   "uuid": "0000000026dc1131",
+   "components": {
+    "Transform": {
+     "position": [
+      39.71034049987793,
+      0,
+      -34.243316650390625
+     ],
+     "rotation": [
+      0,
+      0.12018608040324004,
+      0,
+      -0.9927513818057903
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 299",
+   "uuid": "0000000026dc1132",
+   "components": {
+    "Transform": {
+     "position": [
+      -3.8875293731689453,
+      0,
+      -8.676767349243164
+     ],
+     "rotation": [
+      0,
+      0.9602102351723096,
+      0,
+      0.27927818437955004
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 300",
+   "uuid": "0000000026dc1133",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.995569229125977,
+      0,
+      -16.79295539855957
+     ],
+     "rotation": [
+      0,
+      0.4156289072699457,
+      0,
+      -0.9095342827192336
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 301",
+   "uuid": "0000000026dc1134",
+   "components": {
+    "Transform": {
+     "position": [
+      -5.792970657348633,
+      0,
+      5.778570175170898
+     ],
+     "rotation": [
+      0,
+      0.1020754294770251,
+      0,
+      0.9947766617171317
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 302",
+   "uuid": "0000000026dc1135",
+   "components": {
+    "Transform": {
+     "position": [
+      -0.958564281463623,
+      0,
+      22.092876434326172
+     ],
+     "rotation": [
+      0,
+      0.3394535207423111,
+      0,
+      -0.9406228294357145
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 303",
+   "uuid": "0000000026dc1136",
+   "components": {
+    "Transform": {
+     "position": [
+      16.003551483154297,
+      0,
+      -4.196414947509766
+     ],
+     "rotation": [
+      0,
+      0.4214236695788672,
+      0,
+      0.9068638766202355
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 304",
+   "uuid": "0000000026dc1137",
+   "components": {
+    "Transform": {
+     "position": [
+      -3.3954787254333496,
+      0,
+      22.411584854125977
+     ],
+     "rotation": [
+      0,
+      0.34096960065450105,
+      0,
+      -0.9400743222902698
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 305",
+   "uuid": "0000000026dc1138",
+   "components": {
+    "Transform": {
+     "position": [
+      -32.02132225036621,
+      0,
+      11.663639545440674
+     ],
+     "rotation": [
+      0,
+      0.40359313401878405,
+      0,
+      0.9149385674311121
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 306",
+   "uuid": "0000000026dc1139",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.224294185638428,
+      0,
+      -13.216409683227539
+     ],
+     "rotation": [
+      0,
+      0.368371084810858,
+      0,
+      -0.9296788391026611
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 307",
+   "uuid": "0000000026dc113a",
+   "components": {
+    "Transform": {
+     "position": [
+      -3.5173892974853516,
+      0,
+      7.625532150268555
+     ],
+     "rotation": [
+      0,
+      0.7327360860221722,
+      0,
+      -0.6805129155577488
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 308",
+   "uuid": "0000000026dc113b",
+   "components": {
+    "Transform": {
+     "position": [
+      -27.398653030395508,
+      0,
+      -31.506431102752686
+     ],
+     "rotation": [
+      0,
+      0.9949087180620477,
+      0,
+      -0.10078017029223961
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 309",
+   "uuid": "0000000026dc113c",
+   "components": {
+    "Transform": {
+     "position": [
+      36.523780822753906,
+      0,
+      -17.051963806152344
+     ],
+     "rotation": [
+      0,
+      0.7785392422904425,
+      0,
+      0.6275959274993933
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 310",
+   "uuid": "0000000026dc113d",
+   "components": {
+    "Transform": {
+     "position": [
+      -12.886314392089844,
+      0,
+      16.466407775878906
+     ],
+     "rotation": [
+      0,
+      0.9069992446168105,
+      0,
+      -0.42113224795132376
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 311",
+   "uuid": "0000000026dc113e",
+   "components": {
+    "Transform": {
+     "position": [
+      14.823951721191406,
+      0,
+      -4.520835876464844
+     ],
+     "rotation": [
+      0,
+      0.3891524630277592,
+      0,
+      0.9211733607304482
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 312",
+   "uuid": "0000000026dc113f",
+   "components": {
+    "Transform": {
+     "position": [
+      -29.930379390716553,
+      0,
+      -26.289067268371582
+     ],
+     "rotation": [
+      0,
+      0.47215547619204634,
+      0,
+      0.8815152898854688
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 313",
+   "uuid": "0000000026dc1140",
+   "components": {
+    "Transform": {
+     "position": [
+      -10.988702774047852,
+      0,
+      6.064863204956055
+     ],
+     "rotation": [
+      0,
+      0.21465526494396941,
+      0,
+      0.976689877715457
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 314",
+   "uuid": "0000000026dc1141",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.08138990402222,
+      0,
+      -34.87714320421219
+     ],
+     "rotation": [
+      0,
+      0.4576312925579618,
+      0,
+      0.8891420584314573
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 315",
+   "uuid": "0000000026dc1142",
+   "components": {
+    "Transform": {
+     "position": [
+      30.416738986968994,
+      0,
+      -24.693403244018555
+     ],
+     "rotation": [
+      0,
+      0.4081640845422063,
+      0,
+      -0.9129085825480132
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 316",
+   "uuid": "0000000026dc1143",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.11048889160156,
+      0,
+      -11.28501683473587
+     ],
+     "rotation": [
+      0,
+      0.10925734793638371,
+      0,
+      0.9940134968509774
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 317",
+   "uuid": "0000000026dc1144",
+   "components": {
+    "Transform": {
+     "position": [
+      -29.725186824798584,
+      0,
+      -21.63792133331299
+     ],
+     "rotation": [
+      0,
+      0.7454479019474652,
+      0,
+      -0.66656389452334
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 318",
+   "uuid": "0000000026dc1145",
+   "components": {
+    "Transform": {
+     "position": [
+      39.15896415710449,
+      0,
+      5.7738494873046875
+     ],
+     "rotation": [
+      0,
+      0.4391142797953852,
+      0,
+      0.8984312156641598
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 319",
+   "uuid": "0000000026dc1146",
+   "components": {
+    "Transform": {
+     "position": [
+      13.687365055084229,
+      0,
+      2.166166305541992
+     ],
+     "rotation": [
+      0,
+      0.6680197068616833,
+      0,
+      -0.744143582411641
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 320",
+   "uuid": "0000000026dc1147",
+   "components": {
+    "Transform": {
+     "position": [
+      39.32887077331543,
+      0,
+      -13.011016845703125
+     ],
+     "rotation": [
+      0,
+      0.9963218603161185,
+      0,
+      0.08568985153580899
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 321",
+   "uuid": "0000000026dc1148",
+   "components": {
+    "Transform": {
+     "position": [
+      16.706085205078125,
+      0,
+      28.0731201171875
+     ],
+     "rotation": [
+      0,
+      0.5867347411919277,
+      0,
+      -0.8097791942736252
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 322",
+   "uuid": "0000000026dc1149",
+   "components": {
+    "Transform": {
+     "position": [
+      -28.44390869140625,
+      0,
+      11.645662784576416
+     ],
+     "rotation": [
+      0,
+      0.6814009701510533,
+      0,
+      -0.7319103209254556
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 323",
+   "uuid": "0000000026dc114a",
+   "components": {
+    "Transform": {
+     "position": [
+      24.92232322692871,
+      0,
+      21.733884811401367
+     ],
+     "rotation": [
+      0,
+      0.6357335720859362,
+      0,
+      -0.7719085602083033
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 324",
+   "uuid": "0000000026dc114b",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.326311111450195,
+      0,
+      33.902273178100586
+     ],
+     "rotation": [
+      0,
+      0.8876115053265986,
+      0,
+      -0.4605928957461779
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 325",
+   "uuid": "0000000026dc114c",
+   "components": {
+    "Transform": {
+     "position": [
+      10.897436141967773,
+      0,
+      34.07588005065918
+     ],
+     "rotation": [
+      0,
+      0.9944081500802068,
+      0,
+      -0.1056050711569333
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 326",
+   "uuid": "0000000026dc114d",
+   "components": {
+    "Transform": {
+     "position": [
+      28.403501510620117,
+      0,
+      -31.64971351623535
+     ],
+     "rotation": [
+      0,
+      0.9804173072982819,
+      0,
+      0.19693121527575635
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 327",
+   "uuid": "0000000026dc114e",
+   "components": {
+    "Transform": {
+     "position": [
+      -32.599239349365234,
+      0,
+      2.572042942047119
+     ],
+     "rotation": [
+      0,
+      0.10410785241945096,
+      0,
+      -0.9945660134272686
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 328",
+   "uuid": "0000000026dc114f",
+   "components": {
+    "Transform": {
+     "position": [
+      16.30356788635254,
+      0,
+      30.482912063598633
+     ],
+     "rotation": [
+      0,
+      0.8490094358459827,
+      0,
+      -0.5283776848471994
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 329",
+   "uuid": "0000000026dc1150",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.528059005737305,
+      0,
+      1.909799575805664
+     ],
+     "rotation": [
+      0,
+      0.8685642101531516,
+      0,
+      0.49557664678738844
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 330",
+   "uuid": "0000000026dc1151",
+   "components": {
+    "Transform": {
+     "position": [
+      22.908411026000977,
+      0,
+      5.91862678527832
+     ],
+     "rotation": [
+      0,
+      0.9622371992737134,
+      0,
+      -0.2722123662398162
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 331",
+   "uuid": "0000000026dc1152",
+   "components": {
+    "Transform": {
+     "position": [
+      12.839174270629883,
+      0,
+      -19.1477108001709
+     ],
+     "rotation": [
+      0,
+      0.5503113259616133,
+      0,
+      -0.834959546635866
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 332",
+   "uuid": "0000000026dc1153",
+   "components": {
+    "Transform": {
+     "position": [
+      -9.419240951538086,
+      0,
+      13.649873733520508
+     ],
+     "rotation": [
+      0,
+      0.9942395262692971,
+      0,
+      0.1071809890036641
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 333",
+   "uuid": "0000000026dc1154",
+   "components": {
+    "Transform": {
+     "position": [
+      11.29979133605957,
+      0,
+      4.661111831665039
+     ],
+     "rotation": [
+      0,
+      0.1909559865621347,
+      0,
+      0.9815985998340064
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 334",
+   "uuid": "0000000026dc1155",
+   "components": {
+    "Transform": {
+     "position": [
+      39.53057527542114,
+      0,
+      -19.952239990234375
+     ],
+     "rotation": [
+      0,
+      0.04403976245483937,
+      0,
+      -0.9990297789970634
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 335",
+   "uuid": "0000000026dc1156",
+   "components": {
+    "Transform": {
+     "position": [
+      -2.903594970703125,
+      0,
+      -35.47576904296875
+     ],
+     "rotation": [
+      0,
+      0.27199280702701983,
+      0,
+      -0.962299284487712
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 336",
+   "uuid": "0000000026dc1157",
+   "components": {
+    "Transform": {
+     "position": [
+      -21.49815559387207,
+      0,
+      -37.219398021698
+     ],
+     "rotation": [
+      0,
+      0.9659313672070552,
+      0,
+      0.2587983652295915
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 337",
+   "uuid": "0000000026dc1158",
+   "components": {
+    "Transform": {
+     "position": [
+      38.654446601867676,
+      0,
+      -7.800121307373047
+     ],
+     "rotation": [
+      0,
+      0.5729159952496099,
+      0,
+      -0.819614093575232
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 338",
+   "uuid": "0000000026dc1159",
+   "components": {
+    "Transform": {
+     "position": [
+      0.6958198547363281,
+      0,
+      -22.52431869506836
+     ],
+     "rotation": [
+      0,
+      0.6114793044231663,
+      0,
+      0.7912604250574906
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 339",
+   "uuid": "0000000026dc115a",
+   "components": {
+    "Transform": {
+     "position": [
+      28.882651329040527,
+      0,
+      -22.383804321289062
+     ],
+     "rotation": [
+      0,
+      0.3957455250434673,
+      0,
+      0.9183602122305117
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 340",
+   "uuid": "0000000026dc115b",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.2246675491333,
+      0,
+      19.475075900554657
+     ],
+     "rotation": [
+      0,
+      0.2412800041240353,
+      0,
+      -0.9704555423150024
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 341",
+   "uuid": "0000000026dc115c",
+   "components": {
+    "Transform": {
+     "position": [
+      0.8848094940185547,
+      0,
+      -34.429330825805664
+     ],
+     "rotation": [
+      0,
+      0.9984357021724096,
+      0,
+      0.055911972130191556
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 342",
+   "uuid": "0000000026dc115d",
+   "components": {
+    "Transform": {
+     "position": [
+      1.9081306457519531,
+      0,
+      -22.960567474365234
+     ],
+     "rotation": [
+      0,
+      0.9974673853648327,
+      0,
+      0.0711253480374212
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 343",
+   "uuid": "0000000026dc115e",
+   "components": {
+    "Transform": {
+     "position": [
+      4.40464973449707,
+      0,
+      -29.09682273864746
+     ],
+     "rotation": [
+      0,
+      0.26540058080050116,
+      0,
+      0.9641382326776367
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 344",
+   "uuid": "0000000026dc115f",
+   "components": {
+    "Transform": {
+     "position": [
+      13.120312690734863,
+      0,
+      33.39334487915039
+     ],
+     "rotation": [
+      0,
+      0.16861682285492421,
+      0,
+      -0.9856816763287787
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 345",
+   "uuid": "0000000026dc1160",
+   "components": {
+    "Transform": {
+     "position": [
+      -32.779293060302734,
+      0,
+      -12.36631155014038
+     ],
+     "rotation": [
+      0,
+      0.000037825209848511965,
+      0,
+      0.9999999992846268
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 346",
+   "uuid": "0000000026dc1161",
+   "components": {
+    "Transform": {
+     "position": [
+      -1.9111516699194908,
+      0,
+      36.737093925476074
+     ],
+     "rotation": [
+      0,
+      0.989117632340572,
+      0,
+      -0.14712684796793857
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 347",
+   "uuid": "0000000026dc1162",
+   "components": {
+    "Transform": {
+     "position": [
+      -13.877506256103516,
+      0,
+      -36.19264602661133
+     ],
+     "rotation": [
+      0,
+      0.9597019345723719,
+      0,
+      0.28101992238637985
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 348",
+   "uuid": "0000000026dc1163",
+   "components": {
+    "Transform": {
+     "position": [
+      38.57155799865723,
+      0,
+      34.920387268066406
+     ],
+     "rotation": [
+      0,
+      0.3233363362305677,
+      0,
+      -0.9462841083274057
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 349",
+   "uuid": "0000000026dc1164",
+   "components": {
+    "Transform": {
+     "position": [
+      -37.820701599121094,
+      0,
+      8.774454295635223
+     ],
+     "rotation": [
+      0,
+      0.9975313779296868,
+      0,
+      -0.07022214782887395
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 350",
+   "uuid": "0000000026dc1165",
+   "components": {
+    "Transform": {
+     "position": [
+      -23.89087677001953,
+      0,
+      -12.13245153427124
+     ],
+     "rotation": [
+      0,
+      0.4786018913328669,
+      0,
+      0.8780320208355745
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 351",
+   "uuid": "0000000026dc1166",
+   "components": {
+    "Transform": {
+     "position": [
+      14.841415882110596,
+      0,
+      -36.705379486083984
+     ],
+     "rotation": [
+      0,
+      0.9900429147689974,
+      0,
+      -0.14076585848744638
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 352",
+   "uuid": "0000000026dc1167",
+   "components": {
+    "Transform": {
+     "position": [
+      5.73063850402832,
+      0,
+      -7.220296859741211
+     ],
+     "rotation": [
+      0,
+      0.6539038910863736,
+      0,
+      -0.7565776240559193
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 353",
+   "uuid": "0000000026dc1168",
+   "components": {
+    "Transform": {
+     "position": [
+      19.3264102935791,
+      0,
+      -9.910078048706055
+     ],
+     "rotation": [
+      0,
+      0.22911007377642978,
+      0,
+      -0.9734005209029626
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 354",
+   "uuid": "0000000026dc1169",
+   "components": {
+    "Transform": {
+     "position": [
+      19.965791702270508,
+      0,
+      1.9504642486572266
+     ],
+     "rotation": [
+      0,
+      0.9647765375915495,
+      0,
+      0.26307077472205354
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 355",
+   "uuid": "0000000026dc116a",
+   "components": {
+    "Transform": {
+     "position": [
+      0.34226417541503906,
+      0,
+      -24.611692428588867
+     ],
+     "rotation": [
+      0,
+      0.007792195253951457,
+      0,
+      -0.999969640385709
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 356",
+   "uuid": "0000000026dc116b",
+   "components": {
+    "Transform": {
+     "position": [
+      -19.163665771484375,
+      0,
+      31.082763671875
+     ],
+     "rotation": [
+      0,
+      0.3330675675892155,
+      0,
+      0.9429029618259789
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 357",
+   "uuid": "0000000026dc116c",
+   "components": {
+    "Transform": {
+     "position": [
+      -20.24383306503296,
+      0,
+      -4.498491287231445
+     ],
+     "rotation": [
+      0,
+      0.1966647320751933,
+      0,
+      0.9804707966878934
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 358",
+   "uuid": "0000000026dc116d",
+   "components": {
+    "Transform": {
+     "position": [
+      2.078888416290283,
+      0,
+      20.030689239501953
+     ],
+     "rotation": [
+      0,
+      0.8008225109289626,
+      0,
+      0.5989017498633908
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 359",
+   "uuid": "0000000026dc116e",
+   "components": {
+    "Transform": {
+     "position": [
+      -35.19407272338867,
+      0,
+      -23.89760732650757
+     ],
+     "rotation": [
+      0,
+      0.9887439759332414,
+      0,
+      0.14961734543737182
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 360",
+   "uuid": "0000000026dc116f",
+   "components": {
+    "Transform": {
+     "position": [
+      9.468836784362793,
+      0,
+      -16.03841781616211
+     ],
+     "rotation": [
+      0,
+      0.9740487672844357,
+      0,
+      0.22633824014441592
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 361",
+   "uuid": "0000000026dc1170",
+   "components": {
+    "Transform": {
+     "position": [
+      -20.926876068115234,
+      0,
+      28.60964059829712
+     ],
+     "rotation": [
+      0,
+      0.9741045979265288,
+      0,
+      0.22609783788969662
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 362",
+   "uuid": "0000000026dc1171",
+   "components": {
+    "Transform": {
+     "position": [
+      -23.49867820739746,
+      0,
+      -39.211909770965576
+     ],
+     "rotation": [
+      0,
+      0.6441924031772968,
+      0,
+      -0.7648634830403783
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 363",
+   "uuid": "0000000026dc1172",
+   "components": {
+    "Transform": {
+     "position": [
+      -14.715662002563477,
+      0,
+      -0.09556770324707031
+     ],
+     "rotation": [
+      0,
+      0.7739483041105331,
+      0,
+      0.633248784100238
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 364",
+   "uuid": "0000000026dc1173",
+   "components": {
+    "Transform": {
+     "position": [
+      25.245237350463867,
+      0,
+      39.8807430267334
+     ],
+     "rotation": [
+      0,
+      0.9501816229689662,
+      0,
+      0.3116967811384349
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 365",
+   "uuid": "0000000026dc1174",
+   "components": {
+    "Transform": {
+     "position": [
+      -12.226448059082031,
+      0,
+      14.602775573730469
+     ],
+     "rotation": [
+      0,
+      0.5579954675234029,
+      0,
+      -0.8298439963169818
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 366",
+   "uuid": "0000000026dc1175",
+   "components": {
+    "Transform": {
+     "position": [
+      -2.6933670043945312,
+      0,
+      -29.72888946533203
+     ],
+     "rotation": [
+      0,
+      0.6520321823953004,
+      0,
+      0.7581912905862358
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 367",
+   "uuid": "0000000026dc1176",
+   "components": {
+    "Transform": {
+     "position": [
+      1.9046735763549805,
+      0,
+      8.256855010986328
+     ],
+     "rotation": [
+      0,
+      0.6965184889037886,
+      0,
+      -0.7175388453701882
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 368",
+   "uuid": "0000000026dc1177",
+   "components": {
+    "Transform": {
+     "position": [
+      -23.087291717529297,
+      0,
+      23.944647312164307
+     ],
+     "rotation": [
+      0,
+      0.8341226604973162,
+      0,
+      0.5515789945645855
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 369",
+   "uuid": "0000000026dc1178",
+   "components": {
+    "Transform": {
+     "position": [
+      -36.01828575134277,
+      0,
+      14.627430438995361
+     ],
+     "rotation": [
+      0,
+      0.9836659248569778,
+      0,
+      -0.18000374517011153
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 370",
+   "uuid": "0000000026dc1179",
+   "components": {
+    "Transform": {
+     "position": [
+      17.46593475341797,
+      0,
+      -11.427497863769531
+     ],
+     "rotation": [
+      0,
+      0.5596725503293778,
+      0,
+      0.8287138447062472
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 371",
+   "uuid": "0000000026dc117a",
+   "components": {
+    "Transform": {
+     "position": [
+      6.62792444229126,
+      0,
+      -15.223016738891602
+     ],
+     "rotation": [
+      0,
+      0.969968159060697,
+      0,
+      0.24323192719789577
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 372",
+   "uuid": "0000000026dc117b",
+   "components": {
+    "Transform": {
+     "position": [
+      -12.687692642211914,
+      0,
+      -14.554719924926758
+     ],
+     "rotation": [
+      0,
+      0.15105928629982437,
+      0,
+      -0.9885247048114618
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 373",
+   "uuid": "0000000026dc117c",
+   "components": {
+    "Transform": {
+     "position": [
+      -0.5829334259033203,
+      0,
+      -2.303934097290039
+     ],
+     "rotation": [
+      0,
+      0.9999788583952445,
+      0,
+      -0.0065025197072862695
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 374",
+   "uuid": "0000000026dc117d",
+   "components": {
+    "Transform": {
+     "position": [
+      -4.269952774047852,
+      0,
+      18.408613204956055
+     ],
+     "rotation": [
+      0,
+      0.34693580299930366,
+      0,
+      -0.9378888785976878
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 375",
+   "uuid": "0000000026dc117e",
+   "components": {
+    "Transform": {
+     "position": [
+      -22.987642288208008,
+      0,
+      -31.643760204315186
+     ],
+     "rotation": [
+      0,
+      0.21102217026880538,
+      0,
+      0.9774812753475349
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 376",
+   "uuid": "0000000026dc117f",
+   "components": {
+    "Transform": {
+     "position": [
+      -31.95826768875122,
+      0,
+      1.6725730895996094
+     ],
+     "rotation": [
+      0,
+      0.7792105379103996,
+      0,
+      0.6267622656234065
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 377",
+   "uuid": "0000000026dc1180",
+   "components": {
+    "Transform": {
+     "position": [
+      -28.167362213134766,
+      0,
+      -13.630692958831787
+     ],
+     "rotation": [
+      0,
+      0.0006055778277354215,
+      0,
+      0.9999998166377305
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 378",
+   "uuid": "0000000026dc1181",
+   "components": {
+    "Transform": {
+     "position": [
+      -26.643855832517147,
+      0,
+      23.235621452331543
+     ],
+     "rotation": [
+      0,
+      0.7154603322213963,
+      0,
+      -0.6986533568355979
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 379",
+   "uuid": "0000000026dc1182",
+   "components": {
+    "Transform": {
+     "position": [
+      -18.582897186279297,
+      0,
+      -21.326351165771484
+     ],
+     "rotation": [
+      0,
+      0.32198870658927237,
+      0,
+      0.9467435095256621
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 380",
+   "uuid": "0000000026dc1183",
+   "components": {
+    "Transform": {
+     "position": [
+      3.3411169052124023,
+      0,
+      0.2295684814453125
+     ],
+     "rotation": [
+      0,
+      0.9992995894175292,
+      0,
+      0.03742099130110852
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 381",
+   "uuid": "0000000026dc1184",
+   "components": {
+    "Transform": {
+     "position": [
+      -6.1965179443359375,
+      0,
+      -17.490310668945312
+     ],
+     "rotation": [
+      0,
+      0.7845101517981012,
+      0,
+      -0.6201159744158509
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 382",
+   "uuid": "0000000026dc1185",
+   "components": {
+    "Transform": {
+     "position": [
+      4.7005462646484375,
+      0,
+      -17.132186889648438
+     ],
+     "rotation": [
+      0,
+      0.485731094557721,
+      0,
+      -0.8741082906481086
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 383",
+   "uuid": "0000000026dc1186",
+   "components": {
+    "Transform": {
+     "position": [
+      -19.024581909179688,
+      0,
+      -6.5305328369140625
+     ],
+     "rotation": [
+      0,
+      0.7974938548741237,
+      0,
+      -0.6033270683783465
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 384",
+   "uuid": "0000000026dc1187",
+   "components": {
+    "Transform": {
+     "position": [
+      -6.2415313720703125,
+      0,
+      18.775100708007812
+     ],
+     "rotation": [
+      0,
+      0.7680702296088858,
+      0,
+      -0.640365616182313
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 385",
+   "uuid": "0000000026dc1188",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.85313415527344,
+      0,
+      18.626024462282658
+     ],
+     "rotation": [
+      0,
+      0.4584531241801166,
+      0,
+      -0.8887185904038976
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 386",
+   "uuid": "0000000026dc1189",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.42520523071289,
+      0,
+      -9.344959259033203
+     ],
+     "rotation": [
+      0,
+      0.24285012221891272,
+      0,
+      -0.9700638216830164
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 387",
+   "uuid": "0000000026dc118a",
+   "components": {
+    "Transform": {
+     "position": [
+      -30.203571319580078,
+      0,
+      35.39907693862915
+     ],
+     "rotation": [
+      0,
+      0.68724325045575,
+      0,
+      -0.7264273636799589
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 388",
+   "uuid": "0000000026dc118b",
+   "components": {
+    "Transform": {
+     "position": [
+      21.13041877746582,
+      0,
+      -25.83174705505371
+     ],
+     "rotation": [
+      0,
+      0.009234743921611867,
+      0,
+      -0.999957358843217
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 389",
+   "uuid": "0000000026dc118c",
+   "components": {
+    "Transform": {
+     "position": [
+      -1.7029953002929688,
+      0,
+      3.9638137817382812
+     ],
+     "rotation": [
+      0,
+      0.6032350749123268,
+      0,
+      0.797563442238622
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 390",
+   "uuid": "0000000026dc118d",
+   "components": {
+    "Transform": {
+     "position": [
+      19.785959720611572,
+      0,
+      28.65126609802246
+     ],
+     "rotation": [
+      0,
+      0.2985376551709376,
+      0,
+      0.9543978564755048
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 391",
+   "uuid": "0000000026dc118e",
+   "components": {
+    "Transform": {
+     "position": [
+      23.83857011795044,
+      0,
+      24.160213470458984
+     ],
+     "rotation": [
+      0,
+      0.27545589527953446,
+      0,
+      0.9613137103754165
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 392",
+   "uuid": "0000000026dc118f",
+   "components": {
+    "Transform": {
+     "position": [
+      -14.2307448387146,
+      0,
+      -37.22617149353027
+     ],
+     "rotation": [
+      0,
+      0.988262760203484,
+      0,
+      -0.15276359774171047
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 393",
+   "uuid": "0000000026dc1190",
+   "components": {
+    "Transform": {
+     "position": [
+      18.09337615966797,
+      0,
+      25.71361541748047
+     ],
+     "rotation": [
+      0,
+      0.626993942849602,
+      0,
+      0.7790241303258264
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 394",
+   "uuid": "0000000026dc1191",
+   "components": {
+    "Transform": {
+     "position": [
+      -2.3051810264587402,
+      0,
+      -5.181512832641602
+     ],
+     "rotation": [
+      0,
+      0.9931481562713517,
+      0,
+      0.11686205412714146
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 395",
+   "uuid": "0000000026dc1192",
+   "components": {
+    "Transform": {
+     "position": [
+      37.920217514038086,
+      0,
+      -39.542503356933594
+     ],
+     "rotation": [
+      0,
+      0.9999801217737206,
+      0,
+      -0.006305240472411881
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 396",
+   "uuid": "0000000026dc1193",
+   "components": {
+    "Transform": {
+     "position": [
+      20.68798065185547,
+      0,
+      37.58800506591797
+     ],
+     "rotation": [
+      0,
+      0.6896305896336155,
+      0,
+      0.7241613424103719
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 397",
+   "uuid": "0000000026dc1194",
+   "components": {
+    "Transform": {
+     "position": [
+      20.44323205947876,
+      0,
+      -5.291986465454102
+     ],
+     "rotation": [
+      0,
+      0.7333036519870304,
+      0,
+      -0.6799012825274594
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 398",
+   "uuid": "0000000026dc1195",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.992013931274414,
+      0,
+      23.586759567260742
+     ],
+     "rotation": [
+      0,
+      0.10279517093979727,
+      0,
+      0.9947025449004632
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 399",
+   "uuid": "0000000026dc1196",
+   "components": {
+    "Transform": {
+     "position": [
+      13.95991563796997,
+      0,
+      -34.58578109741211
+     ],
+     "rotation": [
+      0,
+      0.7403345669107454,
+      0,
+      -0.6722385953194587
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 400",
+   "uuid": "0000000026dc1197",
+   "components": {
+    "Transform": {
+     "position": [
+      11.335344314575195,
+      0,
+      -21.541738510131836
+     ],
+     "rotation": [
+      0,
+      0.3729977819047617,
+      0,
+      -0.9278322341318649
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 401",
+   "uuid": "0000000026dc1198",
+   "components": {
+    "Transform": {
+     "position": [
+      38.044776916503906,
+      0,
+      39.986610412597656
+     ],
+     "rotation": [
+      0,
+      0.5165355579335877,
+      0,
+      -0.8562657399372213
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 402",
+   "uuid": "0000000026dc1199",
+   "components": {
+    "Transform": {
+     "position": [
+      24.913978576660156,
+      0,
+      -27.051658630371094
+     ],
+     "rotation": [
+      0,
+      0.6744674839971172,
+      0,
+      0.7383045530339079
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 403",
+   "uuid": "0000000026dc119a",
+   "components": {
+    "Transform": {
+     "position": [
+      20.162348747253418,
+      0,
+      17.601261138916016
+     ],
+     "rotation": [
+      0,
+      0.9969796964363685,
+      0,
+      0.07766263511912516
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 404",
+   "uuid": "0000000026dc119b",
+   "components": {
+    "Transform": {
+     "position": [
+      -18.05746078491211,
+      0,
+      17.860279083251953
+     ],
+     "rotation": [
+      0,
+      0.947052769204996,
+      0,
+      -0.32107795368282227
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 405",
+   "uuid": "0000000026dc119c",
+   "components": {
+    "Transform": {
+     "position": [
+      10.662860870361328,
+      0,
+      5.758152008056641
+     ],
+     "rotation": [
+      0,
+      0.15326572657341503,
+      0,
+      0.9881850115529598
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 406",
+   "uuid": "0000000026dc119d",
+   "components": {
+    "Transform": {
+     "position": [
+      15.681707859039307,
+      0,
+      10.086641311645508
+     ],
+     "rotation": [
+      0,
+      0.6568248006611646,
+      0,
+      0.7540432223927362
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 407",
+   "uuid": "0000000026dc119e",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.71461057662964,
+      0,
+      19.45141289383173
+     ],
+     "rotation": [
+      0,
+      0.5512087642733186,
+      0,
+      -0.8343673640479241
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 408",
+   "uuid": "0000000026dc119f",
+   "components": {
+    "Transform": {
+     "position": [
+      -5.377292633056641,
+      0,
+      2.596263885498047
+     ],
+     "rotation": [
+      0,
+      0.6401579111365027,
+      0,
+      0.7682433525969161
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 409",
+   "uuid": "0000000026dc11a0",
+   "components": {
+    "Transform": {
+     "position": [
+      34.40611124038696,
+      0,
+      34.93332862854004
+     ],
+     "rotation": [
+      0,
+      0.7123445893844449,
+      0,
+      0.7018298839282255
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 410",
+   "uuid": "0000000026dc11a1",
+   "components": {
+    "Transform": {
+     "position": [
+      29.98833656311035,
+      0,
+      9.583635330200195
+     ],
+     "rotation": [
+      0,
+      0.932681775925515,
+      0,
+      -0.36070029783246266
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 411",
+   "uuid": "0000000026dc11a2",
+   "components": {
+    "Transform": {
+     "position": [
+      -13.038053512573242,
+      0,
+      -16.249914169311523
+     ],
+     "rotation": [
+      0,
+      0.8141487717228201,
+      0,
+      0.5806563333868179
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 412",
+   "uuid": "0000000026dc11a3",
+   "components": {
+    "Transform": {
+     "position": [
+      37.58378028869629,
+      0,
+      33.30731391906738
+     ],
+     "rotation": [
+      0,
+      0.012094409608182378,
+      0,
+      -0.9999268599533816
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 413",
+   "uuid": "0000000026dc11a4",
+   "components": {
+    "Transform": {
+     "position": [
+      -9.747123718261719,
+      0,
+      -18.00243377685547
+     ],
+     "rotation": [
+      0,
+      0.005400365098308315,
+      0,
+      0.999985417922084
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 414",
+   "uuid": "0000000026dc11a5",
+   "components": {
+    "Transform": {
+     "position": [
+      -4.013784192502499,
+      0,
+      33.43393802642822
+     ],
+     "rotation": [
+      0,
+      0.957499511034224,
+      0,
+      0.28843489103993974
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 415",
+   "uuid": "0000000026dc11a6",
+   "components": {
+    "Transform": {
+     "position": [
+      0.4814910888671875,
+      0,
+      36.89704895019531
+     ],
+     "rotation": [
+      0,
+      0.8900734706485187,
+      0,
+      -0.4558170870510457
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 416",
+   "uuid": "0000000026dc11a7",
+   "components": {
+    "Transform": {
+     "position": [
+      -17.361068725585938,
+      0,
+      -8.176345825195312
+     ],
+     "rotation": [
+      0,
+      0.5058377814105438,
+      0,
+      0.8626286216545674
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 417",
+   "uuid": "0000000026dc11a8",
+   "components": {
+    "Transform": {
+     "position": [
+      16.41685724258423,
+      0,
+      2.180814743041992
+     ],
+     "rotation": [
+      0,
+      0.9842052528984253,
+      0,
+      0.17703112767857176
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 418",
+   "uuid": "0000000026dc11a9",
+   "components": {
+    "Transform": {
+     "position": [
+      -21.63304328918457,
+      0,
+      -25.359656810760498
+     ],
+     "rotation": [
+      0,
+      0.6684054592005253,
+      0,
+      -0.7437971108514303
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 419",
+   "uuid": "0000000026dc11aa",
+   "components": {
+    "Transform": {
+     "position": [
+      -37.635231018066406,
+      0,
+      22.46731013059616
+     ],
+     "rotation": [
+      0,
+      0.12752497513820818,
+      0,
+      0.9918353596822405
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 420",
+   "uuid": "0000000026dc11ab",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.992574214935303,
+      0,
+      -17.974557876586914
+     ],
+     "rotation": [
+      0,
+      0.9991468324440801,
+      0,
+      -0.041298997771875325
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 421",
+   "uuid": "0000000026dc11ac",
+   "components": {
+    "Transform": {
+     "position": [
+      11.642675399780273,
+      0,
+      36.24445915222168
+     ],
+     "rotation": [
+      0,
+      0.6713594141836673,
+      0,
+      -0.7411319295422125
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 422",
+   "uuid": "0000000026dc11ad",
+   "components": {
+    "Transform": {
+     "position": [
+      -9.833192825317383,
+      0,
+      -29.76189613342285
+     ],
+     "rotation": [
+      0,
+      0.6086094675640767,
+      0,
+      0.7934699212896296
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 423",
+   "uuid": "0000000026dc11ae",
+   "components": {
+    "Transform": {
+     "position": [
+      30.934090614318848,
+      0,
+      23.112716674804688
+     ],
+     "rotation": [
+      0,
+      0.9876075013428606,
+      0,
+      -0.15694401323819826
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 424",
+   "uuid": "0000000026dc11af",
+   "components": {
+    "Transform": {
+     "position": [
+      -38.23158264160156,
+      0,
+      34.51576441526413
+     ],
+     "rotation": [
+      0,
+      0.8330574803098454,
+      0,
+      0.553186437378766
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 425",
+   "uuid": "0000000026dc11b0",
+   "components": {
+    "Transform": {
+     "position": [
+      29.356842041015625,
+      0,
+      17.318115234375
+     ],
+     "rotation": [
+      0,
+      0.813608031433395,
+      0,
+      -0.5814137693476786
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 426",
+   "uuid": "0000000026dc11b1",
+   "components": {
+    "Transform": {
+     "position": [
+      36.96807861328125,
+      0,
+      8.114776611328125
+     ],
+     "rotation": [
+      0,
+      0.6967447193233334,
+      0,
+      -0.7173191730987325
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 427",
+   "uuid": "0000000026dc11b2",
+   "components": {
+    "Transform": {
+     "position": [
+      18.195648193359375,
+      0,
+      -25.97076416015625
+     ],
+     "rotation": [
+      0,
+      0.8307799138420138,
+      0,
+      0.5566010552960317
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 428",
+   "uuid": "0000000026dc11b3",
+   "components": {
+    "Transform": {
+     "position": [
+      21.83985710144043,
+      0,
+      -19.93851661682129
+     ],
+     "rotation": [
+      0,
+      0.9333786844505848,
+      0,
+      0.35889306403620513
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 429",
+   "uuid": "0000000026dc11b4",
+   "components": {
+    "Transform": {
+     "position": [
+      -1.6823673248291016,
+      0,
+      9.361677169799805
+     ],
+     "rotation": [
+      0,
+      0.17026555557820716,
+      0,
+      -0.9853982142178077
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 430",
+   "uuid": "0000000026dc11b5",
+   "components": {
+    "Transform": {
+     "position": [
+      0.6778240203857422,
+      0,
+      19.923315048217773
+     ],
+     "rotation": [
+      0,
+      0.2580608664105521,
+      0,
+      0.9661286608042612
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 431",
+   "uuid": "0000000026dc11b6",
+   "components": {
+    "Transform": {
+     "position": [
+      -13.338477611541748,
+      0,
+      -29.427051544189453
+     ],
+     "rotation": [
+      0,
+      0.9760313537245487,
+      0,
+      -0.21762995323857598
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 432",
+   "uuid": "0000000026dc11b7",
+   "components": {
+    "Transform": {
+     "position": [
+      15.755853652954102,
+      0,
+      -15.975751876831055
+     ],
+     "rotation": [
+      0,
+      0.861141030122232,
+      0,
+      -0.5083661340412254
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 433",
+   "uuid": "0000000026dc11b8",
+   "components": {
+    "Transform": {
+     "position": [
+      9.945039749145508,
+      0,
+      15.313501358032227
+     ],
+     "rotation": [
+      0,
+      0.11430866804147571,
+      0,
+      0.9934452820415344
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 434",
+   "uuid": "0000000026dc11b9",
+   "components": {
+    "Transform": {
+     "position": [
+      -12.16383695602417,
+      0,
+      1.3333892822265625
+     ],
+     "rotation": [
+      0,
+      0.017948409046075513,
+      0,
+      0.9998389143320612
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 435",
+   "uuid": "0000000026dc11ba",
+   "components": {
+    "Transform": {
+     "position": [
+      -13.26408177614212,
+      0,
+      29.1009521484375
+     ],
+     "rotation": [
+      0,
+      0.7121771398929775,
+      0,
+      -0.7019998015767942
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 436",
+   "uuid": "0000000026dc11bb",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.27154541015625,
+      0,
+      -14.816739857196808
+     ],
+     "rotation": [
+      0,
+      0.9687328078226084,
+      0,
+      -0.24810632206399996
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 437",
+   "uuid": "0000000026dc11bc",
+   "components": {
+    "Transform": {
+     "position": [
+      14.795455932617188,
+      0,
+      -21.630783081054688
+     ],
+     "rotation": [
+      0,
+      0.9043003714088131,
+      0,
+      0.4268967536417706
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 438",
+   "uuid": "0000000026dc11bd",
+   "components": {
+    "Transform": {
+     "position": [
+      26.951932907104492,
+      0,
+      -34.79256629943848
+     ],
+     "rotation": [
+      0,
+      0.1604333583605642,
+      0,
+      -0.9870466744410574
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 439",
+   "uuid": "0000000026dc11be",
+   "components": {
+    "Transform": {
+     "position": [
+      33.57309341430664,
+      0,
+      4.496936798095703
+     ],
+     "rotation": [
+      0,
+      0.9569466408982633,
+      0,
+      0.2902638910948626
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 440",
+   "uuid": "0000000026dc11bf",
+   "components": {
+    "Transform": {
+     "position": [
+      -28.894329071044922,
+      0,
+      16.05570077896118
+     ],
+     "rotation": [
+      0,
+      0.741149026461584,
+      0,
+      -0.6713405399460444
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 441",
+   "uuid": "0000000026dc11c0",
+   "components": {
+    "Transform": {
+     "position": [
+      21.8142032623291,
+      0,
+      17.509355545043945
+     ],
+     "rotation": [
+      0,
+      0.5252326302132299,
+      0,
+      0.8509586853421807
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 442",
+   "uuid": "0000000026dc11c1",
+   "components": {
+    "Transform": {
+     "position": [
+      -37.2436785697937,
+      0,
+      38.35331439971924
+     ],
+     "rotation": [
+      0,
+      0.800423091633601,
+      0,
+      -0.5994354630647973
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 443",
+   "uuid": "0000000026dc11c2",
+   "components": {
+    "Transform": {
+     "position": [
+      11.010150909423828,
+      0,
+      18.30026626586914
+     ],
+     "rotation": [
+      0,
+      0.8919623121641276,
+      0,
+      -0.4521097584423759
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 444",
+   "uuid": "0000000026dc11c3",
+   "components": {
+    "Transform": {
+     "position": [
+      32.916202545166016,
+      0,
+      36.09895706176758
+     ],
+     "rotation": [
+      0,
+      0.9699225048622656,
+      0,
+      -0.24341391612171298
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 445",
+   "uuid": "0000000026dc11c4",
+   "components": {
+    "Transform": {
+     "position": [
+      27.364673614501953,
+      0,
+      28.052616119384766
+     ],
+     "rotation": [
+      0,
+      0.38723971436416943,
+      0,
+      -0.9219790689701998
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 446",
+   "uuid": "0000000026dc11c5",
+   "components": {
+    "Transform": {
+     "position": [
+      33.55356216430664,
+      0,
+      12.368030548095703
+     ],
+     "rotation": [
+      0,
+      0.6945078636543848,
+      0,
+      -0.7194851126480815
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 447",
+   "uuid": "0000000026dc11c6",
+   "components": {
+    "Transform": {
+     "position": [
+      -12.429485321044922,
+      0,
+      20.72366714477539
+     ],
+     "rotation": [
+      0,
+      0.8640365887878838,
+      0,
+      0.503429015091301
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 448",
+   "uuid": "0000000026dc11c7",
+   "components": {
+    "Transform": {
+     "position": [
+      27.529544830322266,
+      0,
+      8.172016143798828
+     ],
+     "rotation": [
+      0,
+      0.9933813843862888,
+      0,
+      0.11486263602573481
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 449",
+   "uuid": "0000000026dc11c8",
+   "components": {
+    "Transform": {
+     "position": [
+      -16.682872772216797,
+      0,
+      -34.536190032958984
+     ],
+     "rotation": [
+      0,
+      0.21763854319928982,
+      0,
+      -0.9760294383439932
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 450",
+   "uuid": "0000000026dc11c9",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.37946891784668,
+      0,
+      -15.847005844116211
+     ],
+     "rotation": [
+      0,
+      0.6062412982148847,
+      0,
+      -0.7952807606994722
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 451",
+   "uuid": "0000000026dc11ca",
+   "components": {
+    "Transform": {
+     "position": [
+      -25.8530330657959,
+      0,
+      -37.594401836395264
+     ],
+     "rotation": [
+      0,
+      0.2669886745868489,
+      0,
+      0.9636996667231745
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 452",
+   "uuid": "0000000026dc11cb",
+   "components": {
+    "Transform": {
+     "position": [
+      13.755487203598022,
+      0,
+      -8.426704406738281
+     ],
+     "rotation": [
+      0,
+      0.647771755780822,
+      0,
+      -0.7618344652302305
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 453",
+   "uuid": "0000000026dc11cc",
+   "components": {
+    "Transform": {
+     "position": [
+      24.99248504638672,
+      0,
+      19.12273406982422
+     ],
+     "rotation": [
+      0,
+      0.888634445421013,
+      0,
+      -0.45861620382547397
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 454",
+   "uuid": "0000000026dc11cd",
+   "components": {
+    "Transform": {
+     "position": [
+      -13.253974914550781,
+      0,
+      -15.053901672363281
+     ],
+     "rotation": [
+      0,
+      0.9532576198739025,
+      0,
+      -0.3021587499185527
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 455",
+   "uuid": "0000000026dc11ce",
+   "components": {
+    "Transform": {
+     "position": [
+      -21.48822784423828,
+      0,
+      25.85003137588501
+     ],
+     "rotation": [
+      0,
+      0.48800819228598785,
+      0,
+      -0.8728390483140419
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 456",
+   "uuid": "0000000026dc11cf",
+   "components": {
+    "Transform": {
+     "position": [
+      24.408369064331055,
+      0,
+      8.076162338256836
+     ],
+     "rotation": [
+      0,
+      0.6683016901228328,
+      0,
+      -0.7438903487604643
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 457",
+   "uuid": "0000000026dc11d0",
+   "components": {
+    "Transform": {
+     "position": [
+      -29.437952041625977,
+      0,
+      20.48732042312622
+     ],
+     "rotation": [
+      0,
+      0.8062360470157873,
+      0,
+      -0.5915939794253802
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 458",
+   "uuid": "0000000026dc11d1",
+   "components": {
+    "Transform": {
+     "position": [
+      0.5571174621582031,
+      0,
+      12.747745513916016
+     ],
+     "rotation": [
+      0,
+      0.9722519099488804,
+      0,
+      0.23393636656311942
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 459",
+   "uuid": "0000000026dc11d2",
+   "components": {
+    "Transform": {
+     "position": [
+      -32.67660140991211,
+      0,
+      29.373953342437744
+     ],
+     "rotation": [
+      0,
+      0.027516426415594066,
+      0,
+      -0.9996213514512958
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 460",
+   "uuid": "0000000026dc11d3",
+   "components": {
+    "Transform": {
+     "position": [
+      -30.980224609375,
+      0,
+      10.030977725982666
+     ],
+     "rotation": [
+      0,
+      0.11276897922524763,
+      0,
+      0.9936212343365532
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 461",
+   "uuid": "0000000026dc11d4",
+   "components": {
+    "Transform": {
+     "position": [
+      -1.963355541229248,
+      0,
+      28.898754119873047
+     ],
+     "rotation": [
+      0,
+      0.48130357979439575,
+      0,
+      0.8765539710007021
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 462",
+   "uuid": "0000000026dc11d5",
+   "components": {
+    "Transform": {
+     "position": [
+      -14.457414150238037,
+      0,
+      -38.06593894958496
+     ],
+     "rotation": [
+      0,
+      0.5189505136311829,
+      0,
+      0.8548042842674172
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 463",
+   "uuid": "0000000026dc11d6",
+   "components": {
+    "Transform": {
+     "position": [
+      24.052438735961914,
+      0,
+      24.562959671020508
+     ],
+     "rotation": [
+      0,
+      0.687169792861097,
+      0,
+      0.7264968518715254
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 464",
+   "uuid": "0000000026dc11d7",
+   "components": {
+    "Transform": {
+     "position": [
+      34.67381715774536,
+      0,
+      -4.084968566894531
+     ],
+     "rotation": [
+      0,
+      0.34292669014043226,
+      0,
+      -0.9393621693411588
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 465",
+   "uuid": "0000000026dc11d8",
+   "components": {
+    "Transform": {
+     "position": [
+      9.468498229980469,
+      0,
+      -15.960578918457031
+     ],
+     "rotation": [
+      0,
+      0.9847185144249758,
+      0,
+      -0.1741535166129837
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 466",
+   "uuid": "0000000026dc11d9",
+   "components": {
+    "Transform": {
+     "position": [
+      18.46691131591797,
+      0,
+      5.178947448730469
+     ],
+     "rotation": [
+      0,
+      0.6274349683231818,
+      0,
+      -0.7786689672288782
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 467",
+   "uuid": "0000000026dc11da",
+   "components": {
+    "Transform": {
+     "position": [
+      -37.19532012939453,
+      0,
+      -5.44177770614624
+     ],
+     "rotation": [
+      0,
+      0.7440274885500582,
+      0,
+      0.668149007543896
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 468",
+   "uuid": "0000000026dc11db",
+   "components": {
+    "Transform": {
+     "position": [
+      10.487165451049805,
+      0,
+      -7.928781509399414
+     ],
+     "rotation": [
+      0,
+      0.9223075060390888,
+      0,
+      -0.3864568078116313
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 469",
+   "uuid": "0000000026dc11dc",
+   "components": {
+    "Transform": {
+     "position": [
+      -8.863306045532227,
+      0,
+      17.65498161315918
+     ],
+     "rotation": [
+      0,
+      0.9999228569604259,
+      0,
+      -0.012420955200771463
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 470",
+   "uuid": "0000000026dc11dd",
+   "components": {
+    "Transform": {
+     "position": [
+      -33.29083442687988,
+      0,
+      -28.83232831954956
+     ],
+     "rotation": [
+      0,
+      0.9316763231506998,
+      0,
+      0.36328945605452506
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 471",
+   "uuid": "0000000026dc11de",
+   "components": {
+    "Transform": {
+     "position": [
+      1.1327028274536133,
+      0,
+      38.15011978149414
+     ],
+     "rotation": [
+      0,
+      0.6330357210390685,
+      0,
+      0.7741225845359032
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 472",
+   "uuid": "0000000026dc11df",
+   "components": {
+    "Transform": {
+     "position": [
+      37.77582406997681,
+      0,
+      -6.342191696166992
+     ],
+     "rotation": [
+      0,
+      0.6056758481398649,
+      0,
+      0.795711484760686
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 473",
+   "uuid": "0000000026dc11e0",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.054576396942139,
+      0,
+      -1.0423660278320312
+     ],
+     "rotation": [
+      0,
+      0.9948628143330942,
+      0,
+      0.10123231034227805
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 474",
+   "uuid": "0000000026dc11e1",
+   "components": {
+    "Transform": {
+     "position": [
+      -39.49573516845703,
+      0,
+      -30.874517261981964
+     ],
+     "rotation": [
+      0,
+      0.9997109376652703,
+      0,
+      0.02404248557088017
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 475",
+   "uuid": "0000000026dc11e2",
+   "components": {
+    "Transform": {
+     "position": [
+      17.405109405517578,
+      0,
+      -30.11800765991211
+     ],
+     "rotation": [
+      0,
+      0.06825015002245825,
+      0,
+      -0.9976682399585104
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 476",
+   "uuid": "0000000026dc11e3",
+   "components": {
+    "Transform": {
+     "position": [
+      -22.04843521118164,
+      0,
+      16.066725254058838
+     ],
+     "rotation": [
+      0,
+      0.8297008223532824,
+      0,
+      -0.5582083351100079
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 477",
+   "uuid": "0000000026dc11e4",
+   "components": {
+    "Transform": {
+     "position": [
+      -17.399320602416992,
+      0,
+      -17.409276962280273
+     ],
+     "rotation": [
+      0,
+      0.46456396646273274,
+      0,
+      -0.8855395649345166
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 478",
+   "uuid": "0000000026dc11e5",
+   "components": {
+    "Transform": {
+     "position": [
+      9.131937026977539,
+      0,
+      -34.34985160827637
+     ],
+     "rotation": [
+      0,
+      0.26310482855290684,
+      0,
+      0.9647672513057983
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 479",
+   "uuid": "0000000026dc11e6",
+   "components": {
+    "Transform": {
+     "position": [
+      1.142125129699707,
+      0,
+      12.32168197631836
+     ],
+     "rotation": [
+      0,
+      0.8294898286999485,
+      0,
+      0.5585218205973068
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 480",
+   "uuid": "0000000026dc11e7",
+   "components": {
+    "Transform": {
+     "position": [
+      0.4578208923339844,
+      0,
+      14.170513153076172
+     ],
+     "rotation": [
+      0,
+      0.8548274536527427,
+      0,
+      -0.5189123475901956
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 481",
+   "uuid": "0000000026dc11e8",
+   "components": {
+    "Transform": {
+     "position": [
+      -27.094593048095703,
+      0,
+      -5.644166469573975
+     ],
+     "rotation": [
+      0,
+      0.8202274821966478,
+      0,
+      -0.5720374790600244
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 482",
+   "uuid": "0000000026dc11e9",
+   "components": {
+    "Transform": {
+     "position": [
+      2.7617359161376953,
+      0,
+      6.122446060180664
+     ],
+     "rotation": [
+      0,
+      0.9870663593464554,
+      0,
+      -0.1603122024255617
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 483",
+   "uuid": "0000000026dc11ea",
+   "components": {
+    "Transform": {
+     "position": [
+      -15.388708114624023,
+      0,
+      -5.34235954284668
+     ],
+     "rotation": [
+      0,
+      0.9999697970380758,
+      0,
+      -0.007772066110734333
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 484",
+   "uuid": "0000000026dc11eb",
+   "components": {
+    "Transform": {
+     "position": [
+      -2.689390182495117,
+      0,
+      -26.1362361907959
+     ],
+     "rotation": [
+      0,
+      0.13559401928113815,
+      0,
+      -0.9907644835858754
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 485",
+   "uuid": "0000000026dc11ec",
+   "components": {
+    "Transform": {
+     "position": [
+      -27.854042053222656,
+      0,
+      39.398157596588135
+     ],
+     "rotation": [
+      0,
+      0.8772880143674044,
+      0,
+      -0.4799643110141593
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 486",
+   "uuid": "0000000026dc11ed",
+   "components": {
+    "Transform": {
+     "position": [
+      32.23121643066406,
+      0,
+      -23.867263793945312
+     ],
+     "rotation": [
+      0,
+      0.8714438102317091,
+      0,
+      0.49049534718368215
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 487",
+   "uuid": "0000000026dc11ee",
+   "components": {
+    "Transform": {
+     "position": [
+      1.1058330535888672,
+      0,
+      33.0606746673584
+     ],
+     "rotation": [
+      0,
+      0.5419216916769857,
+      0,
+      -0.8404289857507022
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 488",
+   "uuid": "0000000026dc11ef",
+   "components": {
+    "Transform": {
+     "position": [
+      33.349905014038086,
+      0,
+      -37.70657539367676
+     ],
+     "rotation": [
+      0,
+      0.8011845484619208,
+      0,
+      -0.5984173454253044
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 489",
+   "uuid": "0000000026dc11f0",
+   "components": {
+    "Transform": {
+     "position": [
+      11.834440231323242,
+      0,
+      11.306982040405273
+     ],
+     "rotation": [
+      0,
+      0.796635568595495,
+      0,
+      -0.604459900116238
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 490",
+   "uuid": "0000000026dc11f1",
+   "components": {
+    "Transform": {
+     "position": [
+      31.63405418395996,
+      0,
+      13.156309127807617
+     ],
+     "rotation": [
+      0,
+      0.9166780122833922,
+      0,
+      -0.3996266029635278
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 491",
+   "uuid": "0000000026dc11f2",
+   "components": {
+    "Transform": {
+     "position": [
+      8.684492111206055,
+      0,
+      -0.20142555236816406
+     ],
+     "rotation": [
+      0,
+      0.9538045383524493,
+      0,
+      0.3004278659150497
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 492",
+   "uuid": "0000000026dc11f3",
+   "components": {
+    "Transform": {
+     "position": [
+      -34.20968055725098,
+      0,
+      -21.50608777999878
+     ],
+     "rotation": [
+      0,
+      0.2157051042266103,
+      0,
+      -0.976458554169396
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 493",
+   "uuid": "0000000026dc11f4",
+   "components": {
+    "Transform": {
+     "position": [
+      25.094985961914062,
+      0,
+      -17.966384887695312
+     ],
+     "rotation": [
+      0,
+      0.6756532822052447,
+      0,
+      0.737219534633531
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 494",
+   "uuid": "0000000026dc11f5",
+   "components": {
+    "Transform": {
+     "position": [
+      -14.037244319915771,
+      0,
+      15.183744430541992
+     ],
+     "rotation": [
+      0,
+      0.8251467569307208,
+      0,
+      -0.5649184273208956
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 495",
+   "uuid": "0000000026dc11f6",
+   "components": {
+    "Transform": {
+     "position": [
+      -28.82542610168457,
+      0,
+      -26.829383373260498
+     ],
+     "rotation": [
+      0,
+      0.24648409000946273,
+      0,
+      -0.9691468378796926
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 496",
+   "uuid": "0000000026dc11f7",
+   "components": {
+    "Transform": {
+     "position": [
+      25.543479919433594,
+      0,
+      -18.553199768066406
+     ],
+     "rotation": [
+      0,
+      0.8836054482965776,
+      0,
+      -0.4682322198873162
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 497",
+   "uuid": "0000000026dc11f8",
+   "components": {
+    "Transform": {
+     "position": [
+      34.757347106933594,
+      0,
+      8.258323669433594
+     ],
+     "rotation": [
+      0,
+      0.879405483461867,
+      0,
+      0.47607351917240687
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Passer 498",
+   "uuid": "0000000026dc11f9",
+   "components": {
+    "Transform": {
+     "position": [
+      27.467308044433594,
+      0,
+      -33.855934143066406
+     ],
+     "rotation": [
+      0,
+      0.6905543569696855,
+      0,
+      0.72328049888697
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserSmith.achclass"
+  },
+  {
+   "name": "Passer 499",
+   "uuid": "0000000026dc11fa",
+   "components": {
+    "Transform": {
+     "position": [
+      3.9556074142456055,
+      0,
+      -35.14448165893555
+     ],
+     "rotation": [
+      0,
+      0.947879333169347,
+      0,
+      0.31862951801494166
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserYoung.achclass"
+  },
+  {
+   "name": "Passer 500",
+   "uuid": "0000000026dc11fb",
+   "components": {
+    "Transform": {
+     "position": [
+      -23.539152145385742,
+      0,
+      33.19283723831177
+     ],
+     "rotation": [
+      0,
+      0.9943057670455937,
+      0,
+      0.1065647297180144
+     ]
+    }
+   },
+   "class": "Content/Classes/Examples/PasserElder.achclass"
+  },
+  {
+   "name": "Camera",
+   "uuid": "0000000026dc11fc",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      3.2,
+      -46
+     ],
+     "rotation": [
+      0.0697564737441253,
+      0,
+      0,
+      0.9975640502598242
+     ]
+    },
+    "Camera": {
+     "primary": true,
+     "fov": 60
+    }
+   }
+  }
+ ]
+}

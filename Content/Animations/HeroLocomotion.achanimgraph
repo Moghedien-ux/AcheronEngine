@@ -1,0 +1,516 @@
+{
+  "format": "AcheronAnimGraph",
+  "layers": [
+    {
+      "entryState": "Idle",
+      "name": "Locomotion",
+      "states": [
+        {
+          "clip": "builtin://anim/creature_idle",
+          "id": 1,
+          "kind": "Clip",
+          "name": "Idle",
+          "pos": [
+            60,
+            140
+          ]
+        },
+        {
+          "clip": "builtin://anim/hero_turn",
+          "id": 2,
+          "kind": "Clip",
+          "name": "Turn",
+          "pos": [
+            60,
+            300
+          ],
+          "syncGroup": "Locomotion"
+        },
+        {
+          "id": 3,
+          "kind": "Blend2D",
+          "name": "Walk",
+          "paramX": "strafe",
+          "paramY": "forward",
+          "pos": [
+            310,
+            140
+          ],
+          "samples2D": [
+            {
+              "clip": "builtin://anim/hero_walk",
+              "coord": [
+                0,
+                1
+              ]
+            },
+            {
+              "clip": "builtin://anim/hero_walk_left",
+              "coord": [
+                -1,
+                0
+              ]
+            },
+            {
+              "clip": "builtin://anim/hero_walk_right",
+              "coord": [
+                1,
+                0
+              ]
+            },
+            {
+              "clip": "builtin://anim/hero_walk_back",
+              "coord": [
+                0,
+                -1
+              ]
+            }
+          ],
+          "syncGroup": "Locomotion"
+        },
+        {
+          "id": 4,
+          "kind": "Blend1D",
+          "name": "Run",
+          "paramX": "speed",
+          "pos": [
+            560,
+            140
+          ],
+          "samples1D": [
+            {
+              "clip": "builtin://anim/hero_run",
+              "coord": 2.79999995
+            },
+            {
+              "clip": "builtin://anim/hero_sprint",
+              "coord": 7.5
+            }
+          ],
+          "syncGroup": "Locomotion"
+        },
+        {
+          "id": 5,
+          "kind": "Blend1D",
+          "name": "Jump",
+          "paramX": "fallRatio",
+          "pos": [
+            310,
+            310
+          ],
+          "samples1D": [
+            {
+              "clip": "builtin://anim/hero_jump_rise",
+              "coord": 0
+            },
+            {
+              "clip": "builtin://anim/hero_jump_fall",
+              "coord": 1
+            }
+          ]
+        },
+        {
+          "clip": "builtin://anim/hero_land",
+          "id": 6,
+          "kind": "Clip",
+          "looping": false,
+          "name": "Land",
+          "pos": [
+            560,
+            310
+          ]
+        }
+      ],
+      "transitions": [
+        {
+          "condition": "speed > 0.15",
+          "curve": "Inertial",
+          "duration": 0.180000007,
+          "from": "Idle",
+          "id": 7,
+          "priority": 2,
+          "to": "Walk"
+        },
+        {
+          "condition": "absTurn > 0.35 and speed <= 0.15",
+          "curve": "Inertial",
+          "duration": 0.150000006,
+          "from": "Idle",
+          "id": 8,
+          "priority": 1,
+          "to": "Turn"
+        },
+        {
+          "condition": "speed > 0.15",
+          "curve": "Inertial",
+          "duration": 0.150000006,
+          "from": "Turn",
+          "id": 9,
+          "priority": 2,
+          "to": "Walk"
+        },
+        {
+          "condition": "absTurn <= 0.2 and speed <= 0.15",
+          "curve": "Inertial",
+          "duration": 0.180000007,
+          "from": "Turn",
+          "id": 10,
+          "priority": 1,
+          "to": "Idle"
+        },
+        {
+          "condition": "speed > runThreshold",
+          "curve": "Inertial",
+          "duration": 0.200000003,
+          "from": "Walk",
+          "id": 11,
+          "priority": 3,
+          "to": "Run"
+        },
+        {
+          "condition": "speed < runThreshold",
+          "curve": "Inertial",
+          "duration": 0.200000003,
+          "from": "Run",
+          "id": 12,
+          "priority": 3,
+          "to": "Walk"
+        },
+        {
+          "condition": "speed <= 0.12 and absTurn <= 0.2",
+          "curve": "Inertial",
+          "duration": 0.200000003,
+          "from": "Walk",
+          "id": 13,
+          "priority": 1,
+          "to": "Idle"
+        },
+        {
+          "condition": "speed <= 0.12",
+          "curve": "Inertial",
+          "duration": 0.219999999,
+          "from": "Run",
+          "id": 14,
+          "priority": 1,
+          "to": "Idle"
+        },
+        {
+          "condition": "grounded == false and (airTime > 0.10 or verticalSpeed > 1.5)",
+          "curve": "Inertial",
+          "duration": 0.100000001,
+          "from": "*",
+          "id": 15,
+          "priority": 10,
+          "to": "Jump"
+        },
+        {
+          "condition": "grounded == true",
+          "curve": "Inertial",
+          "duration": 0.0799999982,
+          "from": "Jump",
+          "id": 16,
+          "priority": 8,
+          "to": "Land"
+        },
+        {
+          "condition": "speed > runThreshold",
+          "curve": "Inertial",
+          "duration": 0.119999997,
+          "exitTime": 0.25,
+          "from": "Land",
+          "hasExitTime": true,
+          "id": 17,
+          "priority": 3,
+          "to": "Run"
+        },
+        {
+          "condition": "speed > 0.15",
+          "curve": "Inertial",
+          "duration": 0.119999997,
+          "exitTime": 0.349999994,
+          "from": "Land",
+          "hasExitTime": true,
+          "id": 18,
+          "priority": 2,
+          "to": "Walk"
+        },
+        {
+          "condition": "speed <= 0.15",
+          "curve": "Inertial",
+          "duration": 0.150000006,
+          "exitTime": 0.699999988,
+          "from": "Land",
+          "hasExitTime": true,
+          "id": 19,
+          "priority": 1,
+          "to": "Idle"
+        }
+      ],
+      "weight": 1
+    },
+    {
+      "entryState": "Empty",
+      "mask": "Spine1",
+      "name": "UpperBody",
+      "states": [
+        {
+          "id": 20,
+          "kind": "Empty",
+          "looping": false,
+          "name": "Empty",
+          "pos": [
+            80,
+            140
+          ]
+        },
+        {
+          "clip": "builtin://anim/creature_guard",
+          "id": 21,
+          "kind": "Clip",
+          "name": "Guard",
+          "pos": [
+            310,
+            60
+          ]
+        },
+        {
+          "clip": "builtin://anim/creature_swing_left",
+          "id": 22,
+          "kind": "Clip",
+          "looping": false,
+          "name": "SwingLeft",
+          "pos": [
+            310,
+            180
+          ]
+        },
+        {
+          "clip": "builtin://anim/creature_swing_right",
+          "id": 23,
+          "kind": "Clip",
+          "looping": false,
+          "name": "SwingRight",
+          "pos": [
+            310,
+            290
+          ]
+        },
+        {
+          "clip": "builtin://anim/creature_slam",
+          "id": 24,
+          "kind": "Clip",
+          "looping": false,
+          "name": "Slam",
+          "pos": [
+            540,
+            220
+          ]
+        },
+        {
+          "clip": "Content/Animations/HeroWave.achanim",
+          "id": 25,
+          "kind": "Clip",
+          "name": "Wave",
+          "pos": [
+            540,
+            60
+          ]
+        }
+      ],
+      "transitions": [
+        {
+          "condition": "guarding == true",
+          "curve": "SmoothStep",
+          "duration": 0.200000003,
+          "from": "Empty",
+          "id": 26,
+          "priority": 1,
+          "to": "Guard"
+        },
+        {
+          "condition": "guarding == false",
+          "curve": "SmoothStep",
+          "duration": 0.200000003,
+          "from": "Guard",
+          "id": 27,
+          "priority": 1,
+          "to": "Empty"
+        },
+        {
+          "condition": "attackTrigger == true and comboIndex == 0",
+          "curve": "SmoothStep",
+          "duration": 0.0799999982,
+          "from": "*",
+          "id": 28,
+          "priority": 10,
+          "to": "SwingLeft"
+        },
+        {
+          "condition": "attackTrigger == true and comboIndex == 1",
+          "curve": "SmoothStep",
+          "duration": 0.0799999982,
+          "from": "*",
+          "id": 29,
+          "priority": 10,
+          "to": "SwingRight"
+        },
+        {
+          "condition": "slamTrigger == true",
+          "curve": "SmoothStep",
+          "duration": 0.0799999982,
+          "from": "*",
+          "id": 30,
+          "priority": 12,
+          "to": "Slam"
+        },
+        {
+          "condition": "",
+          "curve": "SmoothStep",
+          "duration": 0.150000006,
+          "exitTime": 0.899999976,
+          "from": "SwingLeft",
+          "hasExitTime": true,
+          "id": 31,
+          "priority": 1,
+          "to": "Empty"
+        },
+        {
+          "condition": "",
+          "curve": "SmoothStep",
+          "duration": 0.150000006,
+          "exitTime": 0.899999976,
+          "from": "SwingRight",
+          "hasExitTime": true,
+          "id": 32,
+          "priority": 1,
+          "to": "Empty"
+        },
+        {
+          "condition": "",
+          "curve": "SmoothStep",
+          "duration": 0.180000007,
+          "exitTime": 0.899999976,
+          "from": "Slam",
+          "hasExitTime": true,
+          "id": 33,
+          "priority": 1,
+          "to": "Empty"
+        },
+        {
+          "condition": "wave > 0.5",
+          "curve": "SmoothStep",
+          "duration": 0.200000003,
+          "from": "Empty",
+          "id": 34,
+          "priority": 2,
+          "to": "Wave"
+        },
+        {
+          "condition": "wave <= 0.5",
+          "curve": "SmoothStep",
+          "duration": 0.200000003,
+          "from": "Wave",
+          "id": 35,
+          "priority": 2,
+          "to": "Empty"
+        }
+      ],
+      "weight": 1
+    }
+  ],
+  "name": "HeroLocomotion",
+  "nextId": 36,
+  "parameters": [
+    {
+      "default": 0,
+      "max": 10,
+      "min": 0,
+      "name": "speed",
+      "type": "Float"
+    },
+    {
+      "default": 2.79999995,
+      "max": 6,
+      "min": 0.5,
+      "name": "runThreshold",
+      "type": "Float"
+    },
+    {
+      "default": 0,
+      "max": 1,
+      "min": -1,
+      "name": "strafe",
+      "type": "Float"
+    },
+    {
+      "default": 1,
+      "max": 1,
+      "min": -1,
+      "name": "forward",
+      "type": "Float"
+    },
+    {
+      "default": 0,
+      "max": 10,
+      "min": 0,
+      "name": "absTurn",
+      "type": "Float"
+    },
+    {
+      "default": true,
+      "name": "grounded",
+      "type": "Bool"
+    },
+    {
+      "default": 0,
+      "max": 5,
+      "min": 0,
+      "name": "airTime",
+      "type": "Float"
+    },
+    {
+      "default": 0,
+      "max": 20,
+      "min": -20,
+      "name": "verticalSpeed",
+      "type": "Float"
+    },
+    {
+      "default": 0,
+      "max": 1,
+      "min": 0,
+      "name": "fallRatio",
+      "type": "Float"
+    },
+    {
+      "default": false,
+      "name": "guarding",
+      "type": "Bool"
+    },
+    {
+      "default": false,
+      "name": "attackTrigger",
+      "type": "Trigger"
+    },
+    {
+      "default": 0,
+      "max": 2,
+      "min": 0,
+      "name": "comboIndex",
+      "type": "Int"
+    },
+    {
+      "default": false,
+      "name": "slamTrigger",
+      "type": "Trigger"
+    },
+    {
+      "default": 0,
+      "max": 1,
+      "min": 0,
+      "name": "wave",
+      "type": "Float"
+    }
+  ],
+  "version": 1
+}

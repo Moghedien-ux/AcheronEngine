@@ -1,0 +1,101 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "ParticleEmitter" : {
+          "additive" : true,
+          "collisionEnabled" : true,
+          "colorEnd" : [
+            1,
+            0.2,
+            0.02
+          ],
+          "colorStart" : [
+            1,
+            0.78,
+            0.3
+          ],
+          "drag" : 0.6,
+          "emissionRate" : 0,
+          "emissive" : 6,
+          "gravity" : [
+            0,
+            -11,
+            0
+          ],
+          "lifetimeMax" : 0.7,
+          "lifetimeMin" : 0.25,
+          "maxParticles" : 256,
+          "shape" : 0,
+          "sizeEnd" : 0.004,
+          "sizeStart" : 0.018,
+          "speedMax" : 7,
+          "speedMin" : 2.5,
+          "spread" : 80
+        }
+      },
+      "id" : "Sparks",
+      "name" : "Sparks"
+    },
+    {
+      "components" : {
+        "ParticleEmitter" : {
+          "additive" : false,
+          "colorEnd" : [
+            0.3,
+            0.29,
+            0.28
+          ],
+          "colorStart" : [
+            0.42,
+            0.39,
+            0.35
+          ],
+          "drag" : 2.2,
+          "emissionRate" : 0,
+          "emissive" : 1,
+          "gravity" : [
+            0,
+            0.2,
+            0
+          ],
+          "lifetimeMax" : 0.9,
+          "lifetimeMin" : 0.4,
+          "maxParticles" : 128,
+          "opacity" : 0.25,
+          "shapeRadius" : 0.25,
+          "sizeEnd" : 0.5,
+          "sizeStart" : 0.14,
+          "speedMax" : 2.6,
+          "speedMin" : 0.8,
+          "spread" : 75
+        }
+      },
+      "id" : "Dust",
+      "name" : "Dust"
+    },
+    {
+      "components" : {
+        "Light" : {
+          "color" : [
+            1,
+            0.72,
+            0.35
+          ],
+          "intensity" : 0,
+          "range" : 5,
+          "type" : 1
+        }
+      },
+      "id" : "Flash",
+      "name" : "Flash"
+    }
+  ],
+  "format" : "AcheronClass",
+  "name" : "HitEffect",
+  "settings" : {
+    "logic" : "Content/Classes/Library/HitEffect.achscript",
+    "network" : 2
+  },
+  "version" : 1
+}

@@ -1,0 +1,46 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Gold",
+          "mesh" : "builtin://mesh/sphere"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.6,
+            0
+          ],
+          "scale" : [
+            0.3,
+            0.3,
+            0.3
+          ]
+        }
+      },
+      "id" : "Model",
+      "name" : "Model"
+    }
+  ],
+  "components" : {
+    "Collider" : {
+      "isTrigger" : true,
+      "offset" : [
+        0,
+        0.6,
+        0
+      ],
+      "radius" : 0.6,
+      "shape" : 1
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Pickup",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Pickup.achscript",
+    "updateNear" : 30,
+    "updateSleep" : 80
+  },
+  "version" : 1
+}

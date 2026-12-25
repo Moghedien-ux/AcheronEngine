@@ -1,0 +1,25 @@
+{
+  "duration": 11,
+  "blendIn": 0,
+  "blendOut": 1.2,
+  "keys": [
+    { "t": 0, "pos": [3.2, 1.9, 1.2], "lookAt": [0.2, 1.2, 5.6], "fov": 42 },
+    { "t": 3.6, "pos": [2.6, 1.7, 2.0], "lookAt": [0.0, 1.0, 5.8], "fov": 40 },
+    { "t": 3.6, "pos": [-3.4, 2.9, 8.8], "lookAt": [0, 0.7, 6], "fov": 50, "cut": true },
+    { "t": 11, "pos": [-1.6, 2.4, 8.9], "lookAt": [0, 0.9, 6], "fov": 44 }
+  ],
+  "tracks": [
+    { "entity": "Alda", "faces": true,
+      "move": [ { "t": 0, "pos": [2.4, 0, 4.4] }, { "t": 3.2, "pos": [1.3, 0, 5.2] } ] },
+    { "entity": "Well Cover",
+      "move": [ { "t": 4.4, "pos": [0, 0.95, 6], "rot": [0, 0, 0] }, { "t": 7.4, "pos": [-1.45, 0.62, 6], "rot": [0, 8, 32] } ] },
+    { "entity": "Well Light",
+      "fields": [ { "field": "Light.intensity", "keys": [ { "t": 4.6, "value": 0 }, { "t": 8, "value": 7 }, { "t": 11, "value": 4 } ] } ] }
+  ],
+  "sounds": [ { "t": 4.4, "sound": "builtin://audio/impact", "at": "Well Cover", "volume": 0.6 }, { "t": 7.4, "sound": "builtin://audio/chime", "at": "Well Light", "volume": 0.8 } ],
+  "lines": [
+    { "t": 0.5, "seconds": 2.8, "who": "Alda", "text": "Stand back. It is heavy." },
+    { "t": 7.8, "seconds": 2.8, "who": "Alda", "text": "Listen! The water." }
+  ],
+  "fade": [ { "t": 0, "value": 1 }, { "t": 0.6, "value": 0 } ]
+}

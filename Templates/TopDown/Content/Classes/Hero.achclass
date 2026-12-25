@@ -1,0 +1,12 @@
+{
+  "components" : {
+    "CameraRig" : { "distance" : 14, "kind" : 2, "lag" : 0.15, "pitchDegrees" : -58 },
+    "CharacterController" : { "enablePlayerInput" : true, "turnSpeedDegrees" : 720 },
+    "MeshRenderer" : { "material" : "builtin://material/Blue Plastic", "mesh" : "builtin://mesh/mannequin" },
+    "SkinnedMesh" : { "skeleton" : "builtin://skeleton/mannequin" }
+  },
+  "format" : "AcheronClass",
+  "name" : "Hero",
+  "parent" : "Content/Classes/Library/Character.achclass",
+  "version" : 1
+}

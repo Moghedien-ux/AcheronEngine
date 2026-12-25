@@ -1,0 +1,25 @@
+{
+  "components" : {
+    "Collider" : {
+      "halfExtents" : [
+        20,
+        10,
+        20
+      ],
+      "isTrigger" : true,
+      "offset" : [
+        0,
+        10,
+        0
+      ]
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "WeatherZone",
+  "parent" : "Content/Classes/Library/Trigger.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/WeatherZone.achscript",
+    "network" : 2
+  },
+  "version" : 1
+}

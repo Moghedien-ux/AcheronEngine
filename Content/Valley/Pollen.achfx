@@ -1,0 +1,111 @@
+{
+ "format": "AcheronEffect",
+ "version": 1,
+ "duration": 4,
+ "loops": true,
+ "prewarm": 8,
+ "range": 70,
+ "parameters": [],
+ "layers": [
+  {
+   "name": "Pollen",
+   "on": true,
+   "most": 1400,
+   "blocks": [
+    {
+     "block": "rate",
+     "perSecond": 95
+    },
+    {
+     "block": "life",
+     "seconds": {
+      "random": [
+       7,
+       12
+      ]
+     }
+    },
+    {
+     "block": "size",
+     "metres": {
+      "random": [
+       0.003,
+       0.007
+      ]
+     }
+    },
+    {
+     "block": "box",
+     "size": [
+      38,
+      6,
+      38
+     ]
+    },
+    {
+     "block": "noise",
+     "strength": 0.5,
+     "detail": 0.5,
+     "change": 0.5
+    },
+    {
+     "block": "drag",
+     "amount": 0.8
+    },
+    {
+     "block": "wind",
+     "catches": 0.12
+    },
+    {
+     "block": "sprite",
+     "blend": "Glow",
+     "lit": true,
+     "texture": "",
+     "columns": 1,
+     "rows": 1,
+     "frames": 0
+    },
+    {
+     "block": "colour",
+     "is": [
+      1,
+      0.86,
+      0.55
+     ]
+    },
+    {
+     "block": "brightness",
+     "is": 0.9
+    },
+    {
+     "block": "opacity",
+     "is": {
+      "curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.2,
+        1
+       ],
+       [
+        0.8,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "block": "flicker",
+     "amount": 0.4,
+     "speed": 2
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,125 @@
+{
+  "format": "AcheronInterface",
+  "version": 1,
+  "name": "GameMenu",
+  "reference": [1600, 900],
+  "styleSheet": "Content/Interface/Default.achstyle",
+  "pausesGame": true,
+  "takesInput": true,
+  "showsMouse": true,
+  "parameters": { "page": 0 },
+  "animations": {
+    "open": { "time": 0.16, "ease": "out", "opacity": [0, 1] },
+    "close": { "time": 0.1, "ease": "in", "opacity": [1, 0] }
+  },
+  "root": {
+    "type": "panel", "id": 1, "name": "Shade", "anchors": [0, 0, 1, 1], "background": "#0000006e",
+    "children": [
+      {
+        "type": "column", "id": 2, "name": "Window", "style": "Window",
+        "anchors": [0.5, 0.5, 0.5, 0.5], "pivot": [0.5, 0.5], "size": [820, 780],
+        "children": [
+          { "type": "text", "id": 3, "name": "Title", "style": "Title", "shorten": true, "anchors": [0, 0, 1, 0], "text": "Menu", "bindings": { "text": "title" } },
+          {
+            "type": "row", "id": 4, "name": "Pages", "anchors": [0, 0, 1, 0],
+            "children": [
+              { "type": "button", "id": 5, "name": "PicturePage", "label": "Picture", "anchors": [0, 0, 1, 0], "events": { "clicked": "set:param.page=0" }, "bindings": { "selected": "= param.page == 0" } },
+              { "type": "button", "id": 80, "name": "SoundPage", "label": "Sound", "anchors": [0, 0, 1, 0], "events": { "clicked": "set:param.page=4" }, "bindings": { "selected": "= param.page == 4" } },
+              { "type": "button", "id": 6, "name": "ControlsPage", "label": "Controls", "anchors": [0, 0, 1, 0], "events": { "clicked": "set:param.page=1" }, "bindings": { "selected": "= param.page == 1" } },
+              { "type": "button", "id": 81, "name": "GeneralPage", "label": "General", "anchors": [0, 0, 1, 0], "events": { "clicked": "set:param.page=5" }, "bindings": { "selected": "= param.page == 5" } },
+              { "type": "button", "id": 7, "name": "LoadPage", "label": "Load", "anchors": [0, 0, 1, 0], "events": { "clicked": "set:param.page=2" }, "bindings": { "selected": "= param.page == 2", "visible": "setting.canLoad" } },
+              { "type": "button", "id": 8, "name": "SavePage", "label": "Save", "anchors": [0, 0, 1, 0], "events": { "clicked": "set:param.page=3" }, "bindings": { "selected": "= param.page == 3", "visible": "setting.playerSaves" } }
+            ]
+          },
+          {
+            "type": "scroll", "id": 10, "name": "Settings", "anchors": [0, 0, 1, 1], "spacing": 2, "bindings": { "visible": "= param.page == 0" },
+            "children": [
+              { "type": "checkbox", "id": 82, "name": "Fullscreen", "label": "Full screen", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.fullscreen", "visible": "setting.window" } },
+              { "type": "slider", "id": 83, "name": "Brightness", "label": "Brightness", "min": 50, "max": 180, "step": 5, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.brightness" } },
+              { "type": "choice", "id": 11, "name": "Quality", "label": "Quality", "options": ["Low", "Medium", "High", "Ultra", "Cinematic", "Custom"], "anchors": [0, 0, 1, 0], "bindings": { "index": "setting.quality" } },
+              { "type": "slider", "id": 12, "name": "RenderScale", "label": "Render scale", "min": 50, "max": 100, "step": 1, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.renderScale" } },
+              { "type": "checkbox", "id": 13, "name": "DynamicResolution", "label": "Dynamic resolution", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.dynamicResolution" } },
+              { "type": "choice", "id": 14, "name": "TargetFps", "label": "Frames per second", "options": ["30", "60", "90", "120"], "anchors": [0, 0, 1, 0], "bindings": { "index": "setting.targetFps", "visible": "setting.dynamicResolution" } },
+              { "type": "checkbox", "id": 15, "name": "Reflections", "label": "Reflections", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.reflections" } },
+              { "type": "checkbox", "id": 16, "name": "MotionBlur", "label": "Motion blur", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.motionBlur" } },
+              { "type": "checkbox", "id": 17, "name": "DepthOfField", "label": "Depth of field", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.depthOfField" } },
+              { "type": "checkbox", "id": 18, "name": "Clouds", "label": "Volumetric clouds", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.clouds" } },
+              { "type": "checkbox", "id": 19, "name": "VerticalSync", "label": "Vertical sync", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.vsync" } },
+              { "type": "checkbox", "id": 20, "name": "LowLatency", "label": "Low latency", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.lowLatency" } },
+              { "type": "choice", "id": 21, "name": "FrameLimit", "label": "Frame limit", "options": ["No limit", "30", "60", "90", "120"], "anchors": [0, 0, 1, 0], "bindings": { "index": "setting.fpsLimit" } },
+              { "type": "text", "id": 22, "name": "GraphicsCard", "style": "Hint", "padding": [10, 10, 10, 4], "format": "Graphics card: {} ms per frame", "decimals": 1, "bindings": { "text": "setting.gpuMs" } }
+            ]
+          },
+          {
+            "type": "scroll", "id": 84, "name": "Sound", "anchors": [0, 0, 1, 1], "spacing": 2, "bindings": { "visible": "= param.page == 4" },
+            "children": [
+              { "type": "slider", "id": 85, "name": "Master", "label": "Everything", "min": 0, "max": 100, "step": 5, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.volume.Master" } },
+              { "type": "slider", "id": 86, "name": "Music", "label": "Music", "min": 0, "max": 100, "step": 5, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.volume.Music" } },
+              { "type": "slider", "id": 87, "name": "World", "label": "Sounds of the world", "min": 0, "max": 100, "step": 5, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.volume.World" } },
+              { "type": "slider", "id": 88, "name": "Voice", "label": "Voices", "min": 0, "max": 100, "step": 5, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.volume.Voice" } },
+              { "type": "slider", "id": 89, "name": "Interface", "label": "Menus and signals", "min": 0, "max": 100, "step": 5, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.volume.UI" } }
+            ]
+          },
+          {
+            "type": "scroll", "id": 90, "name": "General", "anchors": [0, 0, 1, 1], "spacing": 2, "bindings": { "visible": "= param.page == 5" },
+            "children": [
+              { "type": "choice", "id": 91, "name": "Language", "label": "Language", "options": ["English"], "optionsFrom": "languages", "anchors": [0, 0, 1, 0], "bindings": { "index": "setting.language", "visible": "= setting.languages > 1" } },
+              { "type": "choice", "id": 198, "name": "Voices", "label": "Spoken language", "options": ["As the texts"], "optionsFrom": "voices", "anchors": [0, 0, 1, 0], "bindings": { "index": "setting.voices", "visible": "= setting.voiceLanguages > 1" } },
+              { "type": "slider", "id": 92, "name": "TextSize", "label": "Text size", "min": 80, "max": 150, "step": 5, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.textSize" } },
+              { "type": "checkbox", "id": 93, "name": "Subtitles", "label": "Subtitles", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.subtitles" } },
+              { "type": "slider", "id": 94, "name": "SubtitleSize", "label": "Size of subtitles", "min": 70, "max": 200, "step": 10, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.subtitleSize", "visible": "setting.subtitles" } },
+              { "type": "checkbox", "id": 95, "name": "SubtitleBack", "label": "Dark behind subtitles", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.subtitleBack", "visible": "setting.subtitles" } },
+              { "type": "choice", "id": 96, "name": "ColourVision", "label": "Colours", "options": ["As they are", "Red is hard to see", "Green is hard to see", "Blue is hard to see"], "anchors": [0, 0, 1, 0], "bindings": { "index": "setting.colorVision" } },
+              { "type": "slider", "id": 97, "name": "ColourStrength", "label": "Change of colours", "min": 0, "max": 100, "step": 10, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.colorVisionStrength", "visible": "= setting.colorVision > 0" } },
+              { "type": "slider", "id": 98, "name": "CameraShake", "label": "Shaking of the camera", "min": 0, "max": 100, "step": 10, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.cameraShake" } },
+              { "type": "slider", "id": 199, "name": "Vibration", "label": "Vibration of the gamepad", "min": 0, "max": 100, "step": 10, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.vibration" } }
+            ]
+          },
+          {
+            "type": "scroll", "id": 30, "name": "Controls", "anchors": [0, 0, 1, 1], "spacing": 4, "bindings": { "visible": "= param.page == 1" },
+            "children": [
+              { "type": "text", "id": 31, "name": "Note", "style": "Hint", "wrap": true, "anchors": [0, 0, 1, 0], "padding": [10, 4, 10, 4], "bindings": { "text": "setting.note" } },
+              {
+                "type": "list", "id": 32, "name": "Keys", "list": "controls", "anchors": [0, 0, 1, 0], "spacing": 4,
+                "sample": [ { "label": "Jump", "key": "Space", "pad": "A", "hasKey": true }, { "label": "Look Around", "key": "-", "pad": "Right Stick", "hasKey": false } ],
+                "children": [
+                  {
+                    "type": "row", "id": 33, "name": "Key", "anchors": [0, 0, 1, 0],
+                    "children": [
+                      { "type": "text", "id": 34, "name": "Label", "shorten": true, "padding": [10, 0, 0, 0], "anchors": [0, 0.5, 0.44, 0.5], "bindings": { "text": "row.label" } },
+                      { "type": "button", "id": 35, "name": "Keyboard", "anchors": [0, 0, 0.28, 0], "bindings": { "text": "row.key", "enabled": "row.hasKey" }, "events": { "clicked": "{keyAction}" } },
+                      { "type": "button", "id": 36, "name": "Gamepad", "anchors": [0, 0, 0.28, 0], "bindings": { "text": "row.pad" }, "events": { "clicked": "{padAction}" } }
+                    ]
+                  }
+                ]
+              },
+              { "type": "slider", "id": 37, "name": "MouseSpeed", "label": "Mouse speed", "min": 10, "max": 300, "step": 5, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.mouseSpeed" } },
+              { "type": "slider", "id": 38, "name": "StickSpeed", "label": "Stick speed", "min": 10, "max": 300, "step": 5, "suffix": " %", "anchors": [0, 0, 1, 0], "bindings": { "value": "setting.stickSpeed" } },
+              { "type": "checkbox", "id": 39, "name": "InvertY", "label": "Up and down reversed", "anchors": [0, 0, 1, 0], "bindings": { "checked": "setting.invertY" } },
+              { "type": "button", "id": 40, "name": "StandardKeys", "label": "Standard keys", "anchors": [0, 0, 1, 0], "events": { "clicked": "standardKeys" } }
+            ]
+          },
+          { "type": "text", "id": 53, "name": "Trouble", "style": "Hint", "wrap": true, "anchors": [0, 0, 1, 0], "textColor": "#ffb070ff", "bindings": { "text": "setting.trouble", "visible": "= param.page == 2 && setting.hasTrouble" } },
+          {
+            "type": "list", "id": 50, "name": "SavedGames", "list": "saves", "anchors": [0, 0, 1, 1], "spacing": 6, "bindings": { "visible": "= param.page == 2 && setting.saves > 0" },
+            "sample": [ { "text": "Harbour   2026-01-01 20:15   1:30 h" } ],
+            "children": [ { "type": "button", "id": 51, "name": "Load", "align": "left", "bindings": { "text": "row.text" }, "events": { "clicked": "load:{slot}" } } ]
+          },
+          { "type": "text", "id": 52, "name": "NoSaves", "style": "Hint", "text": "There are no saved games yet.", "anchors": [0, 0, 1, 1], "bindings": { "visible": "= param.page == 2 && setting.saves == 0" } },
+          {
+            "type": "list", "id": 60, "name": "Slots", "list": "slots", "anchors": [0, 0, 1, 1], "spacing": 6, "bindings": { "visible": "= param.page == 3" },
+            "sample": [ { "text": "1   Harbour   2026-01-01 20:15   1:30 h" }, { "text": "2   (empty)" } ],
+            "children": [ { "type": "button", "id": 61, "name": "Save", "align": "left", "bindings": { "text": "row.text" }, "events": { "clicked": "save:{slot}" } } ]
+          },
+          {
+            "type": "row", "id": 70, "name": "Bottom", "anchors": [0, 0, 1, 0],
+            "children": [
+              { "type": "button", "id": 71, "name": "Resume", "label": "Resume", "anchors": [0, 0, 1, 0], "events": { "clicked": "close" } },
+              { "type": "button", "id": 72, "name": "Quit", "label": "Quit", "anchors": [0, 0, 1, 0], "events": { "clicked": "quit" } }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

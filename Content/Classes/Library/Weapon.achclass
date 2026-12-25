@@ -1,0 +1,40 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Copper",
+          "mesh" : "builtin://mesh/cube"
+        },
+        "Transform" : {
+          "scale" : [
+            0.05,
+            0.05,
+            0.6
+          ]
+        }
+      },
+      "id" : "Model",
+      "name" : "Model"
+    },
+    {
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            0,
+            0.35
+          ]
+        }
+      },
+      "id" : "Muzzle",
+      "name" : "Muzzle"
+    }
+  ],
+  "format" : "AcheronClass",
+  "name" : "Weapon",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Weapon.achscript"
+  },
+  "version" : 1
+}

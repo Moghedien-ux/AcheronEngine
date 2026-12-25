@@ -1,0 +1,19 @@
+{
+  "components" : {
+    "Collider" : {},
+    "MeshRenderer" : {
+      "material" : "builtin://material/Rough Stone",
+      "mesh" : "builtin://mesh/cube"
+    },
+    "RigidBody" : {
+      "mass" : 1.5
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Debris",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Debris.achscript",
+    "network" : 2
+  },
+  "version" : 1
+}

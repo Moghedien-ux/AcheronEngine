@@ -1,0 +1,20 @@
+{
+  "components" : {
+    "Formation" : { "walks" : false },
+    "Mind" : {
+      "group" : "guards",
+      "plan" : "Content/Classes/Library/Guard.achplan"
+    },
+    "Patrol" : { "walks" : false },
+    "Senses" : {
+      "team" : "guards"
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Guard",
+  "parent" : "Content/Classes/Library/Hunter.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Guard.achscript"
+  },
+  "version" : 1
+}

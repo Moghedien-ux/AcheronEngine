@@ -1,0 +1,66 @@
+{
+ "format": "AcheronAnimGraph",
+ "version": 1,
+ "name": "WalkerFollows",
+ "nextId": 2,
+ "parameters": [],
+ "layers": [
+  {
+   "name": "Body",
+   "weight": 1,
+   "entryState": "Move",
+   "transitions": [],
+   "states": [
+    {
+     "id": 1,
+     "name": "Move",
+     "kind": "Match",
+     "pos": [
+      100,
+      120
+     ],
+     "clips": [
+      "Content/Valley/People/Walker.gltf#anim0",
+      "Content/Valley/People/Walker.gltf#anim1",
+      "Content/Valley/People/Walker.gltf#anim2",
+      "Content/Valley/People/Walker.gltf#anim3",
+      "Content/Valley/People/Walker.gltf#anim4",
+      "Content/Valley/People/Walker.gltf#anim5",
+      "Content/Valley/People/Walker.gltf#anim6",
+      "Content/Valley/People/Walker.gltf#anim7",
+      "Content/Valley/People/Walker.gltf#anim8",
+      "Content/Valley/People/Walker.gltf#anim9",
+      "Content/Valley/People/Walker.gltf#anim10",
+      "Content/Valley/People/Walker.gltf#anim11",
+      "Content/Valley/People/Walker.gltf#anim12",
+      "Content/Valley/People/Walker.gltf#anim13",
+      "Content/Valley/People/Walker.gltf#anim14",
+      "Content/Valley/People/Walker.gltf#anim15",
+      "Content/Valley/People/Walker.gltf#anim16",
+      "Content/Valley/People/Walker.gltf#anim17",
+      "Content/Valley/People/Walker.gltf#anim18",
+      "Content/Valley/People/Walker.gltf#anim19",
+      "Content/Valley/People/Walker.gltf#anim20",
+      "Content/Valley/People/Walker.gltf#anim21",
+      "Content/Valley/People/Walker.gltf#anim22",
+      "Content/Valley/People/Walker.gltf#anim23",
+      "Content/Valley/People/Walker.gltf#anim24",
+      "Content/Valley/People/Walker.gltf#anim25",
+      "Content/Valley/People/Walker.gltf#anim26",
+      "Content/Valley/People/Walker.gltf#anim27"
+     ],
+     "match": {
+      "moves": false,
+      "path": 3,
+      "body": 1,
+      "reach": 0.2,
+      "hold": true,
+      "every": 0.1,
+      "blend": 0.25,
+      "steer": 160
+     }
+    }
+   ]
+  }
+ ]
+}

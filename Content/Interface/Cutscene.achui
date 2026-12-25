@@ -1,0 +1,32 @@
+{
+  "format": "AcheronInterface",
+  "version": 1,
+  "name": "Cutscene",
+  "reference": [1920, 1080],
+  "styleSheet": "Content/Interface/Default.achstyle",
+  "subtitle": true,
+  "parameters": { "speaker": "Somebody", "text": "A line of the scene.", "fade": 0, "canSkip": true },
+  "root": {
+    "type": "panel", "id": 1, "name": "Cutscene", "anchors": [0, 0, 1, 1], "background": "#00000000", "padding": [0, 0, 0, 0],
+    "children": [
+      { "type": "panel", "id": 2, "name": "BarAbove", "anchors": [0, 0, 1, 0], "size": [0, 96], "background": "#000000", "borderWidth": 0 },
+      { "type": "panel", "id": 3, "name": "BarBelow", "anchors": [0, 1, 1, 1], "pivot": [0, 1], "size": [0, 96], "background": "#000000", "borderWidth": 0 },
+      { "type": "panel", "id": 4, "name": "Fade", "anchors": [0, 0, 1, 1], "background": "#000000", "borderWidth": 0, "bindings": { "opacity": "param.fade" } },
+      {
+        "type": "column", "id": 5, "name": "Line", "anchors": [0.5, 1, 0.5, 1], "pivot": [0.5, 1], "offsets": [0, -110, 0, -110], "size": [1200, 0], "spacing": 2,
+        "bindings": { "visible": "= param.text != \"\"" },
+        "children": [
+          { "type": "text", "id": 6, "name": "Speaker", "fontSize": 20, "align": "center", "textColor": "#e88024", "anchors": [0, 0, 1, 0], "bindings": { "text": "param.speaker", "visible": "= param.speaker != \"\"" } },
+          { "type": "text", "id": 7, "name": "Text", "fontSize": 28, "align": "center", "wrap": true, "textColor": "#ffffff", "anchors": [0, 0, 1, 0], "bindings": { "text": "param.text" } }
+        ]
+      },
+      {
+        "type": "row", "id": 8, "name": "Skip", "anchors": [1, 1, 1, 1], "pivot": [1, 1], "offsets": [-48, -34, -48, -34], "bindings": { "visible": "param.canSkip" },
+        "children": [
+          { "type": "text", "id": 9, "name": "Key", "fontSize": 17, "textColor": "#e88024", "bindings": { "text": "key.Menu" } },
+          { "type": "text", "id": 10, "name": "SkipText", "style": "Hint", "text": "Skip" }
+        ]
+      }
+    ]
+  }
+}

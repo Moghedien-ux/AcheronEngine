@@ -1,0 +1,18 @@
+{
+  "components" : {
+    "Collider" : {},
+    "MeshRenderer" : {
+      "material" : "builtin://material/Rough Stone",
+      "mesh" : "builtin://mesh/cube"
+    },
+    "RigidBody" : {
+      "mass" : 20
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Destructible",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Destructible.achscript"
+  },
+  "version" : 1
+}

@@ -1,0 +1,57 @@
+// A hunter that uses its head: cover, ways around, rounds and formations. What it does when is decided in Guard.achplan.
+property coverWithin : Float = 14 (min 2, max 100, label "Looks for Cover within (m)")
+property coverSeconds : Float = 3 (min 0, max 60, label "Stays in Cover (s)")
+property afraidBelow : Float = 35 (min 0, max 1000, label "Hides below (health)")
+var covered = 0      // how often it was in cover
+
+on start() { look(); every 0.5 s { look() } }
+on interrupted() { every 0.5 s { look() } }
+fn look() {
+    know("follows", formationPlace() ? true : nil)
+    know("hurt", attribute("health", 100) < afraidBelow ? true : nil)
+}
+
+fn takeCover() {
+    setTarget(enemy())
+    var from = enemyPlace()
+    var place = bestPlace("walls self " + coverWithin + "; cover enemy; near self 6; beyond enemy 4; apart 2; reachable 3")
+    if (!place) { place = bestPlace("around self " + coverWithin + "; hidden enemy; near self 6; beyond enemy 4; apart 2; reachable 3") }
+    if (!place) { place = circleSpot(circleAt) }
+    walkTo(place, runSpeed, 0.15)
+    covered += 1
+    var until = time() + coverSeconds * random(0.7, 1.3)
+    while (enemy() && time() < until) {
+        if (length(flat(enemyPlace() - from)) > 5) { return true }   // it has moved: this place may be open now
+        wait 0.2 s
+    }
+    return true
+}
+
+fn goAround() {
+    setTarget(enemy())
+    var place = bestPlace("ring enemy 4.5; behind enemy; beside enemy * 0.6; near self 10 * 0.5; reachable 4")
+    if (place) { walkTo(place, runSpeed, 0.8) }
+    return closeIn(reach)
+}
+
+// The component does the walking; whatever comes next must have its feet back, so every way out of a march ends it.
+fn march() {
+    setTarget(nil)
+    Formation.walks = true
+    while (true) { wait 0.5 s }
+}
+fn endTask(task, how) {
+    Formation.walks = false
+    super.endTask(task, how)
+}
+
+fn walkTheRound() {
+    setTarget(nil)
+    var place = patrolPlace()
+    if (!place) { patrol(); return }
+    while (place) {
+        walkTo(place, walkSpeed, 0.4)
+        wait Patrol.wait
+        place = patrolPlace(true)
+    }
+}

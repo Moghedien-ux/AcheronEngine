@@ -1,0 +1,85 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "mesh" : "builtin://mesh/sphere",
+          "material" : "builtin://material/Red Plastic"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0,
+            0
+          ],
+          "scale" : [
+            0.22,
+            0.2,
+            0.75
+          ]
+        }
+      },
+      "id" : "Body",
+      "name" : "Body"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "mesh" : "builtin://mesh/cube",
+          "material" : "builtin://material/Red Plastic"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.05,
+            -0.42
+          ],
+          "scale" : [
+            0.4,
+            0.03,
+            0.22
+          ]
+        }
+      },
+      "id" : "Tail",
+      "name" : "Tail"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "mesh" : "builtin://mesh/cube",
+          "material" : "builtin://material/Red Plastic"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.03,
+            0.03
+          ],
+          "scale" : [
+            1.2,
+            0.03,
+            0.26
+          ]
+        }
+      },
+      "id" : "Wings",
+      "name" : "Wings"
+    }
+  ],
+  "components" : {
+    "Flyer" : {},
+    "NavAgent" : {
+      "acceleration" : 9,
+      "radius" : 0.5,
+      "speed" : 7,
+      "stopDistance" : 0.6
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Flyer",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Flyer.achscript"
+  },
+  "version" : 1
+}

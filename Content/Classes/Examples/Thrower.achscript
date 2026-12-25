@@ -1,0 +1,15 @@
+// Only for the sample scene Breaking: throws one heavy ball after the other along its forward axis.
+property speed : Float = 22 (min 0, max 200, label "Speed (m/s)")
+property every : Float = 1.6 (min 0.1, max 60, label "Every (s)")
+property first : Float = 1 (min 0, max 60, label "First After (s)")
+property count : Int = 6 (min 0, max 1000, label "How Many")
+property wide : Float = 2 (min 0, max 50, label "Spread (m)")
+
+on start() {
+    wait first
+    for (i in count) {
+        var ball = spawn("Content/Classes/Examples/HeavyBall.achclass", worldPos() + getRight() * (((i * 2) % 3) - 1) * wide)
+        if (ball) { ball.setVelocity(getForward() * speed) }
+        wait every
+    }
+}

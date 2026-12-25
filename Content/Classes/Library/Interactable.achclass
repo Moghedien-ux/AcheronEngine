@@ -1,0 +1,9 @@
+{
+  "abstract" : true,
+  "format" : "AcheronClass",
+  "name" : "Interactable",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Interactable.achscript"
+  },
+  "version" : 1
+}

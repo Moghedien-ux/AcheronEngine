@@ -1,0 +1,27 @@
+{
+  "components" : {
+    "Collider" : {},
+    "MeshRenderer" : {
+      "material" : "builtin://material/Rough Stone",
+      "mesh" : "builtin://mesh/cube"
+    },
+    "RigidBody" : {
+      "bodyType" : 2
+    },
+    "Transform" : {
+      "scale" : [
+        3,
+        0.3,
+        3
+      ]
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "MovingPlatform",
+  "settings" : {
+    "logic" : "Content/Classes/Library/MovingPlatform.achscript",
+    "updateNear" : 120,
+    "updateSleep" : 400
+  },
+  "version" : 1
+}

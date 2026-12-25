@@ -1,0 +1,36 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "ParticleEmitter" : {
+          "additive" : false,
+          "colorEnd" : [ 0.5, 0.48, 0.45 ],
+          "colorStart" : [ 0.55, 0.52, 0.48 ],
+          "drag" : 2.0,
+          "emissionRate" : 0,
+          "emissive" : 1,
+          "gravity" : [ 0, -0.25, 0 ],
+          "lifetimeMax" : 2.6,
+          "lifetimeMin" : 1.0,
+          "maxParticles" : 128,
+          "opacity" : 0.16,
+          "shapeRadius" : 0.35,
+          "sizeEnd" : 1.1,
+          "sizeStart" : 0.3,
+          "speedMax" : 2.4,
+          "speedMin" : 0.4,
+          "spread" : 110
+        }
+      },
+      "id" : "Dust",
+      "name" : "Dust"
+    }
+  ],
+  "format" : "AcheronClass",
+  "name" : "BreakDust",
+  "settings" : {
+    "logic" : "Content/Classes/Library/BreakDust.achscript",
+    "network" : 2
+  },
+  "version" : 1
+}

@@ -1,0 +1,20 @@
+// Follows the player from a distance and backs off when the player comes too near.
+property walkSpeed : Float = 1.6 (min 0, max 20, label "Walk Speed (m/s)")
+property runSpeed : Float = 4.4 (min 0, max 40, label "Run Speed (m/s)")
+property sight : Float = 18 (min 0, max 500, label "Sight (m)")
+property keepsAway : Float = 4 (min 0, max 100, label "Keeps Away (m)")
+var state = "resting"
+
+on start() {
+    every 0.1 s {
+        var p = player()
+        var far = p ? distanceTo(p) : 1000000
+        if (far > sight) { state = "resting"; stop() }
+        else {
+            var to = flat(vectorTo(p))
+            if (far > keepsAway + 1.5) { state = "following"; move(normalize(to) * (far > keepsAway + 6 ? runSpeed : walkSpeed)) }
+            else if (far < keepsAway - 1) { state = "backing off"; move(normalize(to) * -walkSpeed) }
+            else { state = "watching"; stop() }
+        }
+    }
+}

@@ -1,0 +1,62 @@
+// Something to get into and drive. Its parts do the work: Wheel, Wing and Thruster on any part, and a Rigid Body that floats.
+// "Seat" is where the driver goes, "View" the camera behind it, "Engine" what is heard.
+property leaveAt : Vec3 = vec3(-1.7, 0.2, 0) (label "Gets Out At", tooltip "Where the driver stands afterwards: right, up, ahead")
+property hideDriver : Bool = true (label "Hide The Driver", tooltip "For closed cars, and while there is no pose for sitting")
+property loudness : Float = 0.5 (min 0, max 2, label "Loudness")
+
+var driver = nil
+var hidden = []
+
+fn occupied() { return driver != nil && isValid(driver) }
+fn canUse(who) { return super.canUse(who) && !occupied() }
+
+on interact(from) {
+    if (occupied()) { if (from == driver) { getOut() }; return }
+    if (upsideDown()) { turnOver(); return }
+    getIn(from)
+}
+
+fn getIn(who) {
+    driver = who
+    if (hideDriver) { hide(who) }
+    who.rideIn(Seat)
+    // Only somebody who listens to the keys drives with them; others send drive(...)
+    if (who.CharacterController.enablePlayerInput) { self.Vehicle.player = true; View.Camera.priority = 20 }
+    send who.rides(self)
+}
+fn getOut() {
+    var who = driver
+    driver = nil
+    self.Vehicle.player = false
+    drive(0, 0, 0, 1)
+    View.Camera.priority = 0
+    for (p in hidden) { if (isValid(p)) { p.MeshRenderer.visible = true } }
+    hidden = []
+    if (!isValid(who)) { return }
+    who.leaveRide(outside())
+    send who.gotOut()
+}
+fn outside() {
+    var ahead = normalize(vec3(getForward().x, 0, getForward().z))
+    return worldPos() + vec3(ahead.z, 0, -ahead.x) * leaveAt.x + vec3(0, leaveAt.y, 0) + ahead * leaveAt.z
+}
+fn hide(who) {
+    if (who.has("MeshRenderer") && who.MeshRenderer.visible) { who.MeshRenderer.visible = false; add(hidden, who) }
+    for (c in who.children()) { hide(c) }
+}
+
+fn upsideDown() { return getUp().y < 0.35 }
+fn turnOver() {
+    var ahead = getForward()
+    setPos(getPos() + vec3(0, 1, 0))
+    setRot(vec3(0, atan2(ahead.x, ahead.z), 0))
+    setVelocity(vec3(0)); setSpin(vec3(0))
+}
+
+// What the engine does now: 1 = 3000 turns a minute.
+fn revs() { return self.Vehicle.rpm / 3000 }
+on update(dt) {
+    if (driver != nil && !isValid(driver)) { getOut() }
+    Engine.AudioSource.pitch = clamp(revs(), 0.25, 3)
+    Engine.AudioSource.volume = approach(Engine.AudioSource.volume, occupied() ? loudness * (0.35 + 0.65 * abs(self.Vehicle.throttle)) : 0, dt)
+}

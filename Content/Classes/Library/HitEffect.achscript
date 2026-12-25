@@ -1,0 +1,14 @@
+// Sparks, dust and a short light where something was hit; goes away by itself.
+property sparks : Int = 40 (min 0, max 256, label "Sparks")
+property dust : Int = 8 (min 0, max 128, label "Dust")
+property light : Float = 6 (min 0, max 200, label "Light")
+
+on start() {
+    emitBurstAt(Sparks, sparks)
+    emitBurstAt(Dust, dust)
+    var left = light
+    while (left > 0.05) { setLightIntensity(Flash, left); left = left * 0.72 - 0.05; wait }
+    setLightIntensity(Flash, 0)
+    wait 1.6 s
+    destroy()
+}

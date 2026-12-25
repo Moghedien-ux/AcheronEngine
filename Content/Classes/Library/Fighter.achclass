@@ -1,0 +1,29 @@
+{
+  "abstract" : true,
+  "children" : [
+    {
+      "components" : {
+        "HurtBody" : {}
+      },
+      "id" : "Creature Body"
+    },
+    {
+      "class" : "Content/Classes/Library/Staff.achclass",
+      "id" : "Weapon",
+      "name" : "Weapon"
+    }
+  ],
+  "components" : {
+    "Attributes" : {
+      "list" : "health 100; stamina 100 +28 after 0.7"
+    },
+    "Ragdoll" : {}
+  },
+  "format" : "AcheronClass",
+  "name" : "Fighter",
+  "parent" : "Content/Classes/Library/FurredCharacter.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Fighter.achscript"
+  },
+  "version" : 1
+}

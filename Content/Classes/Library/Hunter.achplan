@@ -1,0 +1,15 @@
+// What a hunter of a pack does. The first line that fits is what it does; names are values of its senses and of its script.
+live:
+    when enemy && turn && unseen < 1.5  -> approach, strike, back off
+    when enemy && unseen < 1.5          -> circle
+    when enemy                          -> search
+    when noise                          -> look after it
+    else                                -> patrol
+
+approach:       closeIn(reach)      sets distance = reach
+strike:         strike()            needs distance < reach + 0.7  uses turn  finishes  rests pause
+back off:       backOff()           while enemy
+circle:         circle()
+search:         search()
+look after it:  lookAfter()
+patrol:         patrol()

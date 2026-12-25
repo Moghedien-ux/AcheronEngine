@@ -1,0 +1,694 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Red Plastic",
+          "mesh" : "builtin://mesh/sphere"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.85,
+            1.4
+          ],
+          "scale" : [
+            0.8,
+            0.95,
+            3.4
+          ]
+        }
+      },
+      "id" : "Nose",
+      "name" : "Nose"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Default",
+          "mesh" : "builtin://mesh/cube"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.95,
+            -1.6
+          ],
+          "scale" : [
+            0.18,
+            0.2,
+            4.2
+          ]
+        }
+      },
+      "id" : "Boom",
+      "name" : "Boom"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Chrome",
+          "mesh" : "builtin://mesh/sphere"
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            1.15,
+            1.5
+          ],
+          "scale" : [
+            0.6,
+            0.6,
+            1.5
+          ]
+        }
+      },
+      "id" : "Glass",
+      "name" : "Glass"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Default",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                6,
+                0.06,
+                0.9
+              ]
+            }
+          },
+          "id" : "Shape",
+          "name" : "Shape"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            -3,
+            1.25,
+            0
+          ],
+          "rotation" : [
+            0,
+            0,
+            -0.040132,
+            0.999194
+          ]
+        },
+        "Wing" : {
+          "camber" : 4,
+          "chord" : 0.9,
+          "control" : 6,
+          "controlDegrees" : 6,
+          "drag" : 0.008,
+          "span" : 6
+        }
+      },
+      "id" : "WingL",
+      "name" : "WingL"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Default",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                6,
+                0.06,
+                0.9
+              ]
+            }
+          },
+          "id" : "Shape",
+          "name" : "Shape"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            3,
+            1.25,
+            0
+          ],
+          "rotation" : [
+            0,
+            0,
+            0.040132,
+            0.999194
+          ]
+        },
+        "Wing" : {
+          "camber" : 4,
+          "chord" : 0.9,
+          "control" : 6,
+          "controlDegrees" : -6,
+          "drag" : 0.008,
+          "span" : 6
+        }
+      },
+      "id" : "WingR",
+      "name" : "WingR"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Default",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                2.4,
+                0.06,
+                0.6
+              ]
+            }
+          },
+          "id" : "Shape",
+          "name" : "Shape"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            1.05,
+            -3.6
+          ]
+        },
+        "Wing" : {
+          "camber" : -1.5,
+          "chord" : 0.6,
+          "control" : 5,
+          "controlDegrees" : -10,
+          "drag" : 0.008,
+          "span" : 2.4,
+          "turnsMesh" : true
+        }
+      },
+      "id" : "Elevator",
+      "name" : "Elevator"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Default",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                1.4,
+                0.06,
+                0.8
+              ]
+            }
+          },
+          "id" : "Shape",
+          "name" : "Shape"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            1.75,
+            -3.7
+          ],
+          "rotation" : [
+            0,
+            0,
+            0.707107,
+            0.707107
+          ]
+        },
+        "Wing" : {
+          "chord" : 0.8,
+          "control" : 4,
+          "controlDegrees" : 20,
+          "drag" : 0.008,
+          "span" : 1.4,
+          "turnsMesh" : true
+        }
+      },
+      "id" : "Rudder",
+      "name" : "Rudder"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Copper",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                1.3,
+                0.1,
+                0.04
+              ]
+            }
+          },
+          "id" : "Blade",
+          "name" : "Blade"
+        }
+      ],
+      "components" : {
+        "Thruster" : {
+          "backwards" : 0,
+          "control" : 1,
+          "force" : 1500,
+          "medium" : 1,
+          "meshTurns" : 12,
+          "seconds" : 1.5,
+          "topSpeed" : 60
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.95,
+            -3.95
+          ]
+        }
+      },
+      "id" : "Propeller",
+      "name" : "Propeller"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Rough Stone",
+              "mesh" : "builtin://mesh/cylinder"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "rotation" : [
+                0,
+                0,
+                0.707107,
+                0.707107
+              ],
+              "scale" : [
+                0.44,
+                0.12,
+                0.44
+              ]
+            }
+          },
+          "id" : "Tyre",
+          "name" : "Tyre"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.1272,
+                0.286,
+                0.066
+              ]
+            }
+          },
+          "id" : "Rim",
+          "name" : "Rim"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.1272,
+                0.066,
+                0.286
+              ]
+            }
+          },
+          "id" : "Rim2",
+          "name" : "Rim2"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            -0.75,
+            0.22,
+            0.7
+          ]
+        },
+        "Wheel" : {
+          "brakeTorque" : 150,
+          "handBrakeTorque" : 250,
+          "mass" : 5,
+          "power" : 0,
+          "radius" : 0.22,
+          "springHertz" : 2.2
+        }
+      },
+      "id" : "WheelL",
+      "name" : "WheelL"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Rough Stone",
+              "mesh" : "builtin://mesh/cylinder"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "rotation" : [
+                0,
+                0,
+                0.707107,
+                0.707107
+              ],
+              "scale" : [
+                0.44,
+                0.12,
+                0.44
+              ]
+            }
+          },
+          "id" : "Tyre",
+          "name" : "Tyre"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.1272,
+                0.286,
+                0.066
+              ]
+            }
+          },
+          "id" : "Rim",
+          "name" : "Rim"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.1272,
+                0.066,
+                0.286
+              ]
+            }
+          },
+          "id" : "Rim2",
+          "name" : "Rim2"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0.75,
+            0.22,
+            0.7
+          ]
+        },
+        "Wheel" : {
+          "brakeTorque" : 150,
+          "handBrakeTorque" : 250,
+          "mass" : 5,
+          "power" : 0,
+          "radius" : 0.22,
+          "springHertz" : 2.2
+        }
+      },
+      "id" : "WheelR",
+      "name" : "WheelR"
+    },
+    {
+      "children" : [
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Rough Stone",
+              "mesh" : "builtin://mesh/cylinder"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "rotation" : [
+                0,
+                0,
+                0.707107,
+                0.707107
+              ],
+              "scale" : [
+                0.24,
+                0.08,
+                0.24
+              ]
+            }
+          },
+          "id" : "Tyre",
+          "name" : "Tyre"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.0848,
+                0.156,
+                0.036
+              ]
+            }
+          },
+          "id" : "Rim",
+          "name" : "Rim"
+        },
+        {
+          "components" : {
+            "MeshRenderer" : {
+              "material" : "builtin://material/Chrome",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0,
+                0,
+                0
+              ],
+              "scale" : [
+                0.0848,
+                0.036,
+                0.156
+              ]
+            }
+          },
+          "id" : "Rim2",
+          "name" : "Rim2"
+        }
+      ],
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            0.12,
+            -3.3
+          ]
+        },
+        "Wheel" : {
+          "brakeTorque" : 0,
+          "handBrakeTorque" : 0,
+          "mass" : 2,
+          "power" : 0,
+          "radius" : 0.12,
+          "springHertz" : 2.6,
+          "steerDegrees" : -30,
+          "travel" : 0.16
+        }
+      },
+      "id" : "WheelTail",
+      "name" : "WheelTail"
+    },
+    {
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            0.5,
+            1.2
+          ]
+        }
+      },
+      "id" : "Seat",
+      "name" : "Seat"
+    },
+    {
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            1,
+            -3.6
+          ]
+        }
+      },
+      "id" : "Engine",
+      "name" : "Engine"
+    },
+    {
+      "components" : {
+        "FollowCamera" : {
+          "distance" : 11,
+          "followPitch" : true,
+          "height" : 1.6,
+          "pitchDegrees" : 8,
+          "speedDistance" : 0.1,
+          "turnSeconds" : 0.9
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            3,
+            -10
+          ]
+        }
+      },
+      "id" : "View",
+      "name" : "View"
+    }
+  ],
+  "components" : {
+    "Collider" : {
+      "halfExtents" : [
+        0.35,
+        0.4,
+        2.2
+      ],
+      "offset" : [
+        0,
+        0.85,
+        0.8
+      ]
+    },
+    "RigidBody" : {
+      "angularDamping" : 0.02,
+      "friction" : 0.3,
+      "linearDamping" : 0,
+      "mass" : 340,
+      "massOffset" : [
+        0,
+        0,
+        -0.45
+      ]
+    },
+    "Vehicle" : {
+      "airDrag" : 0.12,
+      "flies" : true,
+      "torque" : 0
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Glider",
+  "parent" : "Content/Classes/Library/Vehicle.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Glider.achscript",
+    "updateNear" : 5000
+  },
+  "values" : {
+    "leaveAt" : [
+      -1.2,
+      0.2,
+      1.2
+    ]
+  },
+  "version" : 1
+}

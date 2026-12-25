@@ -1,0 +1,155 @@
+{
+ "format": "AcheronInterface",
+ "version": 1,
+ "name": "Items",
+ "reference": [
+  1920,
+  1080
+ ],
+ "safeArea": [
+  40,
+  40
+ ],
+ "styleSheet": "Content/Interface/Default.achstyle",
+ "root": {
+  "type": "overlay",
+  "id": 1,
+  "name": "Root",
+  "anchors": [
+   0,
+   0,
+   1,
+   1
+  ],
+  "children": [
+   {
+    "type": "row",
+    "id": 2,
+    "name": "Items",
+    "anchors": [
+     0.5,
+     1,
+     0.5,
+     1
+    ],
+    "pivot": [
+     0.5,
+     1
+    ],
+    "spacing": 14,
+    "children": [
+     {
+      "type": "column",
+      "id": 10,
+      "name": "Ring Card",
+      "style": "Goal",
+      "spacing": 4,
+      "align": "center",
+      "children": [
+       {
+        "type": "thing",
+        "id": 11,
+        "name": "Ring",
+        "thing": "builtin://mesh/torus",
+        "size": [
+         170,
+         170
+        ],
+        "turnSpeed": 40,
+        "tilt": 14,
+        "material": "builtin://material/Gold"
+       },
+       {
+        "type": "text",
+        "id": 12,
+        "name": "Ring Text",
+        "text": "Ring",
+        "fontSize": 18
+       }
+      ]
+     },
+     {
+      "type": "column",
+      "id": 13,
+      "name": "Coin Card",
+      "style": "Goal",
+      "spacing": 4,
+      "align": "center",
+      "children": [
+       {
+        "type": "thing",
+        "id": 14,
+        "name": "Coin",
+        "thing": "Content/Classes/Library/Pickup.achclass",
+        "size": [
+         170,
+         170
+        ],
+        "turnSpeed": 40,
+        "tilt": 14
+       },
+       {
+        "type": "text",
+        "id": 15,
+        "name": "Coin Text",
+        "text": "Coin",
+        "fontSize": 18
+       }
+      ]
+     },
+     {
+      "type": "column",
+      "id": 16,
+      "name": "Spike Card",
+      "style": "Goal",
+      "spacing": 4,
+      "align": "center",
+      "children": [
+       {
+        "type": "thing",
+        "id": 17,
+        "name": "Spike",
+        "thing": "builtin://mesh/cone",
+        "size": [
+         170,
+         170
+        ],
+        "turnSpeed": 40,
+        "tilt": 14,
+        "material": "builtin://material/Copper",
+        "turn": 30
+       },
+       {
+        "type": "text",
+        "id": 18,
+        "name": "Spike Text",
+        "text": "Spike",
+        "fontSize": 18
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "image",
+    "id": 3,
+    "name": "Vault",
+    "texture": "live://Vault",
+    "size": [
+     320,
+     180
+    ],
+    "anchors": [
+     1,
+     0,
+     1,
+     0
+    ],
+    "pivot": [
+     1,
+     0
+    ]
+   }
+  ]
+ }
+}

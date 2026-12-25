@@ -1,0 +1,20 @@
+{
+  "format": "AcheronInterface",
+  "version": 1,
+  "name": "Map",
+  "reference": [1920, 1080],
+  "safeArea": [48, 40],
+  "styleSheet": "Content/Interface/Default.achstyle",
+  "pausesGame": true,
+  "takesInput": true,
+  "showsMouse": true,
+  "root": {
+    "type": "panel", "id": 1, "name": "Map", "style": "Window", "anchors": [0, 0, 1, 1],
+    "children": [
+      { "type": "text", "id": 2, "name": "Title", "style": "Title", "text": "Map" },
+      { "type": "map", "id": 3, "name": "Land", "follow": "player", "metres": 1000, "zoom": 1, "nearest": 80, "drag": true, "anchors": [0, 0, 1, 1], "offsets": [0, 52, 0, -40],
+        "background": "#0c0d10", "border": "#33363f", "borderWidth": 1, "fontSize": 18, "unseen": "#121419" },
+      { "type": "text", "id": 4, "name": "Hint", "style": "Hint", "text": "Move: drag or right stick     Closer: wheel or triggers     Escape: back", "anchors": [0, 1, 1, 1], "pivot": [0, 1], "size": [0, 26] }
+    ]
+  }
+}

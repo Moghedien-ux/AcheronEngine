@@ -1,0 +1,2 @@
+// A boat: a Rigid Body that floats, a Thruster in the water that steers with the wheel, and a Wing below as its keel.
+fn revs() { return 0.45 + 1.1 * abs(self.Vehicle.throttle) }

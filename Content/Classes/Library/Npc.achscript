@@ -1,0 +1,30 @@
+// Strolls around the place it was put, rests, and looks at the player who comes close.
+property walkSpeed : Float = 1.4 (min 0, max 20, label "Walk Speed (m/s)")
+property radius : Float = 6 (min 0, max 500, label "Radius")
+property rest : Float = 3 (min 0, max 600, label "Rest (s)")
+property noticeDistance : Float = 4 (min 0, max 100, label "Notices the Player (m)")
+var home = vec3(0)
+var noticed = nil
+
+on start() {
+    home = worldPos()
+    stroll()
+}
+on interrupted() { stroll() }
+fn stroll() {
+    every 0.25 s {
+        var p = player()
+        noticed = p && distanceTo(p) < noticeDistance ? p : nil
+    }
+    while (true) {
+        var way = random(0, 2 * pi)
+        var goal = home + vec3(sin(way), 0, cos(way)) * radius * sqrt(rand())
+        var giveUp = time() + 2 * radius / max(walkSpeed, 0.1) + 2
+        while (time() < giveUp && !noticed) {
+            if (goTo(goal, walkSpeed, 0.4)) { break }
+            wait 0.1 s
+        }
+        stop()
+        wait random(0.5, 1.5) * rest
+    }
+}

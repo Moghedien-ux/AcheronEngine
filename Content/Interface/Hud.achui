@@ -1,0 +1,19 @@
+{
+  "format": "AcheronInterface",
+  "version": 1,
+  "name": "Hud",
+  "reference": [1920, 1080],
+  "safeArea": [48, 40],
+  "styleSheet": "Content/Interface/Default.achstyle",
+  "root": {
+    "type": "panel", "id": 1, "name": "Hud",
+    "bindings": { "visible": "= !fact.temp.cutscene" },
+    "anchors": [0, 0, 1, 1],
+    "children": [
+      { "type": "nested", "id": 2, "name": "HealthBar", "file": "HealthBar.achui", "anchors": [0, 1, 0, 1], "pivot": [0, 1], "size": [420, 24] },
+      { "type": "nested", "id": 3, "name": "Prompt", "file": "InteractionPrompt.achui", "anchors": [0.5, 1, 0.5, 1], "pivot": [0.5, 1], "offsets": [0, -120, 0, -120] },
+      { "type": "nested", "id": 4, "name": "Goals", "file": "Goals.achui", "anchors": [1, 0, 1, 0], "pivot": [1, 0], "size": [420, 400], "bindings": { "visible": "= fact.temp.goals != nil && fact.temp.goals > 0" } },
+      { "type": "nested", "id": 5, "name": "MiniMap", "file": "MiniMap.achui", "anchors": [1, 1, 1, 1], "pivot": [1, 1], "size": [260, 260] }
+    ]
+  }
+}

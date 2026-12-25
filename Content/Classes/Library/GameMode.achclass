@@ -1,0 +1,8 @@
+{
+  "format" : "AcheronClass",
+  "name" : "GameMode",
+  "settings" : {
+    "logic" : "Content/Classes/Library/GameMode.achscript"
+  },
+  "version" : 1
+}

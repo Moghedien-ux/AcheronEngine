@@ -1,0 +1,9 @@
+{
+  "format": "AcheronTemplate",
+  "name": "Empty",
+  "description": "Ground, sun and sky.",
+  "order": 5,
+  "start": "Content/Scenes/Start.achscene",
+  "hud": "",
+  "takes": [ "Content/Interface", "Content/Languages", "Content/Classes/Library", "Content/Animations" ]
+}

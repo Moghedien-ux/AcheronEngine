@@ -1,0 +1,768 @@
+{
+  "format": "AcheronLogicGraph",
+  "links": [
+    [
+      2,
+      "then",
+      4,
+      "do"
+    ],
+    [
+      2,
+      "from",
+      3,
+      "a"
+    ],
+    [
+      3,
+      "value",
+      4,
+      "if"
+    ],
+    [
+      4,
+      "true",
+      5,
+      "do"
+    ],
+    [
+      2,
+      "from",
+      5,
+      "from"
+    ],
+    [
+      4,
+      "false",
+      7,
+      "do"
+    ],
+    [
+      6,
+      "value",
+      7,
+      "on"
+    ],
+    [
+      8,
+      "then",
+      9,
+      "do"
+    ],
+    [
+      8,
+      "on",
+      9,
+      "on"
+    ],
+    [
+      10,
+      "then",
+      11,
+      "do"
+    ],
+    [
+      12,
+      "value",
+      11,
+      "value"
+    ],
+    [
+      13,
+      "then",
+      15,
+      "do"
+    ],
+    [
+      13,
+      "on",
+      14,
+      "a"
+    ],
+    [
+      14,
+      "value",
+      15,
+      "if"
+    ],
+    [
+      15,
+      "true",
+      16,
+      "do"
+    ],
+    [
+      15,
+      "false",
+      17,
+      "do"
+    ],
+    [
+      13,
+      "on",
+      17,
+      "value"
+    ],
+    [
+      17,
+      "then",
+      18,
+      "do"
+    ],
+    [
+      19,
+      "value",
+      18,
+      "if"
+    ],
+    [
+      18,
+      "true",
+      20,
+      "do"
+    ],
+    [
+      19,
+      "value",
+      20,
+      "asset"
+    ],
+    [
+      18,
+      "false",
+      21,
+      "do"
+    ],
+    [
+      20,
+      "then",
+      21,
+      "do"
+    ],
+    [
+      13,
+      "on",
+      21,
+      "on"
+    ],
+    [
+      21,
+      "then",
+      22,
+      "do"
+    ],
+    [
+      23,
+      "value",
+      22,
+      "to"
+    ],
+    [
+      24,
+      "then",
+      26,
+      "do"
+    ],
+    [
+      25,
+      "value",
+      26,
+      "if"
+    ],
+    [
+      26,
+      "true",
+      28,
+      "do"
+    ],
+    [
+      27,
+      "value",
+      28,
+      "seconds"
+    ],
+    [
+      28,
+      "later",
+      29,
+      "do"
+    ],
+    [
+      28,
+      "then",
+      31,
+      "do"
+    ],
+    [
+      26,
+      "false",
+      31,
+      "do"
+    ],
+    [
+      30,
+      "value",
+      31,
+      "if"
+    ],
+    [
+      31,
+      "true",
+      32,
+      "do"
+    ],
+    [
+      31,
+      "false",
+      33,
+      "do"
+    ],
+    [
+      33,
+      "then",
+      35,
+      "do"
+    ],
+    [
+      34,
+      "value",
+      35,
+      "while"
+    ],
+    [
+      35,
+      "body",
+      37,
+      "do"
+    ],
+    [
+      36,
+      "result",
+      37,
+      "value"
+    ],
+    [
+      37,
+      "then",
+      38,
+      "do"
+    ],
+    [
+      38,
+      "then",
+      40,
+      "do"
+    ],
+    [
+      39,
+      "value",
+      40,
+      "value"
+    ],
+    [
+      37,
+      "value",
+      39,
+      "a"
+    ],
+    [
+      40,
+      "then",
+      43,
+      "do"
+    ],
+    [
+      41,
+      "value",
+      43,
+      "entity"
+    ],
+    [
+      42,
+      "value",
+      43,
+      "value"
+    ],
+    [
+      35,
+      "done",
+      44,
+      "do"
+    ]
+  ],
+  "nodes": [
+    {
+      "id": 1,
+      "kind": "comment",
+      "name": "A door: opens and closes on interact and activate. The class gives it a part \"Leaf\" that turns.",
+      "pos": [
+        40,
+        -60
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "message",
+      "name": "interact",
+      "params": [
+        "from"
+      ],
+      "pos": [
+        40,
+        0
+      ]
+    },
+    {
+      "id": 3,
+      "kind": "expression",
+      "name": "key != \"\" && !(a.isA(\"Player\") && a.hasItem(key))",
+      "pos": [
+        290,
+        90
+      ]
+    },
+    {
+      "id": 4,
+      "kind": "branch",
+      "pos": [
+        760,
+        0
+      ]
+    },
+    {
+      "id": 5,
+      "kind": "send",
+      "name": "locked",
+      "params": [
+        "from"
+      ],
+      "pos": [
+        980,
+        0
+      ]
+    },
+    {
+      "id": 6,
+      "kind": "expression",
+      "name": "!open",
+      "pos": [
+        760,
+        130
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "call",
+      "name": "setOpen",
+      "params": [
+        "on"
+      ],
+      "pos": [
+        980,
+        130
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "message",
+      "name": "activate",
+      "params": [
+        "on"
+      ],
+      "pos": [
+        40,
+        300
+      ]
+    },
+    {
+      "id": 9,
+      "kind": "call",
+      "name": "setOpen",
+      "params": [
+        "on"
+      ],
+      "pos": [
+        290,
+        300
+      ]
+    },
+    {
+      "id": 10,
+      "kind": "function",
+      "name": "isOpen",
+      "pos": [
+        620,
+        300
+      ]
+    },
+    {
+      "id": 11,
+      "kind": "return",
+      "pos": [
+        980,
+        300
+      ]
+    },
+    {
+      "id": 12,
+      "kind": "expression",
+      "name": "open && !moving",
+      "pos": [
+        760,
+        360
+      ]
+    },
+    {
+      "id": 13,
+      "kind": "function",
+      "name": "setOpen",
+      "params": [
+        "on"
+      ],
+      "pos": [
+        40,
+        480
+      ]
+    },
+    {
+      "id": 14,
+      "kind": "expression",
+      "name": "open == a",
+      "pos": [
+        240,
+        570
+      ]
+    },
+    {
+      "id": 15,
+      "kind": "branch",
+      "pos": [
+        440,
+        480
+      ]
+    },
+    {
+      "id": 16,
+      "kind": "return",
+      "pos": [
+        660,
+        480
+      ]
+    },
+    {
+      "id": 17,
+      "kind": "set",
+      "name": "open",
+      "pos": [
+        660,
+        600
+      ]
+    },
+    {
+      "id": 18,
+      "kind": "branch",
+      "pos": [
+        880,
+        600
+      ]
+    },
+    {
+      "id": 19,
+      "kind": "get",
+      "name": "sound",
+      "pos": [
+        660,
+        720
+      ]
+    },
+    {
+      "id": 20,
+      "kind": "call",
+      "name": "playSound",
+      "pos": [
+        1090,
+        600
+      ]
+    },
+    {
+      "id": 21,
+      "kind": "send",
+      "name": "moved",
+      "params": [
+        "on"
+      ],
+      "pos": [
+        1330,
+        680
+      ]
+    },
+    {
+      "id": 22,
+      "kind": "send",
+      "name": "swing",
+      "pos": [
+        1560,
+        680
+      ]
+    },
+    {
+      "id": 23,
+      "kind": "get",
+      "name": "self",
+      "pos": [
+        1330,
+        840
+      ]
+    },
+    {
+      "id": 24,
+      "kind": "message",
+      "name": "swing",
+      "pos": [
+        40,
+        960
+      ]
+    },
+    {
+      "id": 25,
+      "kind": "expression",
+      "name": "open && closeAfter > 0",
+      "pos": [
+        40,
+        1080
+      ]
+    },
+    {
+      "id": 26,
+      "kind": "branch",
+      "pos": [
+        300,
+        960
+      ]
+    },
+    {
+      "id": 27,
+      "kind": "expression",
+      "name": "closeAfter + seconds",
+      "pos": [
+        300,
+        1090
+      ]
+    },
+    {
+      "id": 28,
+      "kind": "after",
+      "pos": [
+        560,
+        960
+      ]
+    },
+    {
+      "id": 29,
+      "kind": "call",
+      "name": "setOpen",
+      "params": [
+        "on"
+      ],
+      "pos": [
+        780,
+        900
+      ],
+      "values": {
+        "on": false
+      }
+    },
+    {
+      "id": 30,
+      "kind": "get",
+      "name": "moving",
+      "pos": [
+        780,
+        1100
+      ]
+    },
+    {
+      "id": 31,
+      "kind": "branch",
+      "pos": [
+        1000,
+        1000
+      ]
+    },
+    {
+      "id": 32,
+      "kind": "return",
+      "pos": [
+        1220,
+        940
+      ]
+    },
+    {
+      "id": 33,
+      "kind": "set",
+      "name": "moving",
+      "pos": [
+        1220,
+        1060
+      ],
+      "values": {
+        "value": true
+      }
+    },
+    {
+      "id": 34,
+      "kind": "expression",
+      "name": "angle != (open ? openAngle : 0)",
+      "pos": [
+        1220,
+        1190
+      ]
+    },
+    {
+      "id": 35,
+      "kind": "while",
+      "pos": [
+        1560,
+        1060
+      ]
+    },
+    {
+      "id": 36,
+      "kind": "call",
+      "name": "time",
+      "pos": [
+        1560,
+        1210
+      ]
+    },
+    {
+      "id": 37,
+      "kind": "keep",
+      "pos": [
+        1780,
+        1000
+      ]
+    },
+    {
+      "id": 38,
+      "kind": "waitFrame",
+      "pos": [
+        2000,
+        1000
+      ]
+    },
+    {
+      "id": 39,
+      "kind": "expression",
+      "name": "approach(angle, open ? openAngle : 0, abs(openAngle) / max(seconds, 0.01) * (time() - a))",
+      "pos": [
+        1780,
+        1130
+      ]
+    },
+    {
+      "id": 40,
+      "kind": "set",
+      "name": "angle",
+      "pos": [
+        2600,
+        1000
+      ]
+    },
+    {
+      "id": 41,
+      "kind": "get",
+      "name": "Leaf",
+      "pos": [
+        2600,
+        1130
+      ]
+    },
+    {
+      "id": 42,
+      "kind": "expression",
+      "name": "vec3(0, angle, 0)",
+      "pos": [
+        2600,
+        1210
+      ]
+    },
+    {
+      "id": 43,
+      "kind": "setField",
+      "name": "Transform.rotation",
+      "pos": [
+        2860,
+        1000
+      ]
+    },
+    {
+      "id": 44,
+      "kind": "set",
+      "name": "moving",
+      "pos": [
+        1780,
+        1300
+      ],
+      "values": {
+        "value": false
+      }
+    }
+  ],
+  "properties": [
+    {
+      "default": 90,
+      "label": "Open Angle",
+      "max": 180,
+      "min": -180,
+      "name": "openAngle",
+      "tooltip": "How far it opens, in degrees",
+      "type": "Float"
+    },
+    {
+      "default": 0.80000000000000004,
+      "label": "Seconds",
+      "max": 10,
+      "min": 0.050000000000000003,
+      "name": "seconds",
+      "tooltip": "How long it takes to open",
+      "type": "Float"
+    },
+    {
+      "default": 0,
+      "label": "Close After",
+      "max": 600,
+      "min": 0,
+      "name": "closeAfter",
+      "tooltip": "Seconds until it closes by itself; 0 = never",
+      "type": "Float"
+    },
+    {
+      "label": "Key",
+      "name": "key",
+      "tooltip": "The item a player needs to carry; empty = none",
+      "type": "String"
+    },
+    {
+      "asset": "Audio",
+      "label": "Sound",
+      "name": "sound",
+      "type": "Asset"
+    }
+  ],
+  "variables": [
+    {
+      "name": "open",
+      "value": false
+    },
+    {
+      "name": "angle",
+      "value": 0
+    },
+    {
+      "name": "moving",
+      "value": false
+    }
+  ],
+  "version": 1
+}

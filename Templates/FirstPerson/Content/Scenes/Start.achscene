@@ -1,0 +1,21 @@
+{
+ "entities" : [
+  { "children" : [], "name" : "Floor", "uuid" : "0000000000007001", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Prototype Grid", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ 0, -0.5, 0 ], "scale" : [ 60, 1, 60 ] } } },
+  { "children" : [], "name" : "Block 1", "uuid" : "0000000000007002", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ 6, 1, 6 ], "scale" : [ 3, 2, 6 ] } } },
+  { "children" : [], "name" : "Block 2", "uuid" : "0000000000007003", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ -7, 1.5, 9 ], "scale" : [ 6, 3, 2 ] } } },
+  { "children" : [], "name" : "Block 3", "uuid" : "0000000000007004", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ -10, 1, -3 ], "scale" : [ 2, 2, 8 ] } } },
+  { "children" : [], "name" : "Step 1", "uuid" : "0000000000007005", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Wood", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ 6, 0.2, 1.2 ], "scale" : [ 3, 0.4, 0.6 ] } } },
+  { "children" : [], "name" : "Step 2", "uuid" : "0000000000007006", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Wood", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ 6, 0.4, 1.8 ], "scale" : [ 3, 0.8, 0.6 ] } } },
+  { "children" : [], "name" : "Step 3", "uuid" : "0000000000007007", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Wood", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ 6, 0.6, 2.4 ], "scale" : [ 3, 1.2, 0.6 ] } } },
+  { "children" : [], "name" : "Step 4", "uuid" : "0000000000007008", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Wood", "mesh" : "builtin://mesh/cube" }, "Transform" : { "position" : [ 6, 0.8, 2.85 ], "scale" : [ 3, 1.6, 0.3 ] } } },
+  { "children" : [], "name" : "Crate 1", "uuid" : "0000000000007009", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Wood", "mesh" : "builtin://mesh/cube" }, "RigidBody" : { "mass" : 15 }, "Transform" : { "position" : [ 1.5, 0.45, 5 ], "scale" : [ 0.9, 0.9, 0.9 ] } } },
+  { "children" : [], "name" : "Crate 2", "uuid" : "000000000000700a", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Wood", "mesh" : "builtin://mesh/cube" }, "RigidBody" : { "mass" : 15 }, "Transform" : { "position" : [ 2.6, 0.45, 5.2 ], "scale" : [ 0.9, 0.9, 0.9 ] } } },
+  { "children" : [], "name" : "Crate 3", "uuid" : "000000000000700b", "components" : { "Collider" : {}, "MeshRenderer" : { "material" : "builtin://material/Wood", "mesh" : "builtin://mesh/cube" }, "RigidBody" : { "mass" : 15 }, "Transform" : { "position" : [ 2, 1.36, 5.1 ], "scale" : [ 0.9, 0.9, 0.9 ] } } },
+  { "class" : "Content/Classes/Library/PlayerStart.achclass", "children" : [], "name" : "Player Start", "uuid" : "000000000000700c", "components" : { "Transform" : { "position" : [ 0, 0.02, -4 ], "scale" : [ 1, 1, 1 ] } } },
+  { "class" : "Content/Classes/Library/GameMode.achclass", "children" : [], "name" : "Game Mode", "uuid" : "000000000000700d", "components" : { "Transform" : { "position" : [ 0, 0, 0 ], "scale" : [ 1, 1, 1 ] } }, "values" : { "playerClass" : "Content/Classes/Hero.achclass" } },
+  { "children" : [], "name" : "Sun", "uuid" : "000000000000700e", "components" : { "Light" : { "intensity" : 5, "type" : 0 }, "Transform" : { "rotation" : [ 0.33, -0.35, 0.13, 0.865 ] } } },
+  { "children" : [], "name" : "Environment", "uuid" : "000000000000700f", "components" : { "Environment" : {}, "Transform" : {} } }
+ ],
+ "format" : "AcheronScene",
+ "version" : 1
+}

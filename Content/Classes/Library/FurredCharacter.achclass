@@ -1,0 +1,90 @@
+{
+  "abstract" : true,
+  "children" : [
+    {
+      "components" : {
+        "Fur" : {},
+        "MeshRenderer" : {
+          "material" : "builtin://material/Creature Skin",
+          "mesh" : "builtin://mesh/creature"
+        },
+        "SkinnedMesh" : {
+          "animGraph" : "Content/Animations/HeroLocomotion.achanimgraph",
+          "clip" : "builtin://anim/creature_idle",
+          "skeleton" : "builtin://skeleton/creature",
+          "useAnimGraph" : true
+        }
+      },
+      "id" : "Creature Body",
+      "name" : "Creature Body"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Creature Eye",
+          "mesh" : "builtin://mesh/creature_eyes"
+        },
+        "SkinnedMesh" : {
+          "animGraph" : "Content/Animations/HeroLocomotion.achanimgraph",
+          "clip" : "builtin://anim/creature_idle",
+          "skeleton" : "builtin://skeleton/creature",
+          "useAnimGraph" : true
+        }
+      },
+      "id" : "Creature Eyes",
+      "name" : "Creature Eyes"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Creature Enamel",
+          "mesh" : "builtin://mesh/creature_teeth"
+        },
+        "SkinnedMesh" : {
+          "animGraph" : "Content/Animations/HeroLocomotion.achanimgraph",
+          "clip" : "builtin://anim/creature_idle",
+          "skeleton" : "builtin://skeleton/creature",
+          "useAnimGraph" : true
+        }
+      },
+      "id" : "Creature Teeth",
+      "name" : "Creature Teeth"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Creature Tongue",
+          "mesh" : "builtin://mesh/creature_tongue"
+        },
+        "SkinnedMesh" : {
+          "animGraph" : "Content/Animations/HeroLocomotion.achanimgraph",
+          "clip" : "builtin://anim/creature_idle",
+          "skeleton" : "builtin://skeleton/creature",
+          "useAnimGraph" : true
+        }
+      },
+      "id" : "Creature Tongue",
+      "name" : "Creature Tongue"
+    }
+  ],
+  "components" : {
+    "CharacterController" : {
+      "acceleration" : 7,
+      "enablePlayerInput" : false,
+      "gravity" : -18,
+      "height" : 1.64999998,
+      "jumpSpeed" : 6.19999981,
+      "moveSpeed" : 4.4000001,
+      "radius" : 0.300000012,
+      "sprintMultiplier" : 1.64999998,
+      "stepOffset" : 0.379999995,
+      "turnSpeedDegrees" : 620,
+      "walkSpeed" : 1.60000002
+    },
+    "Hero" : {}
+  },
+  "format" : "AcheronClass",
+  "name" : "FurredCharacter",
+  "parent" : "Content/Classes/Library/Character.achclass",
+  "version" : 1
+}

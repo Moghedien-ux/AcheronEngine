@@ -1,0 +1,58 @@
+// Lives a day at the places around it: benches, tools, beds are entities with Place To Use. Runs from what makes it afraid.
+property workFrom : Float = 7 (min 0, max 24, label "Works from (h)")
+property workTo : Float = 17 (min 0, max 24, label "Works to (h)")
+property sleepFrom : Float = 22 (min 0, max 24, label "Sleeps from (h)")
+property sleepTo : Float = 6 (min 0, max 24, label "Sleeps to (h)")
+property within : Float = 60 (min 1, max 500, label "Places within (m)")
+property walkSpeed : Float = 1.4 (min 0, max 20, label "Walk Speed (m/s)")
+property runSpeed : Float = 4.5 (min 0, max 20, label "Run Speed (m/s)")
+var home = vec3(0)
+var used = 0         // how many places it has used
+var scared = 0       // until when
+
+on start() { home = worldPos(); look(); every 1 s { look() } }
+on interrupted() { every 1 s { look() } }
+on heardNoise(place) { if (distanceTo(place) < 12) { scared = time() + 6; know("afraid", true) } }
+fn within24(h, a, b) { return a <= b ? h >= a && h < b : h >= a || h < b }
+fn look() {
+    var h = hour()
+    know("now", within24(h, sleepFrom, sleepTo) ? "sleep" : within24(h, workFrom, workTo) ? "work" : h >= workTo ? "meet" : "free")
+    know("afraid", time() < scared || enemy() ? true : nil)
+}
+fn endTask(task, how) { leavePlace(); stopMoving(); stop() }
+
+fn walkTo(place, speed, near) {
+    NavAgent.speed = speed
+    NavAgent.stopDistance = near
+    moveTo(place)
+    wait 0.05 s
+    while (isMoving()) { wait 0.1 s }
+    return length(flat(vectorTo(place))) < near + 1
+}
+// Goes to a free place of this kind, stays a while, goes to the next. When all are taken it walks about nearby.
+fn spend(kind) {
+    while (true) {
+        var place = claimPlace(kind, within)
+        if (place && walkTo(placeSpot(place), walkSpeed, 0.4)) {
+            var seconds = usePlace()
+            used += 1
+            wait seconds
+            leavePlace()
+        }
+        else { leavePlace(); aWalk(); wait 1 s }
+    }
+}
+fn aWalk() {
+    var place = bestPlace("around self 12; far self 8; within a 25; apart 2; reachable 2", home)
+    if (place) { walkTo(place, walkSpeed, 0.5) }
+}
+fn strollAbout() { while (true) { aWalk(); wait random(1, 4) } }
+fn runAway() {
+    var from = enemyPlace()
+    if (!from) { from = noisePlace() }
+    if (!from) { from = worldPos() }
+    var place = bestPlace("around self 25; far a 10; hidden a; reachable 3", from)
+    if (!place) { place = bestPlace("around self 25; far a 10; reachable 3", from) }
+    if (place) { walkTo(place, runSpeed, 0.6) }
+    wait 2 s
+}

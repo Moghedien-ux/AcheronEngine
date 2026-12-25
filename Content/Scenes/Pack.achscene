@@ -1,0 +1,164 @@
+{
+ "entities" : [
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ 0, -0.5, 0 ], "scale" : [ 80, 1, 80 ] }
+   },
+   "name" : "Floor",
+   "uuid" : "000000000000e100"
+  },
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ -3, 1.5, -13 ], "scale" : [ 18, 3, 0.8 ] }
+   },
+   "name" : "Long Wall",
+   "uuid" : "000000000000e101"
+  },
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ -13, 1.5, -4 ], "scale" : [ 0.8, 3, 14 ] }
+   },
+   "name" : "Wall West",
+   "uuid" : "000000000000e102"
+  },
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ 13, 1.5, -2 ], "scale" : [ 0.8, 3, 16 ] }
+   },
+   "name" : "Wall East",
+   "uuid" : "000000000000e103"
+  },
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ 10, 1.7, 15 ], "scale" : [ 9, 3.4, 0.6 ] }
+   },
+   "name" : "House North",
+   "uuid" : "000000000000e104"
+  },
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ 14.2, 1.7, 11 ], "scale" : [ 0.6, 3.4, 8 ] }
+   },
+   "name" : "House East",
+   "uuid" : "000000000000e105"
+  },
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ 11.7, 1.7, 7.2 ], "scale" : [ 5.4, 3.4, 0.6 ] }
+   },
+   "name" : "House South",
+   "uuid" : "000000000000e106"
+  },
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ -7, 0.5, 4 ], "scale" : [ 5, 1, 0.6 ] }
+   },
+   "name" : "Low Wall",
+   "uuid" : "000000000000e107"
+  },
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ 4, 1.3, -5 ], "scale" : [ 2.2, 2.6, 2.2 ] }
+   },
+   "name" : "Block",
+   "uuid" : "000000000000e108"
+  },
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ -5, 1.3, 14 ], "scale" : [ 3, 2.6, 1.6 ] }
+   },
+   "name" : "Block 2",
+   "uuid" : "000000000000e109"
+  },
+  {
+   "children" : [],
+   "components" : {
+    "Collider" : {},
+    "MeshRenderer" : { "material" : "builtin://material/Rough Stone", "mesh" : "builtin://mesh/cube" },
+    "Transform" : { "position" : [ 0, 1.5, 26 ], "scale" : [ 40, 3, 0.8 ] }
+   },
+   "name" : "North Wall",
+   "uuid" : "000000000000e10a"
+  },
+  {
+   "class" : "Content/Classes/Library/PlayerFighter.achclass",
+   "components" : { "Transform" : { "position" : [ 9, 0, -20 ], "rotation" : [ 0, 0.0000, 0, 1.0000 ] } },
+   "name" : "Player",
+   "uuid" : "000000000000e10b"
+  },
+  {
+   "class" : "Content/Classes/Library/Hunter.achclass",
+   "components" : { "Transform" : { "position" : [ -3, 0, 8 ], "rotation" : [ 0, 1.0000, 0, 0.0000 ] } },
+   "name" : "Hunter 1",
+   "uuid" : "000000000000e10c"
+  },
+  {
+   "class" : "Content/Classes/Library/Hunter.achclass",
+   "components" : { "Transform" : { "position" : [ 2, 0, 10 ], "rotation" : [ 0, 0.9659, 0, 0.2588 ] } },
+   "name" : "Hunter 2",
+   "uuid" : "000000000000e10d"
+  },
+  {
+   "class" : "Content/Classes/Library/Hunter.achclass",
+   "components" : { "Transform" : { "position" : [ 6, 0, 5 ], "rotation" : [ 0, 0.9848, 0, -0.1736 ] } },
+   "name" : "Hunter 3",
+   "uuid" : "000000000000e10e"
+  },
+  {
+   "class" : "Content/Classes/Library/Hunter.achclass",
+   "components" : { "Transform" : { "position" : [ -2, 0, 16 ], "rotation" : [ 0, 0.1736, 0, 0.9848 ] } },
+   "name" : "Hunter 4",
+   "uuid" : "000000000000e10f"
+  },
+  {
+   "children" : [],
+   "components" : { "Light" : { "intensity" : 5, "type" : 0 }, "Transform" : { "rotation" : [ 0.33, -0.35, 0.13, 0.865 ] } },
+   "name" : "Sun",
+   "uuid" : "000000000000e110"
+  },
+  {
+   "children" : [],
+   "components" : { "Environment" : {}, "Transform" : {} },
+   "name" : "Environment",
+   "uuid" : "000000000000e111"
+  },
+  {
+   "children" : [],
+   "components" : { "Camera" : { "primary" : true }, "Transform" : { "position" : [ 9, 3, -26 ], "rotation" : [ 0.1, 0, 0, 0.995 ] } },
+   "name" : "Main Camera",
+   "uuid" : "000000000000e112"
+  }
+ ],
+ "format" : "AcheronScene",
+ "version" : 1
+}

@@ -1,0 +1,9 @@
+{
+  "format": "AcheronTemplate",
+  "name": "2D from the Side",
+  "description": "Drawn frames and painted tiles in a flat picture, with walls to jump on.",
+  "order": 4,
+  "start": "Content/Scenes/Start.achscene",
+  "hud": "",
+  "takes": [ "Content/Interface", "Content/Languages", "Content/Classes/Library", "Content/Animations", "Content/Sprites/Examples", "Content/Classes/Examples/SideRunner.achclass", "Content/Classes/Examples/SideRunner.achscript", { "from": "Content/Scenes/SideView.achscene", "to": "Content/Scenes/Start.achscene" } ]
+}

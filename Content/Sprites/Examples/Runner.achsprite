@@ -1,0 +1,75 @@
+{
+  "animations": [
+    {
+      "frames": [
+        0,
+        1
+      ],
+      "name": "Idle",
+      "speed": 1.60000002
+    },
+    {
+      "frames": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "name": "Walk",
+      "speed": 13
+    },
+    {
+      "frames": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "name": "Run",
+      "speed": 19
+    },
+    {
+      "frames": [
+        2
+      ],
+      "loops": false,
+      "name": "Jump"
+    },
+    {
+      "frames": [
+        3
+      ],
+      "name": "Fall"
+    },
+    {
+      "frames": [
+        16,
+        17,
+        18,
+        19,
+        16,
+        17,
+        18,
+        19
+      ],
+      "loops": false,
+      "name": "Wave",
+      "speed": 9
+    }
+  ],
+  "format": "AcheronSprite",
+  "frameHeight": 28,
+  "frameWidth": 24,
+  "image": "Content/Sprites/Examples/Runner.png",
+  "pivotY": 0.0357142873,
+  "pixelsPerMetre": 16,
+  "version": 1
+}

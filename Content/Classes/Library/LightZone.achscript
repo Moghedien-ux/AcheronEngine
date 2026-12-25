@@ -1,0 +1,21 @@
+// Fades the light "Lamp" in while somebody is inside. Also by activate(on).
+property intensity : Float = 40 (min 0, max 100000, label "Intensity")
+property fadeSeconds : Float = 0.8 (min 0, max 60, label "Fade (s)")
+var goal = 0
+var fading = false
+
+fn entered(who) { send self.activate(true); super.entered(who) }
+fn left(who) { send self.activate(false); super.left(who) }
+
+on activate(on) {
+    goal = on ? intensity : 0
+    if (fading) { return }
+    fading = true
+    while (Lamp.Light.intensity != goal) {
+        var before = time()
+        wait
+        Lamp.Light.intensity = approach(Lamp.Light.intensity, goal, intensity / max(fadeSeconds, 0.01) * (time() - before))
+    }
+    fading = false
+}
+on interrupted() { fading = false; send self.activate(goal > 0) }

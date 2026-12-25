@@ -1,0 +1,51 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "Camera" : {
+          "blendSeconds" : 1.2,
+          "fov" : 50,
+          "primary" : false
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            4,
+            -7
+          ],
+          "rotation" : [
+            0.2,
+            0,
+            0,
+            0.98
+          ]
+        }
+      },
+      "id" : "View",
+      "name" : "View"
+    }
+  ],
+  "components" : {
+    "Collider" : {
+      "halfExtents" : [
+        4,
+        2,
+        4
+      ],
+      "isTrigger" : true,
+      "offset" : [
+        0,
+        2,
+        0
+      ]
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "CameraZone",
+  "parent" : "Content/Classes/Library/Trigger.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/CameraZone.achscript",
+    "network" : 2
+  },
+  "version" : 1
+}

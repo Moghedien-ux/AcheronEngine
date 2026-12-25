@@ -1,0 +1,33 @@
+{
+  "format": "AcheronWeather",
+  "version": 1,
+  "data": {
+    "clouds": 1,
+    "cloudType": 0.35,
+    "cloudDensity": 0.08,
+    "cirrus": 0,
+    "sun": 0.2,
+    "fog": 0.06,
+    "fogHeight": 160,
+    "fogNoise": 0.95,
+    "fogColor": [
+      0.86,
+      0.9,
+      0.96
+    ],
+    "wind": 26,
+    "sunTint": [
+      0.8,
+      0.9,
+      1.08
+    ],
+    "greyLight": 1,
+    "brightness": 0.2,
+    "flakes": 1,
+    "flakeSize": 14,
+    "flakeFall": 2.2,
+    "flakeDrift": 0.85,
+    "snowCover": 1,
+    "coverMinutes": 2
+  }
+}

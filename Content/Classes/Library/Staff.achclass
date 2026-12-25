@@ -1,0 +1,111 @@
+{
+  "children" : [
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Combat Staff Bronze",
+          "mesh" : "builtin://mesh/combat_staff"
+        }
+      },
+      "id" : "Shaft",
+      "name" : "Shaft"
+    },
+    {
+      "components" : {
+        "MeshRenderer" : {
+          "material" : "builtin://material/Combat Staff Core",
+          "mesh" : "builtin://mesh/combat_staff_core"
+        }
+      },
+      "id" : "Core",
+      "name" : "Core"
+    },
+    {
+      "components" : {
+        "ParticleEmitter" : {
+          "additive" : true,
+          "colorEnd" : [
+            0.88,
+            0.08,
+            0.01
+          ],
+          "colorStart" : [
+            1,
+            0.56,
+            0.12
+          ],
+          "emissionRate" : 0,
+          "emissive" : 1.8,
+          "lifetimeMax" : 0.24,
+          "lifetimeMin" : 0.2,
+          "maxParticles" : 256,
+          "playing" : false,
+          "ribbonBladeLength" : 0.44,
+          "ribbonMode" : 1,
+          "ribbonSegmentLength" : 0.03,
+          "ribbonUvScale" : 0.85,
+          "sizeEnd" : 0.03,
+          "sizeStart" : 0.2
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            1.05,
+            0
+          ]
+        }
+      },
+      "id" : "Trail",
+      "name" : "Trail"
+    }
+  ],
+  "components" : {
+    "AttachToBone" : {
+      "bone" : "HandR",
+      "gripAxis" : [
+        0.0885,
+        0.0836,
+        0.9926
+      ],
+      "gripBone" : "HandL",
+      "gripPalm" : [
+        -0.0337,
+        -0.0729,
+        0.0091
+      ],
+      "gripPoint" : [
+        0,
+        0.4,
+        0
+      ],
+      "offset" : [
+        0.0337,
+        -0.0729,
+        0.0091
+      ],
+      "rotation" : [
+        1.96,
+        -94.93,
+        -85.2
+      ]
+    },
+    "HitVolume" : {
+      "from" : [
+        0,
+        0.25,
+        0
+      ],
+      "hitsGround" : true,
+      "radius" : 0.07,
+      "to" : [
+        0,
+        1.32,
+        0
+      ],
+      "window" : "hit"
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Staff",
+  "version" : 1
+}

@@ -1,0 +1,20 @@
+{
+  "format": "AcheronStyle",
+  "version": 1,
+  "name": "Default",
+  "styles": {
+    "Window": { "background": "#18191df2", "border": "#0a0a0c", "borderWidth": 1, "radius": 8, "padding": [24, 20, 24, 20], "spacing": 10 },
+    "Title": { "text": "#ffffff", "fontSize": 28 },
+    "Hint": { "text": "#8c919b", "fontSize": 16 },
+    "Text": { "text": "#dee0e6", "fontSize": 18 },
+    "Button": { "background": "#2f313a", "hovered": "#40434f", "pressed": "#23252c", "disabled": "#1d1e23", "selected": "#96521a", "focused": "#e88024", "text": "#f0f2f6", "border": "#0a0a0c", "borderWidth": 1, "radius": 5, "fontSize": 18, "padding": [14, 7, 14, 7] },
+    "Row": { "spacing": 8 },
+    "Checkbox": { "hovered": "#ffffff14", "fill": "#e88024", "radius": 4, "fontSize": 18, "padding": [10, 5, 10, 5] },
+    "Slider": { "hovered": "#ffffff14", "fill": "#e88024", "radius": 4, "fontSize": 18, "padding": [10, 5, 10, 5] },
+    "Choice": { "hovered": "#ffffff14", "fill": "#e88024", "radius": 4, "fontSize": 18, "padding": [10, 5, 10, 5] },
+    "Bar": { "background": "#00000099", "fill": "#d04030", "fillDelay": "#ffffffaa", "border": "#000000", "borderWidth": 2, "radius": 6, "fontSize": 16 },
+    "Prompt": { "background": "#101014cc", "border": "#e88024", "borderWidth": 1, "radius": 6, "padding": [18, 8, 18, 8], "fontSize": 20 },
+    "Talk": { "background": "#101014e0", "border": "#e88024", "borderWidth": 1, "radius": 10, "padding": [30, 20, 30, 16], "spacing": 8 },
+    "Goal": { "background": "#10101499", "border": "#00000000", "borderWidth": 0, "radius": 6, "padding": [14, 8, 14, 8], "spacing": 10 }
+  }
+}

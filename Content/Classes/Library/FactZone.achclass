@@ -1,0 +1,24 @@
+{
+  "components" : {
+    "Collider" : {
+      "halfExtents" : [
+        4,
+        2,
+        4
+      ],
+      "isTrigger" : true,
+      "offset" : [
+        0,
+        2,
+        0
+      ]
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "FactZone",
+  "parent" : "Content/Classes/Library/Trigger.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/FactZone.achscript"
+  },
+  "version" : 1
+}

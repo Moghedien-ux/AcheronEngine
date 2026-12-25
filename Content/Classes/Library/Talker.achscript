@@ -1,0 +1,22 @@
+// Somebody or something the player can talk to. Put it where the character stands, choose that character in Body, and make a child
+// class with its own interact(from) for a real conversation:
+//     override on interact(from) {
+//         meet(from)
+//         say "Good morning."
+//         choice { "Who are you?" { say "Nobody." }  "Goodbye" {} }
+//     }
+property speakerName : String = "" (label "Name", tooltip "Above what it says; empty = the name of the entity")
+property body : Entity (label "Body", tooltip "The character that speaks; it looks at the player")
+property says : String = "Hello." (label "Says")
+
+on interact(from) {
+    meet(from)
+    say says
+}
+on update(dt) { if (body && isValid(body)) { teleport(body.worldPos()) } }
+
+// The two turn to each other.
+fn meet(other) {
+    if (body && isValid(body)) { body.face(other.worldPos()) }
+    other.face(worldPos())
+}

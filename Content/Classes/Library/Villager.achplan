@@ -1,0 +1,13 @@
+// A day: what it does at an hour is in its properties, where it does it are the entities with Place To Use around it.
+live:
+    when afraid          -> run away
+    when now == "sleep"  -> sleep
+    when now == "work"   -> work
+    when now == "meet"   -> meet
+    else                 -> stroll
+
+run away:   runAway()
+sleep:      spend("sleep")   while now == "sleep"
+work:       spend("work")    while now == "work"
+meet:       spend("sit")     while now == "meet"
+stroll:     strollAbout()

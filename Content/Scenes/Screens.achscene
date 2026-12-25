@@ -1,0 +1,1029 @@
+{
+ "format": "AcheronScene",
+ "version": 1,
+ "entities": [
+  {
+   "name": "Night",
+   "uuid": "0000000026d91000",
+   "components": {
+    "Transform": {},
+    "Environment": {
+     "timeOfDayEnabled": true,
+     "timeOfDay": 0.5,
+     "volumetricClouds": false,
+     "fogDensityV": 0.02,
+     "exposure": -1.2,
+     "autoExposure": false
+    }
+   }
+  },
+  {
+   "name": "Floor",
+   "uuid": "0000000026d91001",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      -0.1,
+      0
+     ],
+     "scale": [
+      9,
+      0.2,
+      7
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Wood"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Ceiling",
+   "uuid": "0000000026d91002",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      3.6,
+      0
+     ],
+     "scale": [
+      9,
+      0.2,
+      7
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026d91003",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      1.75,
+      3.5
+     ],
+     "scale": [
+      9,
+      3.5,
+      0.2
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026d91004",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      1.75,
+      -3.5
+     ],
+     "scale": [
+      9,
+      3.5,
+      0.2
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026d91005",
+   "components": {
+    "Transform": {
+     "position": [
+      -4.5,
+      1.75,
+      0
+     ],
+     "scale": [
+      0.2,
+      3.5,
+      7
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026d91006",
+   "components": {
+    "Transform": {
+     "position": [
+      4.5,
+      1.75,
+      0
+     ],
+     "scale": [
+      0.2,
+      3.5,
+      7
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Floor",
+   "uuid": "0000000026d91007",
+   "components": {
+    "Transform": {
+     "position": [
+      30,
+      -0.1,
+      0
+     ],
+     "scale": [
+      8,
+      0.2,
+      8
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Wood"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Ceiling",
+   "uuid": "0000000026d91008",
+   "components": {
+    "Transform": {
+     "position": [
+      30,
+      3.6,
+      0
+     ],
+     "scale": [
+      8,
+      0.2,
+      8
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026d91009",
+   "components": {
+    "Transform": {
+     "position": [
+      30,
+      1.75,
+      4
+     ],
+     "scale": [
+      8,
+      3.5,
+      0.2
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026d9100a",
+   "components": {
+    "Transform": {
+     "position": [
+      30,
+      1.75,
+      -4
+     ],
+     "scale": [
+      8,
+      3.5,
+      0.2
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026d9100b",
+   "components": {
+    "Transform": {
+     "position": [
+      26,
+      1.75,
+      0
+     ],
+     "scale": [
+      0.2,
+      3.5,
+      8
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Wall",
+   "uuid": "0000000026d9100c",
+   "components": {
+    "Transform": {
+     "position": [
+      34,
+      1.75,
+      0
+     ],
+     "scale": [
+      0.2,
+      3.5,
+      8
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Room Lamp",
+   "uuid": "0000000026d9100d",
+   "components": {
+    "Transform": {
+     "position": [
+      -2.6,
+      3.1,
+      -1
+     ]
+    },
+    "Light": {
+     "type": 1,
+     "castShadows": true,
+     "intensity": 7,
+     "color": [
+      1,
+      0.78,
+      0.55
+     ],
+     "range": 12
+    }
+   }
+  },
+  {
+   "name": "Vault Lamp",
+   "uuid": "0000000026d9100e",
+   "components": {
+    "Transform": {
+     "position": [
+      28.5,
+      3.1,
+      -1.5
+     ]
+    },
+    "Light": {
+     "type": 1,
+     "castShadows": true,
+     "intensity": 26,
+     "color": [
+      0.8,
+      0.92,
+      1
+     ],
+     "range": 12
+    }
+   }
+  },
+  {
+   "name": "Vault Lamp 2",
+   "uuid": "0000000026d9100f",
+   "components": {
+    "Transform": {
+     "position": [
+      32,
+      2.6,
+      2.4
+     ]
+    },
+    "Light": {
+     "type": 1,
+     "castShadows": true,
+     "intensity": 14,
+     "color": [
+      1,
+      0.6,
+      0.3
+     ],
+     "range": 12
+    }
+   }
+  },
+  {
+   "name": "Plinth",
+   "uuid": "0000000026d91010",
+   "components": {
+    "Transform": {
+     "position": [
+      30,
+      0.5,
+      1
+     ],
+     "scale": [
+      0.8,
+      1,
+      0.8
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Treasure",
+   "uuid": "0000000026d91011",
+   "components": {
+    "Transform": {
+     "position": [
+      30,
+      1.45,
+      1
+     ],
+     "scale": [
+      0.6,
+      0.6,
+      0.6
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/torus",
+     "material": "builtin://material/Gold"
+    },
+    "Script": {
+     "inlineSource": "on update(dt) { rotate(vec3(1, 0, 0), 60 * dt) }"
+    }
+   }
+  },
+  {
+   "name": "Vase",
+   "uuid": "0000000026d91012",
+   "components": {
+    "Transform": {
+     "position": [
+      27.4,
+      0.45,
+      3
+     ],
+     "scale": [
+      0.45,
+      0.9,
+      0.45
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cylinder",
+     "material": "builtin://material/Copper"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Vase",
+   "uuid": "0000000026d91013",
+   "components": {
+    "Transform": {
+     "position": [
+      28.7,
+      0.45,
+      3
+     ],
+     "scale": [
+      0.45,
+      0.9,
+      0.45
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cone",
+     "material": "builtin://material/Blue Plastic"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Vase",
+   "uuid": "0000000026d91014",
+   "components": {
+    "Transform": {
+     "position": [
+      30,
+      0.45,
+      3
+     ],
+     "scale": [
+      0.45,
+      0.9,
+      0.45
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cylinder",
+     "material": "builtin://material/Chrome"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Vase",
+   "uuid": "0000000026d91015",
+   "components": {
+    "Transform": {
+     "position": [
+      31.299999999999997,
+      0.45,
+      3
+     ],
+     "scale": [
+      0.45,
+      0.9,
+      0.45
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cone",
+     "material": "builtin://material/Red Plastic"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Vase",
+   "uuid": "0000000026d91016",
+   "components": {
+    "Transform": {
+     "position": [
+      32.6,
+      0.45,
+      3
+     ],
+     "scale": [
+      0.45,
+      0.9,
+      0.45
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cylinder",
+     "material": "builtin://material/Gold"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Vault Camera High",
+   "uuid": "0000000026d91017",
+   "components": {
+    "Transform": {
+     "position": [
+      26.6,
+      3.1,
+      -3.4
+     ],
+     "rotation": [
+      0.19658436575245336,
+      0.31845370915760085,
+      -0.06768942546960487,
+      0.9248567261717172
+     ]
+    },
+    "Camera": {
+     "primary": false,
+     "fov": 70
+    }
+   }
+  },
+  {
+   "name": "Vault Camera Near",
+   "uuid": "0000000026d91018",
+   "components": {
+    "Transform": {
+     "position": [
+      31.4,
+      1.7,
+      -0.6
+     ],
+     "rotation": [
+      0.04917971188326851,
+      -0.3415514166060052,
+      0.017899951255297575,
+      0.9384048047077379
+     ]
+    },
+    "Camera": {
+     "primary": false,
+     "fov": 45
+    }
+   }
+  },
+  {
+   "name": "Desk",
+   "uuid": "0000000026d91019",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      0.72,
+      2.7
+     ],
+     "scale": [
+      4.6,
+      0.06,
+      1
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Wood"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Desk Side",
+   "uuid": "0000000026d9101a",
+   "components": {
+    "Transform": {
+     "position": [
+      -2.2,
+      0.35,
+      2.7
+     ],
+     "scale": [
+      0.06,
+      0.7,
+      1
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Wood"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Desk Side",
+   "uuid": "0000000026d9101b",
+   "components": {
+    "Transform": {
+     "position": [
+      2.2,
+      0.35,
+      2.7
+     ],
+     "scale": [
+      0.06,
+      0.7,
+      1
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Wood"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Monitor High",
+   "uuid": "0000000026d9101c",
+   "components": {
+    "Transform": {
+     "position": [
+      -1.25,
+      1.2,
+      2.9
+     ],
+     "scale": [
+      1.12,
+      0.63,
+      0.04
+     ],
+     "rotation": [
+      0,
+      -0.12186934340514748,
+      0,
+      0.992546151641322
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Chrome"
+    },
+    "Screen": {
+     "shows": 0,
+     "camera": "0000000026d91017",
+     "name": "Vault",
+     "perSecond": 30,
+     "brightness": 1.3
+    }
+   }
+  },
+  {
+   "name": "Monitor Near",
+   "uuid": "0000000026d9101d",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      1.2,
+      3
+     ],
+     "scale": [
+      1.12,
+      0.63,
+      0.04
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Chrome"
+    },
+    "Screen": {
+     "shows": 0,
+     "camera": "0000000026d91018",
+     "width": 512,
+     "height": 288,
+     "perSecond": 15,
+     "plain": true,
+     "brightness": 1.3
+    }
+   }
+  },
+  {
+   "name": "Monitor Copy",
+   "uuid": "0000000026d9101e",
+   "components": {
+    "Transform": {
+     "position": [
+      1.25,
+      1.2,
+      2.9
+     ],
+     "scale": [
+      1.12,
+      0.63,
+      0.04
+     ],
+     "rotation": [
+      0,
+      0.12186934340514748,
+      0,
+      0.992546151641322
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Chrome"
+    },
+    "Screen": {
+     "shows": 2,
+     "other": "Vault",
+     "brightness": 1.3
+    }
+   }
+  },
+  {
+   "name": "Wall Screen",
+   "uuid": "0000000026d9101f",
+   "components": {
+    "Transform": {
+     "position": [
+      0,
+      2.45,
+      3.36
+     ],
+     "scale": [
+      2.7,
+      1.52,
+      0.05
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Chrome"
+    },
+    "Screen": {
+     "shows": 1,
+     "film": "Content/Films/Flight.mp4",
+     "name": "Film",
+     "brightness": 1.2,
+     "volume": 0.6
+    }
+   }
+  },
+  {
+   "name": "Projector",
+   "uuid": "0000000026d91020",
+   "components": {
+    "Transform": {
+     "position": [
+      2.2,
+      2.2,
+      0.4
+     ],
+     "rotation": [
+      0.02467767077833599,
+      -0.7066760308408344,
+      0.024677670778335988,
+      0.7066760308408345
+     ]
+    },
+    "Light": {
+     "type": 2,
+     "castShadows": true,
+     "intensity": 240,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "range": 10,
+     "innerCone": 14,
+     "outerCone": 19,
+     "pattern": "live://Film",
+     "wholePicture": true
+    }
+   }
+  },
+  {
+   "name": "Pillar",
+   "uuid": "0000000026d91021",
+   "components": {
+    "Transform": {
+     "position": [
+      3.6,
+      0.6,
+      0.2
+     ],
+     "scale": [
+      0.3,
+      1.2,
+      0.3
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "builtin://mesh/cube",
+     "material": "builtin://material/Rough Stone"
+    },
+    "Collider": {
+     "shape": 0,
+     "halfExtents": [
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Menu",
+   "uuid": "0000000026d91022",
+   "class": "Content/Classes/Examples/ItemMenu.achclass",
+   "components": {
+    "Transform": {}
+   }
+  },
+  {
+   "name": "Eye",
+   "uuid": "0000000026d91023",
+   "components": {
+    "Transform": {
+     "position": [
+      -0.2,
+      1.65,
+      -2.6
+     ],
+     "rotation": [
+      0.017441774902830158,
+      0.03489418134011367,
+      -0.0006090802009086826,
+      0.9992386149554826
+     ]
+    },
+    "Camera": {
+     "priority": 90,
+     "fov": 74
+    }
+   }
+  }
+ ]
+}

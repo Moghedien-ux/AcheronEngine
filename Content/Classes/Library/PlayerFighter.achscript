@@ -1,0 +1,38 @@
+// The player's fighter. Each property is the name of an action (Game panel, Input) or a list of keys: "MouseLeft|J|PadX".
+property swingKeys : String = "Attack" (label "Swing")
+property slamKeys : String = "HeavyAttack" (label "Slam")
+property dodgeKeys : String = "Dodge" (label "Dodge")
+property lockKeys : String = "LockOn" (label "Look at Opponent")
+property lockRange : Float = 14 (min 1, max 200, label "Looks as Far as (m)")
+
+var home = vec3(0)    // where it comes back
+
+on start() { listen("died"); home = worldPos() }
+on checkpoint(place) { home = place.worldPos() }
+on respawn() { teleport(home) }
+on interrupted() { }
+on update(dt) {
+    if (isDead()) { return }
+    if (keyPressed(swingKeys)) { attack("swing") }
+    if (keyPressed(slamKeys)) { attack("slam") }
+    if (keyPressed(dodgeKeys)) { dodge(wishDirection()) }
+    if (keyPressed(lockKeys)) { lookAtOpponent(target ? nil : opponent()) }
+    if (target && isValid(target)) {
+        if (target.isDead()) { lookAtOpponent(opponent()) }
+        else if (distanceTo(target) > lockRange * 1.5) { lookAtOpponent(nil) }
+    }
+}
+fn lookAtOpponent(who) { setTarget(who); lockCamera(who) }
+
+// The closest one that stands, those in front first.
+fn opponent() {
+    var best = nil
+    var least = 1000000
+    for (e in findAll("Fighter", lockRange)) {
+        if (e == self || e.isDead()) { continue }
+        var far = distanceTo(e) * (dot(normalize(flat(vectorTo(e))), getForward()) > 0 ? 1 : 2)
+        if (far < least) { best = e; least = far }
+    }
+    return best
+}
+on died(who) { if (who == self) { lockCamera(nil) } }

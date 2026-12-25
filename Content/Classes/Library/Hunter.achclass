@@ -1,0 +1,19 @@
+{
+  "components" : {
+    "Mind" : {
+      "group" : "pack",
+      "plan" : "Content/Classes/Library/Hunter.achplan"
+    },
+    "NavAgent" : {},
+    "Senses" : {
+      "team" : "pack"
+    }
+  },
+  "format" : "AcheronClass",
+  "name" : "Hunter",
+  "parent" : "Content/Classes/Library/Fighter.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Hunter.achscript"
+  },
+  "version" : 1
+}

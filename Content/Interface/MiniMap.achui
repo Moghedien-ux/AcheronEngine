@@ -1,0 +1,11 @@
+{
+  "format": "AcheronInterface",
+  "version": 1,
+  "name": "MiniMap",
+  "reference": [260, 260],
+  "styleSheet": "Content/Interface/Default.achstyle",
+  "root": {
+    "type": "map", "id": 1, "name": "Around", "follow": "player", "metres": 180, "turns": true, "anchors": [0, 0, 1, 1],
+    "background": "#0c0d10cc", "border": "#ffffff40", "borderWidth": 2, "unseen": "#121419e8"
+  }
+}

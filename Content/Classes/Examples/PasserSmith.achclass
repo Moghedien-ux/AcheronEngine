@@ -1,0 +1,80 @@
+{
+ "format": "AcheronClass",
+ "version": 1,
+ "name": "PasserSmith",
+ "parent": "Content/Classes/Examples/Passer.achclass",
+ "children": [
+  {
+   "id": "Part0",
+   "name": "WalkerSmith_body",
+   "components": {
+    "Transform": {
+     "rotation": [
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "Content/Valley/People/WalkerSmith.gltf#mesh0/0",
+     "material": "Content/Valley/People/WalkerSmith.gltf#material0"
+    },
+    "SkinnedMesh": {
+     "skeleton": "Content/Valley/People/WalkerSmith.gltf#skin0",
+     "animGraph": "Content/Valley/People/WalkerFollows.achanimgraph",
+     "useAnimGraph": true,
+     "playing": true
+    }
+   }
+  },
+  {
+   "id": "Part1",
+   "name": "WalkerSmith_head",
+   "components": {
+    "Transform": {
+     "rotation": [
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "Content/Valley/People/WalkerSmith.gltf#mesh0/1",
+     "material": "Content/Valley/People/WalkerSmith.gltf#material1"
+    },
+    "SkinnedMesh": {
+     "skeleton": "Content/Valley/People/WalkerSmith.gltf#skin0",
+     "animGraph": "Content/Valley/People/WalkerFollows.achanimgraph",
+     "useAnimGraph": true,
+     "playing": true
+    }
+   }
+  },
+  {
+   "id": "Part2",
+   "name": "WalkerSmith_opacity",
+   "components": {
+    "Transform": {
+     "rotation": [
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    "MeshRenderer": {
+     "mesh": "Content/Valley/People/WalkerSmith.gltf#mesh0/2",
+     "material": "Content/Valley/People/WalkerSmith.gltf#material2"
+    },
+    "SkinnedMesh": {
+     "skeleton": "Content/Valley/People/WalkerSmith.gltf#skin0",
+     "animGraph": "Content/Valley/People/WalkerFollows.achanimgraph",
+     "useAnimGraph": true,
+     "playing": true
+    }
+   }
+  }
+ ]
+}

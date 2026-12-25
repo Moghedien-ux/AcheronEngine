@@ -1,0 +1,2 @@
+// A glider with a small motor: Sprint opens the throttle, Walk closes it, Move is the stick (back lifts the nose).
+fn revs() { return 0.5 + 1.2 * Propeller.Thruster.output }

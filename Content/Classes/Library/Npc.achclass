@@ -1,0 +1,9 @@
+{
+  "format" : "AcheronClass",
+  "name" : "Npc",
+  "parent" : "Content/Classes/Library/FurredCharacter.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Npc.achscript"
+  },
+  "version" : 1
+}

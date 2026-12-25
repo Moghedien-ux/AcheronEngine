@@ -1,0 +1,174 @@
+// Fights with a staff: blows that follow each other, a slam, a dodge; gives way when it is hit and falls when its health is gone.
+// It decides nothing itself: PlayerFighter asks the player, Duelist asks its own head. Both call attack(), dodge() and setTarget().
+property power : Float = 12 (min 0, max 1000, label "Power of a Swing")
+property slamPower : Float = 30 (min 0, max 1000, label "Power of a Slam")
+property swingCost : Float = 16 (min 0, max 1000, label "Stamina of a Swing")
+property slamCost : Float = 34 (min 0, max 1000, label "Stamina of a Slam")
+property dodgeCost : Float = 22 (min 0, max 1000, label "Stamina of a Dodge")
+property dodgeWay : Float = 3 (min 0, max 20, label "Dodge (m)")
+property poise : Float = 10 (min 0, max 1000, label "Poise", tooltip "A weaker blow does not interrupt it")
+property hitEffect : Asset(Class) = "Content/Classes/Library/HitEffect.achclass" (label "Hit Effect")
+var target = nil
+var weapon = nil
+var trail = nil
+var doing = ""        // swing, slam, dodge, hurt, dead, rise
+var next = ""         // what it was asked for while it was busy
+var follows = false   // the next blow may begin
+var blows = 0
+var began = 0         // counts what it did
+var lastBlow = vec3(0, 0, 0)   // N s; the one that kills throws the body
+
+on start() { weapon = part("Weapon"); trail = part("Weapon/Trail") }
+on stop() { if (weapon && isValid(weapon) && weapon.has("RigidBody")) { weapon.destroy() } }
+
+fn isDead() { return doing == "dead" }
+fn isBusy() { return doing != "" }
+fn action() { return doing }
+fn actionCount() { return began }   // another number = it does something new
+
+fn setTarget(t) {
+    if (t == target || isDead()) { return }
+    target = t
+    setStance(t ? "builtin://anim/creature_guard" : nil, "Spine1")
+    face(t)
+}
+
+fn begin(what, clip, fade) {
+    doing = what
+    follows = false
+    next = ""
+    began += 1
+    root(true)
+    playAction(clip, 1, "Spine1", fade)
+}
+fn done() {
+    doing = ""
+    follows = false
+    root(false)
+    setEmitterPlaying(trail, false)
+}
+
+// "swing" or "slam"; true when it starts now.
+fn attack(kind) {
+    if (isDead() || doing == "hurt" || doing == "dodge") { return false }
+    if (isBusy() && !follows) { next = kind; return false }
+    var cost = kind == "slam" ? slamCost : swingCost
+    if (attribute("stamina", cost) < cost * 0.5) { return false }
+    changeAttribute("stamina", -cost)
+    if (!isBusy()) { blows = 0 }
+    var clip = blows % 2 == 0 ? "builtin://anim/creature_swing_left" : "builtin://anim/creature_swing_right"
+    if (kind == "slam") { clip = "builtin://anim/creature_slam"; blows = -1 }
+    blows += 1
+    begin(kind, clip, 0.08)
+    // A step into the blow, not through the other one.
+    var way = getForward()
+    var far = 0.7
+    if (target && isValid(target)) { way = normalize(flat(vectorTo(target))); face(target); far = clamp(length(flat(vectorTo(target))) - 1.3, 0, 1.2) }
+    dash(way * far, kind == "slam" ? 0.5 : 0.28)
+    return true
+}
+
+fn dodge(way) {
+    if (isDead() || doing == "dodge" || attribute("stamina", dodgeCost) < dodgeCost * 0.5) { return false }
+    changeAttribute("stamina", -dodgeCost)
+    if (length(way) < 0.1) { way = getForward() * -1 }
+    stopAction(0.10)
+    done()
+    doing = "dodge"
+    began += 1
+    var mine = began
+    root(true)
+    addEffect("untouchable", 0.30)
+    dash(normalize(way) * dodgeWay, 0.42)
+    after 0.45 s { if (began == mine) { done() } }
+    return true
+}
+
+on update(dt) {
+    if (target && !isValid(target)) { setTarget(nil) }
+    if (target && !isBusy()) { face(target) }   // a blow keeps the direction it began with
+    if (doing == "swing" || doing == "slam" || doing == "hurt") { if (actionTime() < 0) { done() } }
+}
+
+on animEvent(name, value) {
+    if (name == "hit_start") { setEmitterPlaying(trail, true) }
+    if (name == "hit_end") { setEmitterPlaying(trail, false) }
+    if (name == "chain") {
+        if (doing == "hurt") { done() }
+        else { follows = true; if (next != "") { attack(next) } }
+    }
+}
+
+// The weapon touched something: a character, a thing, or the ground (nil).
+on hit(other, point, bone, direction) {
+    var heavy = doing == "slam"
+    if (!other && !heavy) { return }
+    if (other && sameTeam(other)) { return }
+    if (other) {
+        if (other.isA("Fighter")) { if (other.isDead()) { send other.struck(self, 0, point, vec3(direction)); return }; send other.struck(self, heavy ? slamPower : power, point, vec3(direction)) }
+        else { send other.damage(heavy ? slamPower : power, self, point) }
+        hitStop(heavy ? 0.11 : 0.06)
+    }
+    if (hitEffect) { spawn(hitEffect, point) }
+    playSound("builtin://audio/impact", heavy ? 1.0 : 0.6)
+    addCameraShake(heavy ? 0.5 : 0.18)
+}
+
+on struck(by, amount, point, direction) {
+    if (isDead()) { pushBody(vec3(direction) * 45, point); return }
+    if (doing == "rise" || hasEffect("untouchable")) { return }
+    lastBlow = vec3(direction) * (50 + amount * 2)
+    changeAttribute("health", -amount)
+    hitStop(0.05)
+    if (attribute("health") <= 0) { return }
+    if (!pushBody(vec3(direction) * (25 + amount * 1.5), point)) { jolt("Chest", direction, 8 + amount * 0.8) }
+    if (amount >= poise && doing != "slam") {
+        begin("hurt", "builtin://anim/creature_hurt", 0.06)
+        dash(flat(direction) * 0.5, 0.25)
+    }
+    if (!target) { setTarget(by) }
+}
+on damage(amount, from, point) { send self.struck(from, amount, point, vectorTo(point) * -1) }
+
+on attributeEmpty(name) {
+    if (name != "health" || isDead()) { return }
+    done()
+    setTarget(nil)
+    doing = "dead"
+    root(true)
+    stop()
+    if (!fallDown(lastBlow)) { playAction("builtin://anim/creature_fall", 1, nil, 0.10, true) }   // without a Ragdoll component
+    after 0.3 s { if (isDead()) { dropWeapon() } }
+    send died(self)
+}
+// A weapon with a RigidBody is no longer held; without one it is back in the hand.
+fn dropWeapon() {
+    var w = weapon
+    if (!w || w.has("RigidBody")) { return }
+    w.attachTo(nil)
+    w.addComponent("Collider")
+    w.Collider.halfExtents = vec3(0.05, 1.05, 0.05)
+    w.Collider.offset = vec3(0, 0.3, 0)
+    w.addComponent("RigidBody")
+    w.RigidBody.mass = 4
+    w.setVelocity(getForward() * 0.8 + vec3(0, 0.6, 0))
+}
+fn takeWeapon() {
+    if (!weapon || !weapon.has("RigidBody")) { return }
+    weapon.removeComponent("RigidBody")
+    weapon.removeComponent("Collider")
+    weapon.attachTo(self)
+}
+// Stands up again with full attributes; it is busy until it is on its feet.
+on revive() {
+    if (!isDead()) { return }
+    doing = "rise"
+    changeAttribute("health", attributeMost("health"))
+    changeAttribute("stamina", attributeMost("stamina"))
+    stopAction(0.5)
+    takeWeapon()
+    if (!standUp()) { done() }
+}
+on stoodUp() { if (doing == "rise") { done() } }
+on cameToRest() { if (doing == "rise") { standUp() } }   // a saved game from the moment it stood up
+on interrupted() { if (doing == "dodge") { done() } }

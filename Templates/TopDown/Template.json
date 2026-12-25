@@ -1,0 +1,9 @@
+{
+  "format": "AcheronTemplate",
+  "name": "Top Down",
+  "description": "A figure seen from above, for action from a fixed height or strategy.",
+  "order": 3,
+  "start": "Content/Scenes/Start.achscene",
+  "hud": "Hud",
+  "takes": [ "Content/Interface", "Content/Languages", "Content/Classes/Library", "Content/Animations" ]
+}

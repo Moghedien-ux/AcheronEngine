@@ -1,0 +1,41 @@
+// A door: opens and closes on interact and activate. The class gives it a part "Leaf" that turns.
+property openAngle : Float = 90 (min -180, max 180, label "Open Angle", tooltip "How far it opens, in degrees")
+property seconds : Float = 0.8 (min 0.05, max 10, label "Seconds", tooltip "How long it takes to open")
+property closeAfter : Float = 0 (min 0, max 600, label "Close After", tooltip "Seconds until it closes by itself; 0 = never")
+property key : String (label "Key", tooltip "The item a player needs to carry; empty = none")
+property sound : Asset(Audio) (label "Sound")
+
+var open = false
+var angle = 0
+var moving = false
+
+on interact(from) {
+    if (key != "" && !(from.isA("Player") && from.hasItem(key))) { send locked(from); return }
+    setOpen(!open)
+}
+on activate(on) { setOpen(on) }
+
+fn isOpen() { return open && !moving }
+
+fn setOpen(on) {
+    if (open == on) { return }
+    open = on
+    if (sound) { playSound(sound) }
+    send moved(on)       // to those who listen
+    send self.swing()
+}
+
+on swing() {
+    if (open && closeAfter > 0) { after closeAfter + seconds { setOpen(false) } }
+    if (moving) { return }
+    moving = true
+    while (angle != (open ? openAngle : 0)) {
+        var before = time()
+        wait
+        angle = approach(angle, open ? openAngle : 0, abs(openAngle) / max(seconds, 0.01) * (time() - before))
+        Leaf.Transform.rotation = vec3(0, angle, 0)
+    }
+    moving = false
+}
+// The script was exchanged or a save of an older version was loaded: what waited is gone.
+on interrupted() { moving = false; send self.swing() }

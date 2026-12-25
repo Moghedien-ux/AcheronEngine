@@ -1,0 +1,9 @@
+// A figure of a game seen from the side: comes back when it falls out of the level, waves when it attacks.
+property fallDepth : Float = 8 (min 1, max 1000, label "Fall Depth")
+var home = vec3(0)
+
+on start() { home = worldPos() }
+on update(dt) {
+    if (keyPressed("Attack")) { playSprite("Wave", true) }
+    if (worldPos().y < home.y - fallDepth) { teleport(home) }
+}

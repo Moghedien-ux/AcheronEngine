@@ -1,0 +1,47 @@
+// The character of the player: uses things, carries items, comes back to the last checkpoint.
+property useKey : String = "Interact" (label "Use", tooltip "The action, or keys, that use the thing in front")
+property fallDepth : Float = 30 (min 1, max 10000, label "Fall Depth", tooltip "So far below the last checkpoint it comes back")
+var focus = nil       // what it would use now
+var ride = nil        // what it sits in
+var items = []        // names, one for each piece
+var home = vec3(0)
+
+on start() {
+    home = worldPos()
+    look()
+}
+on interrupted() { look() }
+fn look() { every 0.1 s { focus = ride ? nil : nearest() } }
+on update(dt) {
+    if (ride && !isValid(ride)) { ride = nil; leaveRide(worldPos() + vec3(0, 0.5, 0)) }
+    if (keyPressed(useKey)) {
+        if (ride) { send ride.interact(self) }
+        else if (focus && isValid(focus)) { use() }
+    }
+    if (worldPos().y < home.y - fallDepth) { send self.respawn() }
+}
+fn use() { if (focus) { send focus.interact(self) } }
+
+// The usable thing that is closest and roughly in front.
+fn nearest() {
+    var best = nil
+    var score = -1
+    for (e in findAll("Interactable", 6)) {
+        if (!e.canUse(self)) { continue }
+        var to = flat(vectorTo(e))
+        var s = dot(normalize(to), getForward()) + 1 / (1 + length(to))
+        if (length(to) < 0.8) { s += 1 }
+        if (s > max(score, 0.2)) { best = e; score = s }
+    }
+    return best
+}
+
+on pickedUp(item, amount) { for (i in amount) { add(items, item) } }
+fn hasItem(item) { return items.contains(item) }
+fn itemCount(item) { var n = 0; for (i in items) { if (i == item) { n += 1 } }; return n }
+
+on rides(thing) { ride = thing; focus = nil }
+on gotOut() { ride = nil }
+
+on checkpoint(place) { home = place.worldPos() }
+on respawn() { teleport(home) }

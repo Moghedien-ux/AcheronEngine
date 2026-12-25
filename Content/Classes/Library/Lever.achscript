@@ -1,0 +1,17 @@
+// Switches its targets on and off: they get activate(on).
+property targets : Entity[] (label "Targets")
+property on : Bool = false (label "On at the Start")
+property once : Bool = false (label "Only Once")
+
+on start() { Handle.Transform.rotation = vec3(on ? 40 : -40, 0, 0) }
+
+on interact(from) {
+    on = !on
+    for (t in targets) { if (t) { send t.activate(on) } }
+    if (once) { enabled = false }
+    for (i in 10) {
+        var part = (i + 1) / 10
+        Handle.Transform.rotation = vec3(on ? lerp(-40, 40, part) : lerp(40, -40, part), 0, 0)
+        wait 0.02 s
+    }
+}

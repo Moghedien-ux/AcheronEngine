@@ -1,0 +1,33 @@
+// Breaks into pieces after enough damage, or when it hits something hard.
+property health : Float = 30 (min 0, max 100000, label "Health")
+property breakSpeed : Float = 9 (min 0, max 1000, label "Breaks at Impact (m/s)", tooltip "0 = never by itself")
+property pieces : Int = 10 (min 0, max 64, label "Pieces")
+property pieceClass : Asset(Class) = "Content/Classes/Library/Debris.achclass" (label "Piece Class")
+property force : Float = 3 (min 0, max 100, label "Force", tooltip "How fast the pieces fly, in m/s")
+property sound : Asset(Audio) = "builtin://audio/impact" (label "Sound")
+var broken = false
+
+on damage(amount, from, point) {
+    health -= amount
+    if (health <= 0) { shatter() }
+}
+on collision(other, speed) { if (breakSpeed > 0 && speed > breakSpeed) { shatter() } }
+on activate(on) { if (on) { shatter() } }
+
+fn shatter() {
+    if (broken) { return }
+    broken = true
+    var size = getScale()
+    for (i in pieces) {
+        var at = vec3(random(-0.4, 0.4), random(-0.4, 0.4), random(-0.4, 0.4))
+        var p = spawn(pieceClass, worldPos() + at * size, vec3(random(0, 360), random(0, 360), 0))
+        if (p) {
+            p.setScale(size * random(0.18, 0.36))
+            p.MeshRenderer.material = MeshRenderer.material
+            p.setVelocity(getVelocity() + normalize(at) * force * random(0.5, 1.2) + vec3(0, force * 0.5, 0))
+        }
+    }
+    if (sound) { playSound(sound) }
+    send destroyed(self)
+    destroy()
+}

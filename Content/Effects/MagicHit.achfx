@@ -1,0 +1,452 @@
+{
+  "duration": 0.349999994,
+  "format": "AcheronEffect",
+  "layers": [
+    {
+      "blocks": [
+        {
+          "at": 0,
+          "block": "burst",
+          "count": 5,
+          "every": 0
+        },
+        {
+          "block": "life",
+          "seconds": {
+            "random": [
+              0.100000001,
+              0.200000003
+            ]
+          }
+        },
+        {
+          "block": "size",
+          "metres": {
+            "parameter": "size",
+            "times": 0.699999988
+          }
+        },
+        {
+          "blend": "Glow",
+          "block": "sprite",
+          "columns": 1,
+          "frames": 0,
+          "lit": true,
+          "rows": 1,
+          "texture": ""
+        },
+        {
+          "block": "colour",
+          "is": {
+            "parameter": "colour",
+            "times": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "block": "brightness",
+          "is": 16
+        },
+        {
+          "block": "opacity",
+          "is": {
+            "curve": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          }
+        },
+        {
+          "block": "grow",
+          "times": {
+            "curve": [
+              [
+                0,
+                0.400000006
+              ],
+              [
+                1,
+                1.20000005
+              ]
+            ]
+          }
+        },
+        {
+          "block": "light",
+          "range": 10,
+          "strength": 1.20000005
+        }
+      ],
+      "most": 64,
+      "name": "Flash",
+      "on": true
+    },
+    {
+      "blocks": [
+        {
+          "at": 0,
+          "block": "burst",
+          "count": 30,
+          "every": 0
+        },
+        {
+          "block": "life",
+          "seconds": {
+            "random": [
+              0.699999988,
+              1.39999998
+            ]
+          }
+        },
+        {
+          "block": "size",
+          "metres": {
+            "random": [
+              0.0149999997,
+              0.0450000018
+            ]
+          }
+        },
+        {
+          "block": "sphere",
+          "radius": {
+            "parameter": "size",
+            "times": 0.150000006
+          },
+          "shell": true
+        },
+        {
+          "block": "outward",
+          "speed": {
+            "random": [
+              2.5,
+              7
+            ]
+          }
+        },
+        {
+          "block": "gravity",
+          "pull": [
+            0,
+            -7,
+            0
+          ]
+        },
+        {
+          "amount": 0.600000024,
+          "block": "drag"
+        },
+        {
+          "block": "collide",
+          "bounce": 0.5,
+          "ends": 0,
+          "friction": 0.200000003,
+          "thickness": 0.349999994
+        },
+        {
+          "blend": "Glow",
+          "block": "trail",
+          "lit": true,
+          "seconds": 0.25
+        },
+        {
+          "block": "colour",
+          "is": {
+            "parameter": "colour",
+            "times": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "block": "brightness",
+          "is": 7
+        },
+        {
+          "block": "opacity",
+          "is": {
+            "curve": [
+              [
+                0,
+                1
+              ],
+              [
+                0.600000024,
+                1
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          }
+        },
+        {
+          "block": "atHit",
+          "count": 3,
+          "inherit": 0.200000003,
+          "layer": "Dust"
+        }
+      ],
+      "most": 128,
+      "name": "Shards",
+      "on": true
+    },
+    {
+      "blocks": [
+        {
+          "block": "life",
+          "seconds": {
+            "random": [
+              0.400000006,
+              0.899999976
+            ]
+          }
+        },
+        {
+          "block": "size",
+          "metres": {
+            "random": [
+              0.00800000038,
+              0.0199999996
+            ]
+          }
+        },
+        {
+          "angle": 60,
+          "block": "cone",
+          "speed": {
+            "random": [
+              0.5,
+              2
+            ]
+          },
+          "towards": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "amount": 1.5,
+          "block": "drag"
+        },
+        {
+          "block": "noise",
+          "change": 1,
+          "detail": 1,
+          "strength": 4
+        },
+        {
+          "blend": "Glow",
+          "block": "sprite",
+          "columns": 1,
+          "frames": 0,
+          "lit": true,
+          "rows": 1,
+          "texture": ""
+        },
+        {
+          "block": "colour",
+          "is": {
+            "parameter": "colour",
+            "times": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "block": "brightness",
+          "is": 8
+        },
+        {
+          "block": "opacity",
+          "is": {
+            "curve": [
+              [
+                0,
+                0
+              ],
+              [
+                0.200000003,
+                0.600000024
+              ],
+              [
+                0.5,
+                1
+              ],
+              [
+                0.800000012,
+                0.600000024
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          }
+        }
+      ],
+      "most": 512,
+      "name": "Dust",
+      "on": true
+    },
+    {
+      "blocks": [
+        {
+          "block": "rate",
+          "perSecond": 1500
+        },
+        {
+          "block": "life",
+          "seconds": {
+            "random": [
+              0.5,
+              1.10000002
+            ]
+          }
+        },
+        {
+          "block": "size",
+          "metres": {
+            "random": [
+              0.00999999978,
+              0.0299999993
+            ]
+          }
+        },
+        {
+          "block": "disc",
+          "inner": 0.699999988,
+          "radius": {
+            "parameter": "size",
+            "times": 0.699999988
+          }
+        },
+        {
+          "block": "push",
+          "speed": {
+            "random": [
+              [
+                0,
+                0.400000006,
+                0
+              ],
+              [
+                0,
+                2.20000005,
+                0
+              ]
+            ]
+          }
+        },
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "block": "vortex",
+          "pull": 12,
+          "radius": 2,
+          "swirl": 22
+        },
+        {
+          "amount": 1.60000002,
+          "block": "drag"
+        },
+        {
+          "blend": "Glow",
+          "block": "sprite",
+          "columns": 1,
+          "frames": 0,
+          "lit": true,
+          "rows": 1,
+          "texture": ""
+        },
+        {
+          "block": "colour",
+          "is": {
+            "parameter": "colour",
+            "times": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "block": "brightness",
+          "is": 3.5
+        },
+        {
+          "block": "opacity",
+          "is": {
+            "curve": [
+              [
+                0,
+                0
+              ],
+              [
+                0.200000003,
+                0.600000024
+              ],
+              [
+                0.5,
+                1
+              ],
+              [
+                0.800000012,
+                0.600000024
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          }
+        },
+        {
+          "block": "stretch",
+          "seconds": 0.0299999993
+        }
+      ],
+      "most": 1024,
+      "name": "Swirl",
+      "on": true
+    }
+  ],
+  "loops": false,
+  "parameters": [
+    {
+      "name": "colour",
+      "type": "color",
+      "value": [
+        0.0799999982,
+        0.280000001,
+        1
+      ]
+    },
+    {
+      "name": "size",
+      "type": "number",
+      "value": 1
+    }
+  ],
+  "prewarm": 0,
+  "range": 0,
+  "version": 1
+}

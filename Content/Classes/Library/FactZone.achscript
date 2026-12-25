@@ -1,0 +1,6 @@
+// While somebody is inside, a fact is true. Quests, plans and music listen to facts: "inFight" lets the music of a fight begin.
+property fact : String = "inZone" (label "Fact")
+
+fn entered(who) { setFact(fact, true); super.entered(who) }
+fn left(who) { setFact(fact, false); super.left(who) }
+on interrupted() { setFact(fact, inside.count > 0) }

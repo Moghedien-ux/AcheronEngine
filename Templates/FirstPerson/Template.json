@@ -1,0 +1,9 @@
+{
+  "format": "AcheronTemplate",
+  "name": "First Person",
+  "description": "Through the eyes of the player.",
+  "order": 2,
+  "start": "Content/Scenes/Start.achscene",
+  "hud": "Hud",
+  "takes": [ "Content/Interface", "Content/Languages", "Content/Classes/Library", "Content/Animations" ]
+}

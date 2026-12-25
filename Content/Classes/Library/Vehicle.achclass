@@ -1,0 +1,76 @@
+{
+  "abstract" : true,
+  "children" : [
+    {
+      "components" : {
+        "Transform" : {
+          "position" : [
+            0,
+            0.4,
+            0
+          ]
+        }
+      },
+      "id" : "Seat",
+      "name" : "Seat"
+    },
+    {
+      "components" : {
+        "Camera" : {
+          "blendSeconds" : 0.8,
+          "fov" : 60,
+          "primary" : false
+        },
+        "FollowCamera" : {},
+        "Transform" : {
+          "position" : [
+            0,
+            2,
+            -6
+          ]
+        }
+      },
+      "id" : "View",
+      "name" : "View"
+    },
+    {
+      "components" : {
+        "AudioSource" : {
+          "clip" : "builtin://audio/engine",
+          "loop" : true,
+          "maxDistance" : 90,
+          "minDistance" : 3,
+          "pitch" : 0.3,
+          "playOnStart" : true,
+          "volume" : 0
+        },
+        "Transform" : {
+          "position" : [
+            0,
+            0.5,
+            1
+          ]
+        }
+      },
+      "id" : "Engine",
+      "name" : "Engine"
+    }
+  ],
+  "components" : {
+    "RigidBody" : {
+      "angularDamping" : 0.05,
+      "linearDamping" : 0.01,
+      "mass" : 1000
+    },
+    "Vehicle" : {}
+  },
+  "format" : "AcheronClass",
+  "name" : "Vehicle",
+  "parent" : "Content/Classes/Library/Interactable.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Library/Vehicle.achscript",
+    "updateNear" : 400,
+    "updateSleep" : 0
+  },
+  "version" : 1
+}

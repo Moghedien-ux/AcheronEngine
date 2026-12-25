@@ -1,0 +1,25 @@
+// A volume (the Collider). Its targets get activate(true) when somebody comes in and activate(false) when the last one left.
+property targets : Entity[] (label "Targets")
+property playerOnly : Bool = true (label "Only the Player")
+property once : Bool = false (label "Only Once")
+var inside = []
+
+on enter(other) {
+    if ((playerOnly && !isPlayer(other)) || !counts(other)) { return }
+    if (inside.contains(other)) { return }   // told again after a saved game was loaded
+    add(inside, other)
+    if (inside.count == 1) { entered(other) }
+}
+on leave(other) {
+    if (inside.count == 0) { return }
+    var rest = []
+    for (e in inside) { if (e != other && isValid(e)) { add(rest, e) } }  // somebody may have been destroyed in here
+    inside = rest
+    if (inside.count == 0) { left(other) }
+}
+
+fn tell(on) { for (t in targets) { if (t) { send t.activate(on) } } }
+// Classes made from this one replace these three.
+fn counts(who) { return true }
+fn entered(who) { tell(true) }
+fn left(who) { tell(false); if (once) { destroy() } }

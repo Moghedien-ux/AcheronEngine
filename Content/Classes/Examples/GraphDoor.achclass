@@ -1,0 +1,41 @@
+{
+  "children" : [
+    {
+      "children" : [
+        {
+          "components" : {
+            "Collider" : {},
+            "MeshRenderer" : {
+              "material" : "builtin://material/Rough Stone",
+              "mesh" : "builtin://mesh/cube"
+            },
+            "Transform" : {
+              "position" : [
+                0.5,
+                1.05,
+                0
+              ],
+              "scale" : [
+                1,
+                2.1,
+                0.06
+              ]
+            }
+          },
+          "id" : "Panel",
+          "name" : "Panel"
+        }
+      ],
+      "id" : "Leaf",
+      "name" : "Leaf"
+    }
+  ],
+  "format" : "AcheronClass",
+  "name": "GraphDoor",
+  "parent" : "Content/Classes/Library/Interactable.achclass",
+  "settings" : {
+    "logic" : "Content/Classes/Examples/GraphDoor.achgraph",
+    "updateNear" : 40
+  },
+  "version" : 1
+}

@@ -1,0 +1,25 @@
+// The player collects it by walking into it: gets the message pickedUp(item, amount).
+property item : String = "Coin" (label "Item")
+property amount : Int = 1 (min 1, max 100000, label "Amount")
+property returnsAfter : Float = 0 (min 0, max 3600, label "Returns After (s)", tooltip "0 = never")
+property sound : Asset(Audio) = "builtin://audio/chime" (label "Sound")
+property fact : String = "" (label "Fact", tooltip "Counts up when it is taken, for quests and saved games: well.key")
+var taken = false
+
+on update(dt) {
+    Model.rotate(vec3(0, 1, 0), 90 * dt)
+    Model.Transform.position.y = 0.6 + 0.08 * sin(time() * 2.5)
+}
+on enter(other) {
+    if (taken || !isPlayer(other)) { return }
+    taken = true
+    send other.pickedUp(item, amount)
+    if (fact != "") { addFact(fact, amount) }
+    if (sound) { playSound(sound) }
+    if (returnsAfter <= 0) { destroy(); return }
+    Model.MeshRenderer.visible = false
+    wait returnsAfter
+    Model.MeshRenderer.visible = true
+    taken = false
+}
+on interrupted() { Model.MeshRenderer.visible = true; taken = false }
