@@ -105,7 +105,7 @@ void dx3d::GraphicsEngine::renderObjects(
 {
     DeviceContext& context = m_graphicsDevice->getDeviceContext();
 
-    // Clear Screen (Unreal Slate background #18191c)
+    // Clear Screen (slate background #18191c)
     swapChain.clear(context, 0.09f, 0.10f, 0.12f, 1.0f);
     context.setViewport(swapChain.getSize());
     context.setPipelineState(*m_pipelineState);

@@ -48,7 +48,7 @@ void dx3d::HighlightPass::renderHighlight(
     cData.world = world;
     cData.view = camera.getViewMatrix();
     cData.proj = camera.getProjectionMatrix();
-    cData.customColor = { 1.0f, 0.6f, 0.1f, 1.0f }; // Unreal Orange Outline
+    cData.customColor = { 1.0f, 0.6f, 0.1f, 1.0f }; // Orange outline
     cData.highlightParams = { 1.0f, 0.0f, 0.0f, 0.0f };
 
     cb.update(context, &cData);

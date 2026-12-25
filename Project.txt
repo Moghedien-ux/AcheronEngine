@@ -12,14 +12,14 @@ AcheronEngine (C:\Users\raulr\Desktop\Projects\CLion\AcheronEngine)
 |   |    |   |- Game
 |   |    |   |   |- Display.h
 |   |    |   |   |- Game.h
-|   |    |   |- Geometry           <-- [NEW Unreal Mesh System]
+|   |    |   |- Geometry           <-- [NEW Mesh System]
 |   |    |   |   |- Vertex.h
 |   |    |   |   |- Mesh.h
 |   |    |   |   |- PrimitiveFactory.h
 |   |    |   |   |- MeshLoader.h
 |   |    |   |- Input
 |   |    |   |    |- InputSystem.h
-|   |    |   |- Math               <-- [NEW Unreal Transform & Quat System]
+|   |    |   |- Math               <-- [NEW Transform & Quat System]
 |   |    |   |   |- Vec2.h
 |   |    |   |   |- Vec3.h
 |   |    |   |   |- Vec4.h
@@ -31,7 +31,7 @@ AcheronEngine (C:\Users\raulr\Desktop\Projects\CLion\AcheronEngine)
 |   |    |   |     |- RigidBody.h
 |   |    |   |     |- PhysicsEngine.h
 |   |    |   |     |- Raycast.h
-|   |    |   |- Scene              <-- [NEW Unreal Actor-Component Hierarchy]
+|   |    |   |- Scene              <-- [NEW Actor-Component Hierarchy]
 |   |    |   |   |- Component.h
 |   |    |   |   |- MeshComponent.h
 |   |    |   |   |- Actor.h

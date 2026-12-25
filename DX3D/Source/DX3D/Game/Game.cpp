@@ -25,7 +25,7 @@ dx3d::Game::Game(const GameDesc& desc) :
         WindowDesc{
             BaseDesc{ m_logger },
             desc.windowSize,
-            L"DX3D Game Engine - Unreal Style Inspector (DirectX 11)"
+            L"DX3D Game Engine - Inspector (DirectX 11)"
         },
         m_graphicsEngine->getGraphicsDevice()
     };
@@ -69,7 +69,7 @@ dx3d::Game::Game(const GameDesc& desc) :
     m_selectedObject = m_gameObjects[2]; // Select Heavy Block by default
 
     m_lastTime = std::chrono::high_resolution_clock::now();
-    DX3DLogInfo("DX3D Engine & Unreal-Style Details Panel Ready.");
+    DX3DLogInfo("DX3D Engine & Details Panel Ready.");
 }
 
 dx3d::Game::~Game()
