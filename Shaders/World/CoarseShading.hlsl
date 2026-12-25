@@ -1,4 +1,4 @@
-// T15.4: adaptive shading. Where last frame's picture is calm, one pixel in four is shaded.
+// Adaptive shading. Where last frame's picture is calm, one pixel in four is shaded.
 //   ShadingContrastCS : contrast of every 8x8 tile of last frame's upscaled picture
 //   ShadingTilesCS    : (Meshlet.hlsl) sorts this frame's tiles into two lists: full rate and quarter rate (ResolveCS there)
 //   ShadingRateCS     : the same decision as a hardware shading rate image, for the passes that rasterize

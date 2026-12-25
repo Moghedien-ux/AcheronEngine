@@ -1,4 +1,4 @@
-// T13.5 / T23.2 cloth: see ClothSystem.h.
+// / cloth: see ClothSystem.h.
 #include "ClothSystem.h"
 #include <Acheron/Anim/AnimSystem.h>
 #include <Acheron/Anim/DynamicBones.h>
@@ -258,7 +258,7 @@ namespace acheron::render::detail
         j.shift         = shift;
         j.dt            = std::clamp(dt, 1e-4f, 1.0f / 20.0f);
         j.wind          = wind * cloth.windStrength;
-        j.catches       = cloth.windStrength;  // T26.3
+        j.catches       = cloth.windStrength;
         j.time          = time;
         j.gravity       = Vec3{ 0.0f, -9.81f * cloth.gravity, 0.0f };
         j.scale         = scale;
@@ -538,7 +538,7 @@ namespace acheron::render::detail
             else ++it;
         }
 
-        // T23.2: sort by ascending layer so inner cloths simulate and gather before outer layers.
+        // Sort by ascending layer so inner cloths simulate and gather before outer layers.
         std::stable_sort(m_sources.begin(), m_sources.end(), [](const Source& a, const Source& b) {
             if (a.cloth->layer != b.cloth->layer) return a.cloth->layer < b.cloth->layer;
             return a.character < b.character;
@@ -733,7 +733,7 @@ namespace acheron::render::detail
     }
 
     // =====================================================================================
-    // T23.2 GPU Readback Self-Test & Ablations (called ONLY in --selftest, never in frames)
+    // GPU Readback Self-Test & Ablations (called ONLY in --selftest, never in frames)
     // =====================================================================================
     std::string ClothSystem::runGpuSelfTest(std::string& report)
     {
@@ -1073,7 +1073,7 @@ namespace acheron::render::detail
         for (const char* name : { "ThighR", "ShinR", "ThighL", "ShinL" })
             if (const i32 b = coatSkel->findBone(name); b >= 0) legJoints.push_back(static_cast<u32>(b));
 
-        // Build Hero Coat mesh + initial paint from bone weights via T23.2 Garment tool
+        // Build Hero Coat mesh + initial paint from bone weights via Garment tool
         const content::MeshData coatMeshData = anim::makeHeroCoatMesh();
         const u64 testCoatMeshId = m_assets.addMesh("selftest://cloth/hero_coat", "SelfTest Hero Coat", coatMeshData, false);
         const content::MeshAsset* coatMeshAsset = m_assets.mesh(testCoatMeshId);

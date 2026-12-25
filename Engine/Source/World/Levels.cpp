@@ -99,7 +99,7 @@ namespace acheron::world
         each(scene, root, [&](EntityId e) {
             const auto* c = r.tryGet<CharacterControllerComponent>(e);
             stays |= (c && c->enablePlayerInput) || r.has<HeroComponent>(e) || r.has<CameraComponent>(e) || r.has<FoliageComponent>(e) || r.has<LevelPartComponent>(e) ||
-                     r.has<WorldMapComponent>(e) || r.has<MapMarkComponent>(e);  // T26.15: a map shows what is far away
+                     r.has<WorldMapComponent>(e) || r.has<MapMarkComponent>(e);  // a map shows what is far away
             somewhere |= hasPlace(r, e);
         });
         if (stays || !somewhere) return true;

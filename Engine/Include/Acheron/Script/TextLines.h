@@ -1,5 +1,5 @@
 #pragma once
-// Reading the small text files of the engine line by line: plans (.achplan, T24.2) and quests (.achquest, T24.3).
+// Reading the small text files of the engine line by line: plans (.achplan, and quests (.achquest,.
 #include <Acheron/Core/Types.h>
 #include <cctype>
 #include <string_view>

@@ -35,7 +35,7 @@ float3x3 FrameRotation(uint frame)
         xz - wy,         yz + wx,         1.0 - (xx + yy));
 }
 
-// T9.4: with relocation on, rays 0..15 use fixed directions (stable relocation / classification,
+// With relocation on, rays 0..15 use fixed directions (stable relocation / classification,
 // RTXGI-style). They are never blended into irradiance: a fixed set integrates the same
 // directions every update, and its error never averages out (it read 4-7% dark on open ground).
 // Active probes add 48 rotated rays (16..63), sleeping probes 16 (16..31, their own full
@@ -57,7 +57,7 @@ uint DdgiRayCount(uint state)
 // A probe that scrolled into the volume this frame (its world cell was outside the previous
 // volume) starts from scratch. delta = origin cell delta (current - previous), push [6..8] in
 // every DDGI pass.
-// T9.5: the cascade this dispatch works on, push [10] in every DDGI pass (one dispatch per cascade).
+// The cascade this dispatch works on, push [10] in every DDGI pass (one dispatch per cascade).
 uint DdgiPushCascade()
 {
     return PushU(10);
@@ -71,7 +71,7 @@ uint DdgiRayBase(uint c, uint probeIdx)
 // Far cascades update every 8-32 frames instead of 4: a shorter history keeps their response time bounded.
 float DdgiHysteresis(uint c)
 {
-    // T9.7: probe rays that hit walls next to one of thousands of lights are noisy: average three times longer.
+    // Probe rays that hit walls next to one of thousands of lights are noisy: average three times longer.
     if ((g_View.manyLightFlags & 2u) != 0u) return c == 0u ? 0.983 : 0.966;
     return c == 0u ? 0.95 : 0.9;
 }
@@ -87,7 +87,7 @@ int3 DdgiPushDelta()
     return int3(asint(PushU(6)), asint(PushU(7)), asint(PushU(8)));
 }
 
-// T9.4 probe data as the trace / atlas passes see it: a reset or newly scrolled-in probe is
+// Probe data as the trace / atlas passes see it: a reset or newly scrolled-in probe is
 // active at its start point (DdgiInitialProbeData); the probe update pass then writes its first real state.
 float4 DdgiTracedProbeData(uint c, uint3 coord, bool reset)
 {
@@ -97,7 +97,7 @@ float4 DdgiTracedProbeData(uint c, uint3 coord, bool reset)
 
 // ---- Pass 1: Trace 64 rays per probe ---------------------------------------------------
 // push: [1] ray output UAV (StructuredBuffer<float4>), [2] probe stride, [3] probe phase,
-//       [4] probe-data reset, [5] T9.4 relocation on, [6..8] origin cell delta, [10] cascade
+//       [4] probe-data reset, [5] relocation on, [6..8] origin cell delta, [10] cascade
 // Probes are updated round-robin: group g handles probe g * stride + phase, so a static
 // scene refreshes 1/stride of the volume per frame (stride 1 = every probe).
 [numthreads(kDdgiRaysPerProbe, 1, 1)]
@@ -108,7 +108,7 @@ void DdgiTraceCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     const uint c        = DdgiPushCascade();
     const uint3 coord   = DdgiProbeCoord(probeIdx);
     const bool relocation = PushU(5) != 0u;
-    // T9.4: the probe data is read here only with relocation on (traceCb binds it then, except on a reset).
+    // The probe data is read here only with relocation on (traceCb binds it then, except on a reset).
     const float4 probe  = relocation ? DdgiTracedProbeData(c, coord, PushU(4) != 0u) : float4(0.0, 0.0, 0.0, 0.0);
     if (relocation && rayIdx >= DdgiRayCount(DdgiProbeStateOf(probe))) return;  // sleeping 32 / off 16 rays
     const float3 origin = DdgiProbePos(c, coord) + probe.xyz;
@@ -173,7 +173,7 @@ uint2 OctBorderSource(uint2 local, uint interior)
 
 // ---- Pass 2: Update Irradiance Atlas (10x10 per probe) ---------------------------------
 // push: [1] ray buffer SRV  [2] irradiance atlas UAV  [3] resetFlag (1 on first frame)  [4] stride  [5] phase
-//       [6..8] origin cell delta  [9] T9.4 probe-data reset  [10] cascade
+//       [6..8] origin cell delta  [9] probe-data reset  [10] cascade
 groupshared float4 s_IrrTile[kDdgiIrrTile][kDdgiIrrTile];
 
 [numthreads(kDdgiIrrTile, kDdgiIrrTile, 1)]
@@ -182,7 +182,7 @@ void DdgiUpdateIrrCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     const uint probeIdx = gid.x * max(PushU(4), 1u) + PushU(5);  // [4] stride, [5] phase
     const uint c        = DdgiPushCascade();
     const uint3 coord   = DdgiProbeCoord(probeIdx);
-    // T9.4: the state the rays were traced with (push [9] = probe-data reset).
+    // The state the rays were traced with (push [9] = probe-data reset).
     const bool relocation = g_View.ddgiProbeSrv != kInvalidIndex;
     const float4 probe = DdgiTracedProbeData(c, coord, PushU(9) != 0u);
     const uint state = DdgiProbeStateOf(probe);
@@ -207,7 +207,7 @@ void DdgiUpdateIrrCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
         const float3 texelDir = OctDecode(oct);
         const float3x3 rot = FrameRotation(g_View.frameIndex);
 
-        // T9.7: with many lights a few rays hit very bright spots beside a light; no ray may exceed 6x the mean.
+        // With many lights a few rays hit very bright spots beside a light; no ray may exceed 6x the mean.
         float cap = 1e30;
         if ((g_View.manyLightFlags & 2u) != 0u)
         {
@@ -223,7 +223,7 @@ void DdgiUpdateIrrCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
         }
         float3 acc = 0.0;
         float wSum = 0.0;
-        for (uint r = relocation ? kDdgiFixedRays : 0u; r < rayCount; ++r)  // T9.4: fixed rays never blend into irradiance
+        for (uint r = relocation ? kDdgiFixedRays : 0u; r < rayCount; ++r)  // fixed rays never blend into irradiance
         {
             const float4 rayData = rays[DdgiRayBase(c, probeIdx) + r];
             if (rayData.w < 0.0) continue;  // backface
@@ -253,7 +253,7 @@ void DdgiUpdateVisCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     const uint probeIdx = gid.x * max(PushU(4), 1u) + PushU(5);  // [4] stride, [5] phase
     const uint c        = DdgiPushCascade();
     const uint3 coord   = DdgiProbeCoord(probeIdx);
-    // T9.4: the state the rays were traced with (push [9] = probe-data reset).
+    // The state the rays were traced with (push [9] = probe-data reset).
     const bool relocation = g_View.ddgiProbeSrv != kInvalidIndex;
     const float4 probe = DdgiTracedProbeData(c, coord, PushU(9) != 0u);
     const uint state = DdgiProbeStateOf(probe);
@@ -295,7 +295,7 @@ void DdgiUpdateVisCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     visTex[tileOrigin + tid.xy] = s_VisTile[src.y][src.x];
 }
 
-// ---- Pass 4 (T9.4): probe relocation and classification ---------------------------------
+// ---- Pass 4: probe relocation and classification ---------------------------------
 // One thread per probe traced this frame, after the atlas updates (they need the state the rays
 // were traced with). Relocation (Majercik et al. 2021, "Scaling Probe-Based Real-Time Dynamic
 // Global Illumination for Production", JCGT 10(2)) from the 16 fixed rays:

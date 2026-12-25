@@ -1,3 +1,0 @@
-// Opens an interface when the game begins. A menu with things in 3D needs no more than its file (Content/Interface/Examples/Items.achui).
-property ui : String = "Content/Interface/Examples/Items.achui" (label "Interface")
-on start() { showUi(ui) }

@@ -1,5 +1,5 @@
 // =====================================================================================
-// Phase 4 lighting & atmosphere passes (all compute):
+// Lighting & atmosphere passes (all compute):
 //   TransmittanceLutCS   256x64   optical depth to the top of the atmosphere (0 below the horizon)
 //   MultiScatterLutCS    32x32    isotropic multiple scattering (64 directions per texel)
 //   SkyViewLutCS         192x108  sky radiance around the camera (per view)
@@ -15,7 +15,7 @@
 #include "Atmosphere.hlsli"
 #include "Clouds.hlsli"
 
-float3 GreyLight(float3 c) { return lerp(c, dot(c, float3(0.2126, 0.7152, 0.0722)) * g_View.greyLight.rgb, g_View.greyLight.w); }  // T26.1
+float3 GreyLight(float3 c) { return lerp(c, dot(c, float3(0.2126, 0.7152, 0.0722)) * g_View.greyLight.rgb, g_View.greyLight.w); }
 float3 AtmoSunIllum() { return g_View.sunDirection.w > 0.0 ? g_View.sunIlluminance.rgb : 0.0.xxx; }
 
 float3 SphereFibonacci(uint i, uint n)
@@ -201,7 +201,7 @@ float3 EvalSkyShUav(RWStructuredBuffer<float4> sh, float3 n)
     return all(isfinite(e)) ? max(e, 0.0) : 0.0.xxx;  // first capture: the buffer holds no SH yet
 }
 
-// T7.3 cirrus: a thin 2D layer on the sphere cirrusParams.w km above the ground (tiling noise from
+// cirrus: a thin 2D layer on the sphere cirrusParams.w km above the ground (tiling noise from
 // CirrusNoiseCS), lit by the sun through the atmosphere (transmittance LUT at the layer point, earth
 // shadow after sunset), an ice-crystal phase (forward HG + weak back lobe), the moon and `ambient`
 // (sky irradiance / pi). Returns rgb = radiance reaching the camera, a = share of the background it
@@ -276,7 +276,7 @@ void SkyEnvCS(uint3 tid : SV_DispatchThreadID)
         const float4 ci = CirrusLayer(dir, EvalSkyShUav(sh, float3(0.0, 1.0, 0.0)));
         L = L * (1.0 - ci.a) + ci.rgb;
     }
-    // T7.6: from inside / above the layer the clouds are also below the horizon
+    // From inside / above the layer the clouds are also below the horizon
     if (CloudsOn() && (dir.y > -0.05 || (CloudFlyThrough() && g_View.cameraPos.y >= g_View.cloudLayer.x)))
     {
         // clouds seen from the camera, without detail erosion: reflections, sky light and DDGI misses see them
@@ -285,7 +285,7 @@ void SkyEnvCS(uint3 tid : SV_DispatchThreadID)
         L = L * m.transmittance + m.radiance;
     }
     RWTexture2D<float4> env = ResourceDescriptorHeap[PushU(1)];
-    if (g_View.aurora.w > 0.0 && dir.y > 0.03)  // T26.1: behind the clouds, but these are few then
+    if (g_View.aurora.w > 0.0 && dir.y > 0.03)  // behind the clouds, but these are few then
         L += NorthernLights(dir, 0.0) * 0.25;  // the picture shows them brighter than they are, as a camera would
     env[id.xy] = float4(GreyLight(L), 1.0);
 }
@@ -368,7 +368,7 @@ float3 FroxelWorldPos(float2 uv, float viewZ, out float3 dir)
 {
     dir = CameraRayDir(uv);
     const float cosF = max(dot(dir, g_View.cameraForward.xyz), 0.05);
-    return g_View.cameraPos.xyz + dir * ((viewZ + AirStart()) / cosF);  // T25.7: slices begin where the air does
+    return g_View.cameraPos.xyz + dir * ((viewZ + AirStart()) / cosF);  // slices begin where the air does
 }
 
 float Hash13(float3 p)
@@ -388,7 +388,7 @@ float ValueNoise(float3 p)
     return lerp(lerp(lerp(n000, n100, f.x), lerp(n010, n110, f.x), f.y), lerp(lerp(n001, n101, f.x), lerp(n011, n111, f.x), f.y), f.z);
 }
 
-// T7.9: one trilinear tap of the 64^3 tiling noise; q in noise-cell units (cell = 1/4 tile)
+// One trilinear tap of the 64^3 tiling noise; q in noise-cell units (cell = 1/4 tile)
 float FogNoiseTex(float3 q)
 {
     Texture3D<float> tex = ResourceDescriptorHeap[g_View.fogNoiseSrv];
@@ -411,7 +411,7 @@ float HeightFogDensity(float3 p)
     return d;
 }
 
-// T7.9 local fog volume k: edge weight (0 outside .. 1 inside past the falloff band) at p
+// Local fog volume k: edge weight (0 outside .. 1 inside past the falloff band) at p
 float FogVolumeWeight(uint k, float3 p)
 {
     const float4 p4 = float4(p, 1.0);
@@ -510,7 +510,7 @@ float3 FogLightUnshadowed(Light L, FogFroxel fx)
     float3 beam = 1.0;
     if (L.type <= 2u && !IsStrike(L))
     {
-        // T26.8: falloff and phase as they are on average between both ends of the cell, not at the one point of this frame: near a lamp they
+        // Falloff and phase as they are on average between both ends of the cell, not at the one point of this frame: near a lamp they
         // are many times brighter at one end than at the other, which shows as a grid of dots. Seen from the ray's nearest point to the lamp,
         // dx / (h^2 + x^2) = d(angle) / h, and the phase depends on that angle alone (Kulla and Fajardo, "Importance Sampling Techniques for
         // Path Tracing in Participating Media", EGSR 2012, use the same change of variable for sampling). Three Gauss points.
@@ -538,7 +538,7 @@ float3 FogLightUnshadowed(Light L, FogFroxel fx)
 }
 
 // Clustered local lights in-scattered at a froxel. shadowed = false: the lights without a local VSM
-// (FogMediaCS, every light when local shadows are off); true: only the VSM-shadowed ones (T9.1, FogInjectCS),
+// (FogMediaCS, every light when local shadows are off); true: only the VSM-shadowed ones (FogInjectCS),
 // unshadowed here: FogInjectCS multiplies them by the half-resolution visibility of FogLocalShadowCS.
 float3 FogLocalLights(FogFroxel fx, bool shadowed)
 {
@@ -558,7 +558,7 @@ float3 FogLocalLights(FogFroxel fx, bool shadowed)
     return light;
 }
 
-// T9.1: shadow visibility of the VSM-shadowed local lights at a froxel, luminance-weighted over the lights of
+// Shadow visibility of the VSM-shadowed local lights at a froxel, luminance-weighted over the lights of
 // its cluster (1 = unshadowed, or no such light).
 float FogLocalVisibility(FogFroxel fx)
 {
@@ -583,7 +583,7 @@ float FogLocalVisibility(FogFroxel fx)
 // Everything about a froxel that does not need this frame's sun shadows: density, clustered
 // local lights and ambient. Runs on async compute early in the frame (overlapping visibility
 // and shadow rendering); FogInjectCS adds the shadowed sun once the shadow pages exist.
-// T14.1: optional particle froxel accumulation buffer (80x45x32 x 32 B fixed point).
+// Optional particle froxel accumulation buffer (80x45x32 x 32 B fixed point).
 static const uint3 kPartFogDimsAtmo = uint3(80u, 45u, 32u);
 
 float OrderedUintToFloatAtmo(uint u)
@@ -591,7 +591,7 @@ float OrderedUintToFloatAtmo(uint u)
     return asfloat((u & 0x80000000u) != 0u ? (u & 0x7FFFFFFFu) : ~u);
 }
 
-// T14.1: soft analytical transmittance along `sunDir` through active smoke emitter GPU AABBs.
+// Soft analytical transmittance along `sunDir` through active smoke emitter GPU AABBs.
 float SmokeShadowAt(float3 p, float3 sunDir, uint boundsSrv, uint count)
 {
     if (boundsSrv == kInvalidIndex || count == 0u) return 1.0;
@@ -633,7 +633,7 @@ float SmokeShadowAt(float3 p, float3 sunDir, uint boundsSrv, uint count)
 
 uint PartFogCellOffset(uint3 id, float frameJitter)
 {
-    // Sub-cell temporal spatial dither across the 80x45x32 particle froxel grid (its size stays, the fog grid is a quality setting: T15.3);
+    // Sub-cell temporal spatial dither across the 80x45x32 particle froxel grid (its size stays, the fog grid is a quality setting:;
     // FogInjectCS's temporal blend reconstructs smooth trilinear filtering at 1/8th the bandwidth.
     const float ign = frac(52.9829189 * frac(dot(float2(id.xy) + float2(id.z * 7.0, 0.0), float2(0.06711056, 0.00583715))));
     const float3 jitter = (frac(ign + frameJitter + float3(0.0, 0.33, 0.67)) - 0.5) * 0.375;  // in cells of the particle grid
@@ -641,11 +641,11 @@ uint PartFogCellOffset(uint3 id, float frameJitter)
     return ((uint(pid.z) * kPartFogDimsAtmo.y + uint(pid.y)) * kPartFogDimsAtmo.x + uint(pid.x)) * 32u;
 }
 
-// T17.4: temporal amortization. Half the froxels are updated per frame, alternating whole
+// Temporal amortization. Half the froxels are updated per frame, alternating whole
 // slices each time the view is drawn (the caller passes which half: a view need not be drawn every frame), so the slices that are not updated this frame are still
 // contiguous in z (the previous frame's) for a filtered history lookup.
 
-// T17.4: history of a froxel, from the volume of the previous frame, which holds only the
+// History of a froxel, from the volume of the previous frame, which holds only the
 // slices of parity `validParity`. Hardware filtering in xy, two taps between the nearest
 // valid slices in z.
 float4 FogHistorySliceAt(Texture3D<float4> history, float2 uv, float t, float depth, uint validParity)
@@ -662,12 +662,12 @@ float4 FogHistorySliceAt(Texture3D<float4> history, float2 uv, float t, float de
 }
 
 // push: [1] media UAV (3D: rgb = in-scattering without the sun, a = extinction)  [2] slice jitter
-//       [3] particleFog SRV (T14.1, kInvalidIndex = off)  [4] flags (bit0: T17.4 half-rate slices, bit1: which half)
+//       [3] particleFog SRV (kInvalidIndex = off)  [4] flags (bit0: half-rate slices, bit1: which half)
 [numthreads(4, 4, 4)]
 void FogMediaCS(uint3 id : SV_DispatchThreadID)
 {
     const uint3 dims = uint3(g_View.fogGrid.xyz);
-    if ((PushU(4) & 1u) != 0u) id.z = 2u * id.z + ((PushU(4) >> 1) & 1u);  // T17.4: packed half-rate dispatch (one froxel per thread)
+    if ((PushU(4) & 1u) != 0u) id.z = 2u * id.z + ((PushU(4) >> 1) & 1u);  // packed half-rate dispatch (one froxel per thread)
     if (any(id >= dims)) return;
     const FogFroxel fx = FogFroxelAt(id, dims, PushF(2));
     const float3 p = fx.p;
@@ -691,7 +691,7 @@ void FogMediaCS(uint3 id : SV_DispatchThreadID)
     outVol[id] = float4(medium.rgb * light + pEmit, density);
 }
 
-// T9.1: visibility of the VSM-shadowed local lights on a half-resolution froxel grid (1/8 of the page-table +
+// Visibility of the VSM-shadowed local lights on a half-resolution froxel grid (1/8 of the page-table +
 // pool lookups). FogInjectCS multiplies its full-resolution unshadowed sum of those lights by it (trilinear),
 // so the 1/d^2 falloff near each light stays sharp and only the shadow is low resolution (fog is low frequency
 // and the volume is blended over ~10 frames). All cells share one slice jitter (no per-column noise) so that
@@ -712,11 +712,11 @@ void FogLocalShadowCS(uint3 id : SV_DispatchThreadID)
 }
 
 // Adds the VSM/CSM-shadowed sun to the media volume, then blends with last frame's volume.
-// push: [1] injected UAV (3D)  [2] history SRV (3D, or invalid)  [3] flags (bit0 history valid, bit1 T17.4 half-rate slices, bit2 which half)
+// push: [1] injected UAV (3D)  [2] history SRV (3D, or invalid)  [3] flags (bit0 history valid, bit1 half-rate slices, bit2 which half)
 //       [4] slice jitter  [5] media SRV (3D, from FogMediaCS)
 //       [6] local-light visibility SRV (3D R16F, half dims, FogLocalShadowCS; invalid = slotted lights unshadowed)
-//       [7] particleFog SRV (T14.1, kInvalidIndex = off)
-//       [8] smokeBounds SRV (T14.1, kInvalidIndex = off)  [9] smokeBoundsCount
+//       [7] particleFog SRV (kInvalidIndex = off)
+//       [8] smokeBounds SRV (kInvalidIndex = off)  [9] smokeBoundsCount
 [numthreads(4, 4, 4)]
 void FogInjectCS(uint3 id : SV_DispatchThreadID)
 {
@@ -724,13 +724,13 @@ void FogInjectCS(uint3 id : SV_DispatchThreadID)
     const uint flags = PushU(3);
     const bool amortize = (flags & 2u) != 0u;
     const uint parity = (flags >> 2) & 1u;
-    if (amortize) id.z = 2u * id.z + parity;  // T17.4: packed half-rate dispatch (one froxel per thread)
+    if (amortize) id.z = 2u * id.z + parity;  // packed half-rate dispatch (one froxel per thread)
     if (any(id >= dims)) return;
     Texture3D<float4> media = ResourceDescriptorHeap[PushU(5)];
     float4 result = media[id];
     const float2 uv = (float2(id.xy) + 0.5) / float2(dims.xy);
 
-    // T14.1: unpack particle smoke scattering/extinction/phase when particle fog coupling is active.
+    // Unpack particle smoke scattering/extinction/phase when particle fog coupling is active.
     float3 pScat = 0.0;
     float  pExt  = 0.0;
     float  pPhaseG = g_View.fogParams.w;
@@ -750,8 +750,8 @@ void FogInjectCS(uint3 id : SV_DispatchThreadID)
 
     if (result.a > 1e-7)
     {
-        const FogFroxel fx = FogFroxelAt(id, dims, PushF(4));  // T17.4: one setup for the local and sun blocks
-        if (g_View.localShadowViewSrv != kInvalidIndex)  // T9.1: VSM-shadowed local lights (FogMediaCS left them out)
+        const FogFroxel fx = FogFroxelAt(id, dims, PushF(4));  // one setup for the local and sun blocks
+        if (g_View.localShadowViewSrv != kInvalidIndex)  // VSM-shadowed local lights (FogMediaCS left them out)
         {
             float3 local = FogLocalLights(fx, true);
             if (PushU(6) != kInvalidIndex && any(local > 0.0))
@@ -780,7 +780,7 @@ void FogInjectCS(uint3 id : SV_DispatchThreadID)
     }
     if (CloudFroxelHandoff())
     {
-        // T7.6: camera inside the cloud layer: the cloud medium up to the fog range lives in the
+        // Camera inside the cloud layer: the cloud medium up to the fog range lives in the
         // froxels (fogs nearby geometry per pixel), lit like a MarchClouds sample (albedo 1)
         const FogFroxel fx = FogFroxelAt(id, dims, PushF(4));
         const float hf = CloudHeightFraction(CloudAltitude(fx.p));
@@ -811,7 +811,7 @@ void FogInjectCS(uint3 id : SV_DispatchThreadID)
                 float  w;
                 if (amortize)
                 {
-                    // T17.4: last frame's volume holds only its slice parity; where this froxel changed
+                    // Last frame's volume holds only its slice parity; where this froxel changed
                     // much against the history (a moving light, rising smoke) blend the new value in faster.
                     h = FogHistorySliceAt(history, puv, pt, float(dims.z), parity ^ 1u);
                     const float3 drgb = abs(result.rgb - h.rgb) / max(result.rgb + h.rgb, 1e-4);
@@ -834,7 +834,7 @@ void FogInjectCS(uint3 id : SV_DispatchThreadID)
 }
 
 // push: [1] injected SRV (3D)  [2] integrated UAV (3D)  [3] previous frame's injected SRV
-//       [4] bit0 = T17.4 half-rate slices: read [3] on the slices this frame did not update (else [3] unused), bit1 = the updated half
+//       [4] bit0 = half-rate slices: read [3] on the slices this frame did not update (else [3] unused), bit1 = the updated half
 [numthreads(8, 8, 1)]
 void FogIntegrateCS(uint3 id : SV_DispatchThreadID)
 {
@@ -918,7 +918,7 @@ float4 SampleAerialAt(float2 uv, float distM)
 void AtmosphereApplyCS(uint3 id : SV_DispatchThreadID)
 {
     if (any(float2(id.xy) >= g_View.viewport)) return;
-    if (PushU(6) != kInvalidIndex)  // T12.4: this pixel looks through water (Underwater.hlsl), not through air
+    if (PushU(6) != kInvalidIndex)  // this pixel looks through water (Underwater.hlsl), not through air
     {
         Texture2D<float> wet = ResourceDescriptorHeap[PushU(6)];
         if (wet[id.xy] > 0.0) return;
@@ -953,7 +953,7 @@ void AtmosphereApplyCS(uint3 id : SV_DispatchThreadID)
         dist = length(p - g_View.cameraPos.xyz);
         viewZ = dot(p - g_View.cameraPos.xyz, g_View.cameraForward.xyz);
 
-        // T14.1: soft ground shadow cast by active smoke columns (only on sunlit pixels).
+        // Soft ground shadow cast by active smoke columns (only on sunlit pixels).
         if (PushU(7) != kInvalidIndex && PushU(8) > 0u && g_View.sunDirection.w > 0.0 && g_View.sunDirection.y > 0.02)
         {
             const float smokeT = SmokeShadowAt(p, g_View.sunDirection.xyz, PushU(7), PushU(8));
@@ -984,7 +984,7 @@ void AtmosphereApplyCS(uint3 id : SV_DispatchThreadID)
         bool inFront = sky || dist > cDist;
         if ((g_View.atmoFlags & kAtmoCloudBilateral) != 0u)
         {
-            // T7.2 joint bilateral upsample: each half-res tap was marched up to the farthest
+            // Joint bilateral upsample: each half-res tap was marched up to the farthest
             // scene depth of its 2x2 full-res block. Weight the 4 bilinear taps by how well that
             // depth matches this pixel's (relative linear depth, read straight off reversed Z),
             // then by transmittance similarity to the best-matching tap; a tap whose cloud lies
@@ -1031,7 +1031,7 @@ void AtmosphereApplyCS(uint3 id : SV_DispatchThreadID)
         {
             const float4 a = ((g_View.atmoFlags & kAtmoAerial) != 0u && g_View.aerialSrv != kInvalidIndex) ? SampleAerialAt(uv, cDist) : float4(0.0, 0.0, 0.0, 1.0);
             c = c * cloud.a + GreyLight(cloud.rgb * a.a + a.rgb * (1.0 - cloud.a));
-            if (any(g_View.flashColor.rgb > 0.0))  // T26.1: a strike lights them from within
+            if (any(g_View.flashColor.rgb > 0.0))  // a strike lights them from within
             {
                 const float3 to = g_View.flash.xyz - g_View.cameraPos.xyz;
                 const float along = max(dot(to, dir), 0.0);

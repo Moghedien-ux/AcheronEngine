@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// Entity classes (T21.1). A class (.achclass, JSON) describes a kind of thing once: components with their values, child
+// Entity classes. A class (.achclass, JSON) describes a kind of thing once: components with their values, child
 // entities, properties of its own, its logic and how often it updates. A class inherits from another one and holds only what
 // it changes. The scene holds instances; an instance saves only what differs from its class.
 //
@@ -29,7 +29,7 @@ namespace acheron::entity
     using ecs::EntityId;
     class EntityClass;
 
-    // T25.8: who decides what the entities of a class do.
+    // Who decides what the entities of a class do.
     enum class NetworkMode : i32
     {
         Shared = 0,      // the server runs its logic, everybody sees the same
@@ -44,7 +44,7 @@ namespace acheron::entity
         f32 updateNear{ 25.0f };      // metres from the nearest viewer: updated every frame up to here, less often beyond
         f32 updateSleep{ 150.0f };    // from here on not at all, until a message arrives; 0 = never sleeps, updates every frame
         f32 updateInterval{ 0.0f };   // seconds between updates at least
-        // T25.8, in a game on several computers (Net/NetGame.h):
+        // in a game on several computers (Net/NetGame.h):
         NetworkMode network{ NetworkMode::Shared };
         f32 networkRange{ 150.0f };   // metres from a player: farther ones are not sent to that player; 0 = always
         f32 networkRate{ 30.0f };     // at most so many times per second
@@ -83,7 +83,7 @@ namespace acheron::entity
         ClassNode root;                                       // root.values holds the defaults of the properties
         std::shared_ptr<const reflect::TypeInfo> properties;  // those of the parents first, at the same offsets
         std::vector<u64> madeOf;                              // this class, its parents and the classes of its nodes
-        std::vector<std::string> logic;                       // T21.3: of the parents first, then its own
+        std::vector<std::string> logic;                       // of the parents first, then its own
         mutable std::shared_ptr<const void> compiled;         // the scripts among them (ScriptLogic.cpp)
         mutable std::vector<std::string> draftParts;          // paths of the parts a class being edited has only in its scene
         [[nodiscard]] bool isA(u64 classId) const noexcept;
@@ -126,7 +126,7 @@ namespace acheron::entity
         // Replaces the text of a class. Instances keep the old state until refresh().
         bool setClassJson(u64 classId, std::string json);
         void forget(u64 classId);  // the class and all that are made of it are resolved again when needed
-        void forgetLogic(std::string_view logic);  // T21.3: the same for all classes that use this script or C++ logic
+        void forgetLogic(std::string_view logic);  // the same for all classes that use this script or C++ logic
         // Brings the instances of changed classes up to date in place: what an instance had changed stays, ids and running state too.
         u32 refresh(world::Scene& scene);
 
@@ -186,7 +186,7 @@ namespace acheron::entity
         // Current values of the properties of this class become their defaults in the head. Do this before changing properties.
         void bake(content::AssetDatabase& assets, world::Scene& scene);
         [[nodiscard]] std::string text(content::AssetDatabase& assets, const world::Scene& scene) const;  // the class file
-        void syncParts(content::AssetDatabase& assets, const world::Scene& scene) const;  // T21.3: scripts of the class know the parts it has now
+        void syncParts(content::AssetDatabase& assets, const world::Scene& scene) const;  // scripts of the class know the parts it has now
         [[nodiscard]] EntityId root(const world::Scene& scene) const { return scene.findByUuid(rootUuid); }
 
         u64 classId{ 0 }, draftId{ 0 }, rootUuid{ 0 };

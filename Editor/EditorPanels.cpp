@@ -68,7 +68,7 @@ namespace acheron::editor
     void EditorApp::drawMenuBar(const Rect& r)
     {
         m_ui.beginMenuBar(r);
-        if (m_stage && m_ui.beginMenu("File"))  // T21.2: the scene is put aside
+        if (m_stage && m_ui.beginMenu("File"))  // the scene is put aside
         {
             if (m_ui.menuItem("Save Class", "Ctrl+S")) (void)saveClass();
             if (m_ui.menuItem("Back to the Scene")) m_closeClassNext = 1;
@@ -77,7 +77,7 @@ namespace acheron::editor
         }
         else if (!m_stage && m_ui.beginMenu("File"))
         {
-            if (m_ui.menuItem("New Project...")) m_newProject.open = true;  // T25.10
+            if (m_ui.menuItem("New Project...")) m_newProject.open = true;
             if (m_ui.menuItem("Open Project...")) askForProject();
             m_ui.separator();
             if (m_ui.menuItem("New Scene", "Ctrl+N")) newScene();
@@ -98,24 +98,14 @@ namespace acheron::editor
                 if (auto p = m_window->saveFileDialog(kSceneFilter, L"achscene")) saveScene(*p);
             }
             m_ui.separator();
-            if (m_ui.menuItem("Import Sound..."))  // T25.6
+            if (m_ui.menuItem("Import Sound..."))
                 if (auto p = m_window->openFileDialog(L"Sound\0*.wav;*.mp3;*.flac;*.m4a;*.wma;*.aac\0All files\0*.*\0"))
                     if (const std::string path = importSoundFile(*p); !path.empty()) notify(std::format("Imported {}", path));
             if (m_ui.menuItem("Import glTF 2.0..."))
             {
                 if (auto p = m_window->openFileDialog(kGltfFilter)) importGltf(*p);
             }
-            if (m_ui.menuItem("Load Demo Scene")) { beginEdit("Demo Scene"); createDefaultScene(); }
-            if (m_ui.menuItem("Load Phase 3 Showcase")) { beginEdit("Phase 3 Showcase"); createPhase3DemoScene(); }
-            if (m_ui.menuItem("Load Smoke & Fire Demo")) { beginEdit("Smoke & Fire Demo"); createSmokeDemoScene(); }
-            if (m_ui.menuItem("Load Physics Demo")) { beginEdit("Physics Demo"); createPhysicsDemoScene(200); }
-            if (m_ui.menuItem("Load Vehicle Demo")) { beginEdit("Vehicle Demo"); createVehicleDemoScene(0); }
-            if (m_ui.menuItem("Load Sounds Demo")) { beginEdit("Sounds Demo"); createSoundsDemoScene(); }
-            if (m_ui.menuItem("Load Effects Demo")) { beginEdit("Effects Demo"); createEffectsDemoScene(1, false); }
-            if (m_ui.menuItem("Load Large World Demo")) { beginEdit("Large World Demo"); createWorldDemoScene(24); }
-            if (m_ui.menuItem("Load Building Demo")) { beginEdit("Building Demo"); createBuildingDemoScene(0); }
-            if (m_ui.menuItem("Load Magic Attack Demo")) { beginEdit("Magic Attack Demo"); createMagicDemoScene(); }
-            if (m_ui.menuItem("Load Combat VFX Demo")) { beginEdit("Combat VFX Demo"); createCombatDemoScene(); }
+            if (m_ui.menuItem("Load Default Scene")) { beginEdit("Default Scene"); createDefaultScene(); }
             m_ui.separator();
             if (m_ui.menuItem("Cook Assets to .achpak..."))
             {
@@ -143,9 +133,9 @@ namespace acheron::editor
                     else notify(std::format("Package failed: {}", res.error));
                 }
             }
-            if (m_ui.menuItem("Take the Map of This Level")) takeMap(ecs::kNullEntity);  // T26.15
+            if (m_ui.menuItem("Take the Map of This Level")) takeMap(ecs::kNullEntity);
             m_ui.tooltip("A picture from above for the Map widget. Without a World Map entity one is made that covers the whole level.");
-            if (m_ui.menuItem("Make a Patch for a Packaged Game...")) makePart({});  // T26.14
+            if (m_ui.menuItem("Make a Patch for a Packaged Game...")) makePart({});
             m_ui.tooltip("Compares the project with a game that was given out and writes only what is different.");
             m_ui.separator();
             if (m_ui.menuItem("Exit", "Alt+F4")) m_quit = true;
@@ -219,7 +209,7 @@ namespace acheron::editor
     {
         const bool child = m_scene.isValid(parent);
         auto place = [&](EntityId e) {
-            if (!child) placeNew(e);  // T25.3: onto what is in the middle of the view
+            if (!child) placeNew(e);  // onto what is in the middle of the view
             m_scene.updateTransforms();
             select(e);
         };
@@ -235,8 +225,8 @@ namespace acheron::editor
             }
             m_ui.endSubMenu();
         }
-        drawBuildMenus(parent);  // T25.3
-        drawLevelMenus(parent);  // T25.4
+        drawBuildMenus(parent);
+        drawLevelMenus(parent);
         if (m_ui.beginSubMenu("Lights and Cameras"))
         {
             if (m_ui.menuItem("Directional Light")) { beginEdit("Create"); place(createLight(LightType::Directional, parent)); }
@@ -251,7 +241,7 @@ namespace acheron::editor
                 m_scene.registry().emplace<CameraComponent>(e).primary = false;
                 place(e);
             }
-            if (m_ui.menuItem("Screen"))  // T26.9
+            if (m_ui.menuItem("Screen"))
             {
                 beginEdit("Create");
                 const EntityId e = m_scene.createEntity("Screen", parent);
@@ -277,7 +267,7 @@ namespace acheron::editor
                 sk.showSkeleton = true;
                 place(e);
             }
-            if (m_ui.menuItem("Creature"))  // T13.1
+            if (m_ui.menuItem("Creature"))
             {
                 beginEdit("Create Creature");
                 const EntityId e = world::spawnCreature(m_scene, *m_assets, {}, 0.0f, false);
@@ -286,7 +276,7 @@ namespace acheron::editor
                 m_scene.updateTransforms();
                 select(e);
             }
-            if (m_ui.menuItem("Creature with Cape"))  // T13.5
+            if (m_ui.menuItem("Creature with Cape"))
             {
                 beginEdit("Create Creature with Cape");
                 const EntityId e = world::spawnCreature(m_scene, *m_assets, {}, 0.0f, false, true);
@@ -295,7 +285,7 @@ namespace acheron::editor
                 m_scene.updateTransforms();
                 select(e);
             }
-            if (m_ui.menuItem("Player"))  // T16.2, T21.5
+            if (m_ui.menuItem("Player"))
             {
                 beginEdit("Create Player");
                 const EntityId e = spawnPlayer({}, 0.0f, true);
@@ -318,7 +308,7 @@ namespace acheron::editor
             }
             m_ui.endSubMenu();
         }
-        if (m_ui.beginSubMenu("2D"))  // T25.7
+        if (m_ui.beginSubMenu("2D"))
         {
             const DVec3 at = m_viewports[0].camera.position + DVec3(m_viewports[0].camera.forward() * 6.0f);
             u32 n = 0;
@@ -336,7 +326,7 @@ namespace acheron::editor
         }
         if (m_ui.beginSubMenu("Vehicles"))
         {
-            for (const char* kind : { "Car", "Boat", "Glider" })  // T25.2: classes of the library
+            for (const char* kind : { "Car", "Boat", "Glider" })  // classes of the library
                 if (m_ui.menuItem(std::format("{} (Vehicle Class)", kind).c_str()))
                 {
                     beginEdit("Create Vehicle");
@@ -427,7 +417,7 @@ namespace acheron::editor
                 select(e);
             }
             for (const auto& [label, mesh, material] : { std::array{ "Oak", "tree_oak", "Oak Tree" }, std::array{ "Birch", "tree_birch", "Birch Tree" }, std::array{ "Fir", "tree_fir", "Fir Tree" } })
-                if (m_ui.menuItem(std::format("Tree: {}", label)))  // T11.5
+                if (m_ui.menuItem(std::format("Tree: {}", label)))
                 {
                     beginEdit("Create Tree");
                     const u64 id = content::AssetDatabase::idFromPath(std::format("builtin://mesh/{}", mesh)), mat = content::AssetDatabase::idFromPath(std::format("builtin://material/{}", material));
@@ -513,7 +503,7 @@ namespace acheron::editor
                 m_scene.transform(e).position.y = (std::max)(m_scene.transform(e).position.y, 5.0);
                 m_scene.updateTransforms();
             }
-            if (m_ui.menuItem("Breakable Crate"))  // T25.9
+            if (m_ui.menuItem("Breakable Crate"))
             {
                 beginEdit("Create Breakable Crate");
                 const EntityId e = createPrimitive("Breakable Crate", m_assets->cube, m_assets->resolve("builtin://material/Wood", reflect::AssetKind::Material), parent);
@@ -544,7 +534,6 @@ namespace acheron::editor
                 m_scene.transform(e).position.y += 1.5;
                 m_scene.updateTransforms();
             }
-            // T25.1
             if (m_ui.menuItem("Physics Door (Hinge)"))
             {
                 beginEdit("Create Physics Door");
@@ -610,7 +599,7 @@ namespace acheron::editor
                 m_scene.updateTransforms();
                 select(e);
             }
-            if (m_ui.beginSubMenu("Effect"))  // T25.5
+            if (m_ui.beginSubMenu("Effect"))
             {
                 for (const u64 id : std::vector<u64>(m_assets->effects()))
                     if (!m_assets->pathOf(id).contains("://") && m_ui.menuItem(m_assets->nameOf(id)))
@@ -624,7 +613,7 @@ namespace acheron::editor
                 if (m_ui.menuItem("New Effect...")) createEffect({});
                 m_ui.endSubMenu();
             }
-            if (m_ui.beginSubMenu("Weather"))  // T26.1
+            if (m_ui.beginSubMenu("Weather"))
             {
                 for (const u64 id : std::vector<u64>(m_assets->weathers()))
                     if (m_ui.menuItem(m_assets->nameOf(id))) useWeather(id);
@@ -649,7 +638,7 @@ namespace acheron::editor
                 m_scene.registry().emplace<ParticleEmitterComponent>(e);
                 place(e);
             }
-            if (m_ui.beginSubMenu("Sound or Music"))  // T25.6
+            if (m_ui.beginSubMenu("Sound or Music"))
             {
                 for (const u64 id : std::vector<u64>(m_assets->sounds()))
                     if (const std::string path = m_assets->pathOf(id); !path.contains("://") && !path.ends_with(audio::kMixExtension) && m_ui.menuItem(m_assets->nameOf(id)))
@@ -671,7 +660,7 @@ namespace acheron::editor
                 place(e);
             }
             m_ui.tooltip("A place with its own reverb, ambience, music or mixer snapshot.");
-            if (m_ui.menuItem("Look Zone"))  // T26.2
+            if (m_ui.menuItem("Look Zone"))
             {
                 beginEdit("Create Look Zone");
                 const EntityId e = m_scene.createEntity("Look Zone", parent);
@@ -679,7 +668,7 @@ namespace acheron::editor
                 place(e);
             }
             m_ui.tooltip("A place, an hour or a moment of the story with its own light, fog, colors or weather.");
-            if (m_ui.menuItem("World Map"))  // T26.15
+            if (m_ui.menuItem("World Map"))
             {
                 beginEdit("Create World Map");
                 const EntityId e = m_scene.createEntity("World Map", parent);
@@ -687,7 +676,7 @@ namespace acheron::editor
                 place(e);
             }
             m_ui.tooltip("A picture of the level from above, and what of it the players know. Map widgets of interfaces show it.");
-            if (m_ui.menuItem("Place To Use"))  // T26.5
+            if (m_ui.menuItem("Place To Use"))
             {
                 beginEdit("Create Place To Use");
                 const EntityId e = m_scene.createEntity("Place To Use", parent);
@@ -717,7 +706,7 @@ namespace acheron::editor
         }
         if (m_ui.beginSubMenu("Scripts and Prefabs"))
         {
-            if (m_ui.menuItem("Class..."))  // T21.5
+            if (m_ui.menuItem("Class..."))
             {
                 m_bottomTab     = 0;
                 m_contentFilter = kClassFilter;
@@ -763,11 +752,6 @@ namespace acheron::editor
                 beginEdit("Create");
                 select(createLightGrid(256));
             }
-            if (!child && m_ui.menuItem("Texture Streaming Gallery (48 x 4K maps)"))
-            {
-                beginEdit("Create");
-                select(createStreamingGallery());
-            }
             m_ui.endSubMenu();
         }
     }
@@ -788,7 +772,7 @@ namespace acheron::editor
         if (m_ui.button(m_snap ? "Snap: On##snap" : "Snap: Off##snap", { 84 * st.scale, 0 })) m_snap = !m_snap;
         m_ui.tooltip("Move, turn and scale in steps (hold Ctrl to snap for a moment)");
         m_ui.sameLine(2);
-        drawSnapMenu();  // T25.3
+        drawSnapMenu();
         m_ui.sameLine(10);
         const char* vpLabel = m_viewportLayout == ViewportLayout::Single ? "1x View##vpl"
                             : (m_viewportLayout == ViewportLayout::Split2 ? "2x Split##vpl" : "4x Quad##vpl");
@@ -835,8 +819,8 @@ namespace acheron::editor
     void EditorApp::drawOutlinerNode(EntityId e, const std::string& filter)
     {
         ecs::Registry& reg = m_scene.registry();
-        if (!m_playing && reg.has<StreamedComponent>(e)) return;  // T25.4: of another level
-        if (reg.has<PieceComponent>(e) && !isSelected(e)) return;  // T25.9: hundreds of them; one that is clicked in the view has a row
+        if (!m_playing && reg.has<StreamedComponent>(e)) return;  // of another level
+        if (reg.has<PieceComponent>(e) && !isSelected(e)) return;  // hundreds of them; one that is clicked in the view has a row
         const u64 uuid = m_scene.uuid(e);
         static const std::vector<EntityId> kNone;
         const auto& children = !m_playing && reg.has<LevelPartComponent>(e) && std::ranges::all_of(m_scene.childrenOf(e), [&](EntityId c) { return reg.has<StreamedComponent>(c); }) ? kNone : m_scene.childrenOf(e);
@@ -854,7 +838,7 @@ namespace acheron::editor
         const platform::InputState& in = m_window->input();
 
         m_rowsNow.push_back(uuid);
-        const bool onEye = outlinerEye(e, row);  // T25.3
+        const bool onEye = outlinerEye(e, row);
         if (clicked && !onEye)
         {
             if (in.shift && m_scene.isValid(m_selected))
@@ -965,7 +949,7 @@ namespace acheron::editor
             m_ui.endPopup();
         }
 
-        drawLayers();  // T25.3
+        drawLayers();
         m_rows.swap(m_rowsNow);
         m_rowsNow.clear();
         m_ui.beginChild("##tree", { 0, 0 }, false);
@@ -1058,7 +1042,7 @@ namespace acheron::editor
             ref.id = current == 0 ? 0 : (*list)[static_cast<usize>(current - 1)];
             return true;
         }
-        if (kind == reflect::AssetKind::Texture)  // T26.8
+        if (kind == reflect::AssetKind::Texture)
         {
             m_ui.pushId(label);
             const bool ask = m_ui.button("From File...", { m_ui.availableWidth(), 0 });
@@ -1080,10 +1064,10 @@ namespace acheron::editor
         if (f.hidden) return false;
         const std::string label = f.label + "##" + f.name;
         bool changed = false;
-        if (f.isArray)  // T21.1
+        if (f.isArray)
         {
             void* array = static_cast<u8*>(data) + f.offset;
-            if (f.choices == "look.changes")  // T26.2
+            if (f.choices == "look.changes")
             {
                 m_ui.pushId(f.name);
                 changed = drawLookChanges(*static_cast<std::vector<std::string>*>(array));
@@ -1120,7 +1104,7 @@ namespace acheron::editor
             case FieldType::Int: changed = m_ui.dragInt(label, f.ref<i32>(data), f.speed, static_cast<i32>(f.min), static_cast<i32>(f.max)); break;
             case FieldType::UInt:
             {
-                if (f.choices == "physics.layers")  // T25.1: by name
+                if (f.choices == "physics.layers")  // by name
                 {
                     const physics::PhysicsRules& rules = m_game->project.physics;
                     std::vector<std::string> names;
@@ -1165,7 +1149,7 @@ namespace acheron::editor
                 break;
             }
             case FieldType::String:
-                if (f.choices == "physics.materials")  // T25.1
+                if (f.choices == "physics.materials")
                 {
                     std::string& now = f.ref<std::string>(data);
                     std::vector<std::string> names{ "As the Rigid Body" };
@@ -1177,7 +1161,7 @@ namespace acheron::editor
                     break;
                 }
                 changed = m_ui.inputText(label, f.ref<std::string>(data)); break;
-            case FieldType::Entity:  // T21.1: by name
+            case FieldType::Entity:  // by name
             {
                 reflect::EntityRef& ref = f.ref<reflect::EntityRef>(data);
                 const EntityId target = m_scene.find(ref);
@@ -1218,7 +1202,7 @@ namespace acheron::editor
             {
                 if (!drawTrackedField(type, f, data, owner)) continue;
                 changed = true;
-                if (m_also.empty() || data != type.get(m_scene.registry(), m_selected)) continue;  // T25.3: the others too
+                if (m_also.empty() || data != type.get(m_scene.registry(), m_selected)) continue;  // the others too
                 for (const EntityId e : selection())
                     if (void* other = e != m_selected ? type.get(m_scene.registry(), e) : nullptr)
                     {
@@ -1253,7 +1237,7 @@ namespace acheron::editor
         m_ui.popId();
     }
 
-    // T24.2: why the selected character does what it does. Without a game running: whether its plan can be read.
+    // Why the selected character does what it does. Without a game running: whether its plan can be read.
     void EditorApp::drawMindSection()
     {
         auto* c = m_scene.registry().tryGet<MindComponent>(m_selected);
@@ -1313,14 +1297,14 @@ namespace acheron::editor
             drawRenderSettings(r);
             return;
         }
-        if (m_rightTab == kRigTab)  // T23.3
+        if (m_rightTab == kRigTab)
         {
             drawRigPanel();
             m_ui.endChild();
             m_ui.endPanel();
             return;
         }
-        if (m_rightTab == kClothTab)  // T23.2
+        if (m_rightTab == kClothTab)
         {
             drawClothPanel();
             m_ui.endChild();
@@ -1328,7 +1312,7 @@ namespace acheron::editor
             return;
         }
 
-        if (m_rightTab == kBuildTab)  // T25.3
+        if (m_rightTab == kBuildTab)
         {
             drawBuildPanel();
             m_ui.endChild();
@@ -1350,11 +1334,11 @@ namespace acheron::editor
             m_ui.textDim(std::format("UUID {:016X}", m_scene.uuid(m_selected)));
             m_ui.spacing();
 
-            if (m_playing) drawMindSection();  // T24.2: what it does now comes first
-            drawClassSection();                // T21.2
+            if (m_playing) drawMindSection();  // what it does now comes first
+            drawClassSection();
             if (!m_playing) drawMindSection();
-            drawSplineSection();  // T25.3
-            drawLevelSection();   // T25.4
+            drawSplineSection();
+            drawLevelSection();
             const reflect::TypeInfo* removeType = nullptr;
             for (const reflect::TypeInfo* type : reflect::TypeRegistry::instance().components())
             {
@@ -1364,7 +1348,7 @@ namespace acheron::editor
                 if (type->name == "Environment")
                     prevGradePreset = static_cast<EnvironmentComponent*>(data)->colorGradePreset;
                 bool removed = false;
-                if (type->name == "Cloth" && !static_cast<ClothComponent*>(data)->garment.empty())  // T23.2: recipe is the truth
+                if (type->name == "Cloth" && !static_cast<ClothComponent*>(data)->garment.empty())  // recipe is the truth
                 {
                     auto& cloth = *static_cast<ClothComponent*>(data);
                     if (m_ui.collapsingHeader("Cloth (Garment Recipe)##clothRecipeHdr", true))
@@ -1384,7 +1368,7 @@ namespace acheron::editor
                 if (type->name == "Environment")
                 {
                     auto& ec = *static_cast<EnvironmentComponent*>(data);
-                    drawWeatherSection(ec);  // T26.1
+                    drawWeatherSection(ec);
                     if (ec.colorGradePreset != prevGradePreset && ec.colorGradePreset != ColorGradePreset::Custom)
                     {
                         applyColorGradePreset(ec, ec.colorGradePreset);
@@ -1492,7 +1476,7 @@ namespace acheron::editor
                     }
                 }
 
-                if (type->name == "WorldMap")  // T26.15
+                if (type->name == "WorldMap")
                 {
                     if (m_mapMaker.running()) m_ui.textf("Taking the picture: {} of {}", m_mapMaker.piece() + 1, m_mapMaker.pieces());
                     else if (m_ui.button("Take the Picture from Above", { m_ui.availableWidth(), 0 })) takeMap(m_selected);
@@ -1518,7 +1502,7 @@ namespace acheron::editor
                         m_ui.textf("{}", tc.megatextureReady ? "Megatexture in use" : "Not baked: live layers");
                     }
                 }
-                if (type->name == "Morph")  // T13.6: one slider per target of the mesh
+                if (type->name == "Morph")  // one slider per target of the mesh
                 {
                     auto& morph = *static_cast<MorphComponent*>(data);
                     const auto* mr = m_scene.registry().tryGet<MeshRendererComponent>(m_selected);
@@ -1530,7 +1514,7 @@ namespace acheron::editor
                         if (m_ui.sliderFloat(t.name, w, 0.0f, 1.0f)) { beginEdit("Morph Weight"); world::authorMorph(morph, t.name, w); }
                     }
                 }
-                if (type->name == "Cloth")  // T13.5
+                if (type->name == "Cloth")
                 {
                     auto& cloth = *static_cast<ClothComponent*>(data);
                     bool painting = m_clothPaint == m_selected;
@@ -1553,7 +1537,7 @@ namespace acheron::editor
                         ++cloth.paintRevision;
                     }
                 }
-                if (type->name == "AttachToBone" || type->name == "Equipment")  // T23.3: names from the rig instead of typing them
+                if (type->name == "AttachToBone" || type->name == "Equipment")  // names from the rig instead of typing them
                 {
                     const auto* skinned = m_scene.isValid(rigEntity()) ? m_scene.registry().tryGet<SkinnedMeshComponent>(rigEntity()) : nullptr;
                     const content::RigAsset* rig = skinned ? m_assets->rig(skinned->skeleton.id) : nullptr;
@@ -1570,9 +1554,9 @@ namespace acheron::editor
                         beginEdit(sockets ? "Choose Socket" : "Choose Bone Group");
                     }
                 }
-                if (type->name == "AudioSource")  // T25.6
+                if (type->name == "AudioSource")
                     if (const u64 sound = static_cast<AudioSourceComponent*>(data)->sound.id; sound && m_ui.button("Edit Sound", { m_ui.availableWidth(), 0 })) openSound(sound);
-                if (type->name == "Sprite")  // T25.7
+                if (type->name == "Sprite")
                 {
                     auto& sp = *static_cast<SpriteComponent*>(data);
                     const content::SpriteAsset* a = m_assets->sprite(sp.sheet.id);
@@ -1585,16 +1569,16 @@ namespace acheron::editor
                     }
                     if (a && m_ui.button("Edit Sheet", { m_ui.availableWidth(), 0 })) openSprite(sp.sheet.id);
                 }
-                if (type->name == "TileMap")  // T25.7
+                if (type->name == "TileMap")
                     if (const u64 sheet = static_cast<TileMapComponent*>(data)->sheet.id; m_assets->sprite(sheet) && m_ui.button("Paint It In The Sprites Tab", { m_ui.availableWidth(), 0 })) openSprite(sheet);
-                if (type->name == "Breakable")  // T25.9
+                if (type->name == "Breakable")
                 {
                     const auto cut = m_playing ? nullptr : m_breaks.preview(m_scene, *m_assets, m_jobs, m_selected);
                     if (cut) m_ui.textDim(cut->pieces.size() < 2 ? std::string("This mesh cannot be cut.") : std::format("{} pieces of about {:.2f} m, cut in {:.0f} ms", cut->pieces.size(), cut->size, cut->milliseconds));
                     if (!m_scene.registry().has<ColliderComponent>(m_selected)) m_ui.textWrapped("It needs a Collider, or nothing can hit it.");
                 }
-                if (type->name == "Effect") drawEffectSection(*static_cast<EffectComponent*>(data));  // T25.5
-                if (type->name == "SkinnedMesh")  // T22.4 / T23.1: Edit Anim Graph + Bone tree
+                if (type->name == "Effect") drawEffectSection(*static_cast<EffectComponent*>(data));
+                if (type->name == "SkinnedMesh")  // / Edit Anim Graph + Bone tree
                 {
                     auto& sk = *static_cast<SkinnedMeshComponent*>(data);
                     if (sk.animGraph.isValid() && m_ui.button("Edit Animation Graph##editAg", { m_ui.availableWidth(), 0 }))
@@ -1674,7 +1658,7 @@ namespace acheron::editor
                         }
                     }
                 }
-                if (type->name == "DynamicBones")  // T23.1: groups, presets, curves, live preview & bake to clip
+                if (type->name == "DynamicBones")  // groups, presets, curves, live preview & bake to clip
                 {
                     auto& db = *static_cast<DynamicBonesComponent*>(data);
                     const anim::DynamicBonesStats dbs = anim::lastDynamicBonesStats();
@@ -1998,7 +1982,7 @@ namespace acheron::editor
                     if (!m_assets->pathOf(m_selectedAsset).contains("://") && m_ui.button("New Sound with It", { m_ui.availableWidth(), 0 })) createSound(false, { m_assets->pathOf(m_selectedAsset) });
                 }
             }
-            else if (kind == reflect::AssetKind::AnimClip)  // T22.1: inspectable animation clip asset
+            else if (kind == reflect::AssetKind::AnimClip)  // inspectable animation clip asset
             {
                 if (const content::AnimClipAsset* clip = m_assets->animClip(m_selectedAsset))
                 {
@@ -2036,7 +2020,7 @@ namespace acheron::editor
                             m_ui.textf("  {:.2f} s  {} ({:.2f})", ev.time, ev.name, ev.value);
                     }
                     m_ui.spacing();
-                    if (m_ui.button("Edit Animation", { m_ui.availableWidth(), 0 }))  // T22.2
+                    if (m_ui.button("Edit Animation", { m_ui.availableWidth(), 0 }))
                     {
                         const u64 id = m_selectedAsset;
                         if (m_scene.isValid(m_clip.entity)) select(m_clip.entity);
@@ -2047,26 +2031,26 @@ namespace acheron::editor
                     drawClipRetargetSection(clip->id);
                 }
             }
-            else if (kind == reflect::AssetKind::Sprite)  // T25.7
+            else if (kind == reflect::AssetKind::Sprite)
             {
                 if (m_ui.button("Open in the Sprites Tab", { m_ui.availableWidth(), 0 })) openSprite(m_selectedAsset);
             }
-            else if (kind == reflect::AssetKind::Sound)  // T25.6
+            else if (kind == reflect::AssetKind::Sound)
             {
                 if (m_ui.button("Open in the Sound Tab", { m_ui.availableWidth(), 0 })) openSound(m_selectedAsset);
             }
-            else if (kind == reflect::AssetKind::Weather)  // T26.1
+            else if (kind == reflect::AssetKind::Weather)
             {
                 (void)drawWeatherKind(m_selectedAsset);
                 if (m_ui.button("Use in This Scene", { m_ui.availableWidth(), 0 })) useWeather(m_selectedAsset);
             }
-            else if (kind == reflect::AssetKind::Effect)  // T25.5
+            else if (kind == reflect::AssetKind::Effect)
             {
                 if (const content::EffectAsset* a = m_assets->effect(m_selectedAsset); a && a->effect)
                     for (const vfx::Layer& l : a->effect->layers) m_ui.textf("{}  {} blocks", l.name, l.blocks.size());
                 if (m_ui.button("Open in the Effect Tab", { m_ui.availableWidth(), 0 })) openEffect(m_selectedAsset);
             }
-            else if (kind == reflect::AssetKind::AnimGraph)  // T22.4: inspectable animation graph asset
+            else if (kind == reflect::AssetKind::AnimGraph)  // inspectable animation graph asset
             {
                 if (const content::AnimGraphAsset* ga = m_assets->animGraph(m_selectedAsset))
                 {
@@ -2115,7 +2099,7 @@ namespace acheron::editor
                 render::applyQualityPreset(m_renderSettings, static_cast<render::QualityPreset>(preset));
                 m_drs.reset(m_renderSettings.renderScale);
             }
-            m_ui.tooltip("T15.3: sets resolution, sample counts, distances and switches together. High is the default look at 67 % render scale; the editor starts at 100 % (Custom). The packaged game has the same presets in its menu (Esc). --preset low|medium|high|ultra|cinematic.");
+            m_ui.tooltip("Sets resolution, sample counts, distances and switches together. High is the default look at 67 % render scale; the editor starts at 100 % (Custom). The packaged game has the same presets in its menu (Esc). --preset low|medium|high|ultra|cinematic.");
         }
         m_ui.heading("Viewport");
         static const std::vector<std::string> modes = [] {
@@ -2129,7 +2113,7 @@ namespace acheron::editor
         m_ui.checkbox("Selection Outline", m_renderSettings.selectionOutline);
         bool vsync = m_swapChain->vsync();
         if (m_ui.checkbox("VSync", vsync)) m_swapChain->setVSync(vsync);
-        static const std::vector<std::string> latencyModes(std::begin(gfx::kLatencyModeNames), std::end(gfx::kLatencyModeNames));  // T15.6
+        static const std::vector<std::string> latencyModes(std::begin(gfx::kLatencyModeNames), std::end(gfx::kLatencyModeNames));
         i32 latency = static_cast<i32>((std::min)(m_renderSettings.latencyMode, 2u));
         if (m_ui.combo("Latency Mode", latency, latencyModes)) m_renderSettings.latencyMode = static_cast<u32>(latency);
         m_ui.tooltip("Standard: waits for the display and the GPU first and reads mouse and keyboard afterwards. Low: only one picture in the queue, and with VSync the frame starts as late as its work allows. "
@@ -2140,10 +2124,10 @@ namespace acheron::editor
         m_ui.dragFloat("Camera Speed", m_viewports[0].camera.speed, 0.1f, 0.25f, 400.0f, "{:.2f}");
 
         m_ui.spacing();
-        m_ui.heading("Cinematic (T16.4)");
+        m_ui.heading("Cinematic");
         bool seq = m_renderSettings.cinematicSequencer;
         if (m_ui.checkbox("Spline Camera Sequencer", seq)) m_renderSettings.cinematicSequencer = seq;
-        m_ui.tooltip("Plays the --cinematic sequence: spline camera with keyframed time of day and weather (Cinematics/flyover60.json). "
+        m_ui.tooltip("Plays the --cinematic sequence: spline camera with keyframed time of day and weather. "
                      "Off: free editor camera. --no-cinematic forces off; --capture-dir renders a PNG sequence offline at a fixed timestep.");
 
         m_ui.spacing();
@@ -2156,9 +2140,9 @@ namespace acheron::editor
         m_ui.checkbox("Material Binning", m_renderSettings.materialBinning);
         m_ui.tooltip("Shades the visibility buffer per material and shading model: coherent waves, and each shading model uses its own compiled permutation.");
         m_ui.checkbox("Lean Shading", m_renderSettings.leanShading);
-        m_ui.tooltip("T19.1: material shading runs without the code this view has no use for (debug views, weather layers, wet surfaces, skin, eyes, fur, ...), and sorts pixels by material when such models are in the scene. The picture is the same, only faster. Off: --no-lean-shading.");
+        m_ui.tooltip("Material shading runs without the code this view has no use for (debug views, weather layers, wet surfaces, skin, eyes, fur, ...), and sorts pixels by material when such models are in the scene. The picture is the same, only faster. Off: --no-lean-shading.");
         m_ui.checkbox("Fast Foliage GI", m_renderSettings.fastFoliageGi);
-        m_ui.tooltip("T19.1: leaves and grass blend the four nearest light probes instead of eight. Off (--no-fast-foliage-gi): eight, as on every other surface.");
+        m_ui.tooltip("Leaves and grass blend the four nearest light probes instead of eight. Off (--no-fast-foliage-gi): eight, as on every other surface.");
         m_ui.checkbox("Forward Binning", m_renderSettings.forwardBinning);
         m_ui.tooltip("Forward path only (--forward): culling splits the draw list per shading model, one indirect draw per compiled permutation. Off: one dynamic-branch pixel shader for every material.");
         m_ui.checkbox("Forward Depth Prepass", m_renderSettings.forwardDepthPrepass);
@@ -2166,24 +2150,24 @@ namespace acheron::editor
         m_ui.checkbox("Extended BRDF Lobes", m_renderSettings.extendedBrdf);
         m_ui.tooltip("Clear coat, Charlie sheen (cloth), anisotropic GGX, subsurface wrap and two-sided foliage transmission. Off: every material shades as Standard PBR.");
         m_ui.checkbox("Specular AA", m_renderSettings.specularAA);
-        m_ui.tooltip("T17.2: widens highlights where the surface normal changes inside a pixel. Off by default: the temporal upscaler already averages these highlights, and measured against a 16-sample reference this makes shiny detailed surfaces brighter and less accurate.");
+        m_ui.tooltip("Widens highlights where the surface normal changes inside a pixel. Off by default: the temporal upscaler already averages these highlights, and measured against a 16-sample reference this makes shiny detailed surfaces brighter and less accurate.");
         m_ui.checkbox("Adaptive Shading", m_renderSettings.adaptiveShading);
-        m_ui.tooltip("T15.4: where last frame's picture was calm, only one pixel in four is shaded, another one every frame, and the temporal upscaler puts them together. View Mode \"Shading Rate\" shows these places in green. Off: --no-adaptive-shading.");
+        m_ui.tooltip("Where last frame's picture was calm, only one pixel in four is shaded, another one every frame, and the temporal upscaler puts them together. View Mode \"Shading Rate\" shows these places in green. Off: --no-adaptive-shading.");
         if (m_renderSettings.adaptiveShading) m_ui.dragFloat("Calm Below (contrast)", m_renderSettings.adaptiveShadingContrast, 0.001f, 0.0f, 0.5f, "{:.3f}");
         m_ui.checkbox("Screen-Space SSS", m_renderSettings.subsurfaceScattering);
         m_ui.tooltip("Separable Burley normalized diffusion screen-space subsurface scattering (diffuse irradiance only, depth-aware) and thin-object transmission via shadow-map / texture thickness.");
         m_ui.checkbox("Eye Shading", m_renderSettings.eyeShading);
-        m_ui.tooltip("T13.2: materials with the shading model Eye refract the view through the cornea onto the iris, gather light on its far side and darken the limbus. Off: a plain ball.");
+        m_ui.tooltip("Materials with the shading model Eye refract the view through the cornea onto the iris, gather light on its far side and darken the limbus. Off: a plain ball.");
         m_ui.checkbox("Skin Detail", m_renderSettings.skinShading);
-        m_ui.tooltip("T13.1: Subsurface materials that ask for it get a second, sharper highlight (oil film), tiled pores (Detail Normal Map) and cavities that dim light and highlights (Thickness Map G). Off: plain Subsurface.");
+        m_ui.tooltip("Subsurface materials that ask for it get a second, sharper highlight (oil film), tiled pores (Detail Normal Map) and cavities that dim light and highlights (Thickness Map G). Off: plain Subsurface.");
         m_ui.checkbox("Translucency", m_renderSettings.translucency);
         m_ui.tooltip("Sorted forward pass for 'Translucent' materials after fog/clouds: clustered lights, shadows, per-pixel fog, refraction of a mip-chained scene copy (roughness blurs). Off: they render opaque.");
         m_ui.checkbox("Decals", m_renderSettings.decals);
         m_ui.tooltip("Deferred box-projected decals (Decal component): clustered in the light grid, applied to albedo/roughness/normal (RNM)/emissive before shading, angle fade; skip dynamic objects unless Affect Dynamic.");
         m_ui.checkbox("Parallax Occlusion", m_renderSettings.parallaxOcclusion);
-        m_ui.tooltip("T8.5: ray-marched parallax occlusion for materials with a Height Map (full to 10 m, faded out by 14 m, no taps beyond) + height-based terrain splat blending. Off: flat UVs, linear splat blend.");
+        m_ui.tooltip("ray-marched parallax occlusion for materials with a Height Map (full to 10 m, faded out by 14 m, no taps beyond) + height-based terrain splat blending. Off: flat UVs, linear splat blend.");
         m_ui.checkbox("Surface Layers", m_renderSettings.surfaceLayers);
-        m_ui.tooltip("T8.7: world-space detail albedo/normal (full to 8 m, gone by 24 m) + moss/dust/snow layers on up-facing surfaces, scaled per material by Weather Layers. Off: previous image.");
+        m_ui.tooltip("world-space detail albedo/normal (full to 8 m, gone by 24 m) + moss/dust/snow layers on up-facing surfaces, scaled per material by Weather Layers. Off: previous image.");
         m_ui.sliderFloat("Snow Amount", m_renderSettings.snowAmount, 0.0f, 1.0f);
         m_ui.sliderFloat("Dust Amount", m_renderSettings.dustAmount, 0.0f, 1.0f);
         m_ui.sliderFloat("Moss Amount", m_renderSettings.mossAmount, 0.0f, 1.0f);
@@ -2191,12 +2175,12 @@ namespace acheron::editor
         m_ui.checkbox("Particle OIT", m_renderSettings.particleOit);
         m_ui.tooltip("Weighted blended order-independent transparency (McGuire & Bavoil 2013) for premultiplied-alpha particle emitters: no sorting artefacts, approximate colour. Off: unsorted premultiplied blending.");
         m_ui.checkbox("Lit Particles", m_renderSettings.litParticles);
-        m_ui.tooltip("T14.1: lights non-additive particles (smoke, mist, spray) with VSM/CSM sun shadows, clustered lights with local VSM, DDGI/sky ambient, forward Henyey-Greenstein scattering, rounded puff normals and bounds self-shadowing. Off: previous unlit/legacy look (--no-lit-particles).");
+        m_ui.tooltip("Lights non-additive particles (smoke, mist, spray) with VSM/CSM sun shadows, clustered lights with local VSM, DDGI/sky ambient, forward Henyey-Greenstein scattering, rounded puff normals and bounds self-shadowing. Off: previous unlit/legacy look (--no-lit-particles).");
         m_ui.checkbox("Particle Fog Coupling", m_renderSettings.particleFog);
-        m_ui.tooltip("T14.1: injects live smoke density and fire emission into the volumetric froxel fog (order-independent fixed-point atomics) with optical-depth conservation against billboards and soft smoke shadows. Off: previous image and cost (--no-particle-fog).");
+        m_ui.tooltip("Injects live smoke density and fire emission into the volumetric froxel fog (order-independent fixed-point atomics) with optical-depth conservation against billboards and soft smoke shadows. Off: previous image and cost (--no-particle-fog).");
         m_ui.checkbox("Particle Features", m_renderSettings.particleFeatures);
-        m_ui.tooltip("T14.2: enables ribbons & sword trails, GPU depth-buffer collisions, 3D tiled curl noise & vortex forces, GPU top-N particle lights, event spawning, motion-vector flipbook atlases and indirect mesh particles. Off: previous image and cost (--no-particle-features).");
-        m_ui.sliderFloat("Player's Brightness", m_renderSettings.brightness, 0.5f, 1.8f, 2);  // T25.10
+        m_ui.tooltip("Enables ribbons & sword trails, GPU depth-buffer collisions, 3D tiled curl noise & vortex forces, GPU top-N particle lights, event spawning, motion-vector flipbook atlases and indirect mesh particles. Off: previous image and cost (--no-particle-features).");
+        m_ui.sliderFloat("Player's Brightness", m_renderSettings.brightness, 0.5f, 1.8f, 2);
         m_ui.tooltip("What a player sets in the menu, on the finished picture. 1: as it is, at no cost (--brightness x).");
         {
             static const std::vector<std::string> kVision{ "As They Are", "Red Is Hard to See", "Green Is Hard to See", "Blue Is Hard to See" };
@@ -2205,7 +2189,7 @@ namespace acheron::editor
             m_ui.tooltip("Colours that people with a colour vision deficiency can tell apart, after Machado 2009 and Fidaner 2005. As they are: at no cost (--color-vision 0..3).");
         }
         m_ui.checkbox("Combat VFX", m_renderSettings.combatVfx);
-        m_ui.tooltip("T16.3: toggles combat VFX showcase layers, cracked glowing scorch decals and trauma camera shake. Off: previous image and cost (--no-combat-vfx).");
+        m_ui.tooltip("Toggles combat VFX layers, cracked glowing scorch decals and trauma camera shake. Off: previous image and cost (--no-combat-vfx).");
         if (m_renderSettings.particleFeatures)
         {
             if (i32 maxPl = static_cast<i32>(m_renderSettings.maxParticleLights); m_ui.dragInt("Max Particle Lights", maxPl, 1.0f, 0, 64))
@@ -2216,24 +2200,24 @@ namespace acheron::editor
         m_ui.tooltip("Picks each instance's coarsest LOD whose geometric error projects below the threshold.");
         m_ui.dragFloat("LOD Error (px)", m_renderSettings.lodErrorPixels, 0.02f, 0.1f, 16.0f, "{:.2f}");
         m_ui.checkbox("Cluster LOD", m_renderSettings.clusterLod);
-        m_ui.tooltip("T10.3: meshes with a cluster hierarchy (cooked .achmesh v2, --cluster-field) draw, per view, the clusters whose simplification error is just below the threshold: detail follows the screen, without seams. Shadows use a cut picked per instance. Off = --no-cluster-lod: full-detail meshlets.");
+        m_ui.tooltip("Meshes with a cluster hierarchy (cooked .achmesh v2, --cluster-field) draw, per view, the clusters whose simplification error is just below the threshold: detail follows the screen, without seams. Shadows use a cut picked per instance. Off = --no-cluster-lod: full-detail meshlets.");
         m_ui.dragFloat("Cluster Error (px)", m_renderSettings.clusterLodPixels, 0.02f, 0.1f, 16.0f, "{:.2f}");
         m_ui.checkbox("Impostor Cards", m_renderSettings.impostorCards);
-        m_ui.tooltip("T16.8: impostors are drawn as cards with parallax inside, and the depth test rejects the hidden ones before they are shaded. A forest in the distance costs a fraction. Off = every pixel finds its own depth, as before.");
+        m_ui.tooltip("Impostors are drawn as cards with parallax inside, and the depth test rejects the hidden ones before they are shaded. A forest in the distance costs a fraction. Off = every pixel finds its own depth, as before.");
         m_ui.dragFloat("Plant Error (x)", m_renderSettings.foliageLodScale, 0.05f, 0.25f, 32.0f, "{:.2f}");
-        m_ui.tooltip("T16.8: plants with a cluster hierarchy may be off by this many times the cluster error. Among leaves and needles it does not show, and a forest draws several times fewer triangles. 1 = like everything else.");
+        m_ui.tooltip("Plants with a cluster hierarchy may be off by this many times the cluster error. Among leaves and needles it does not show, and a forest draws several times fewer triangles. 1 = like everything else.");
         m_ui.checkbox("Cluster Streaming", m_renderSettings.clusterStreaming);
-        m_ui.tooltip("T10.5: large meshes (.achmesh v3) keep their cluster hierarchy in 128 KiB pages on disk. The GPU reports the pages its cut wants; missing ones load in the background while coarser clusters stand in, and the least recently used ones make room in a fixed pool. Off = --no-cluster-streaming: the pool holds every page.");
+        m_ui.tooltip("Large meshes (.achmesh v3) keep their cluster hierarchy in 128 KiB pages on disk. The GPU reports the pages its cut wants; missing ones load in the background while coarser clusters stand in, and the least recently used ones make room in a fixed pool. Off = --no-cluster-streaming: the pool holds every page.");
         if (i32 pool = static_cast<i32>(m_renderSettings.clusterPoolMB); m_ui.dragInt("Cluster Pool (MiB)", pool, 1.0f, 16, 2048)) m_renderSettings.clusterPoolMB = static_cast<u32>(pool);
         m_ui.checkbox("Memory Budget", m_renderSettings.vramBudget);
-        m_ui.tooltip("T15.5: texture, terrain and cluster pools share the video memory Windows allows this program. When even their minimum does not fit, quality steps down (shadow cache, render scale and fog, reflections) and comes back later. Off: every pool uses its configured size.");
+        m_ui.tooltip("texture, terrain and cluster pools share the video memory Windows allows this program. When even their minimum does not fit, quality steps down (shadow cache, render scale and fog, reflections) and comes back later. Off: every pool uses its configured size.");
         if (i32 mb = static_cast<i32>(m_renderSettings.vramBudgetMB); m_ui.dragInt("Video Memory Limit (MiB, 0 = auto)", mb, 16.0f, 0, 32768)) m_renderSettings.vramBudgetMB = static_cast<u32>(mb);
         m_ui.checkbox("Impostors", m_renderSettings.impostors);
-        m_ui.tooltip("T10.6: foliage and mesh renderers with Impostor ticked turn into octahedral impostors (12 x 12 baked views with depth) where an atlas texel covers a render pixel, with a dithered cross-fade. The editor bakes them once into the derived data cache; packaging stores them. Visibility-buffer path, perspective views. Off = --no-impostors: meshes at every distance.");
+        m_ui.tooltip("Foliage and mesh renderers with Impostor ticked turn into octahedral impostors (12 x 12 baked views with depth) where an atlas texel covers a render pixel, with a dithered cross-fade. The editor bakes them once into the derived data cache; packaging stores them. Visibility-buffer path, perspective views. Off = --no-impostors: meshes at every distance.");
         m_ui.checkbox("Cut-Out Materials", m_renderSettings.cutouts);
-        m_ui.tooltip("T16.7: materials with Cut Out ticked (leaves, grass cards, torn cloth) have holes where the alpha of their texture is below a half and show both sides, in the picture, in shadows and for rays. Off: they are solid");
+        m_ui.tooltip("Materials with Cut Out ticked (leaves, grass cards, torn cloth) have holes where the alpha of their texture is below a half and show both sides, in the picture, in shadows and for rays. Off: they are solid");
         m_ui.checkbox("Software Raster", m_renderSettings.swRaster);
-        m_ui.tooltip("T10.4: clusters whose triangles project to a couple of pixels or less are drawn by a compute rasterizer (64-bit depth | id atomics) instead of the mesh shader. It runs only while enough triangles qualify (--sw-raster-min-tris, default 1M; 0 = always), since at 1-2 px the hardware rasterizer is as fast and the extra passes cost about 0.04 ms. Visibility-buffer path, perspective views. Off = --no-sw-raster.");
+        m_ui.tooltip("Clusters whose triangles project to a couple of pixels or less are drawn by a compute rasterizer (64-bit depth | id atomics) instead of the mesh shader. It runs only while enough triangles qualify (--sw-raster-min-tris, default 1M; 0 = always), since at 1-2 px the hardware rasterizer is as fast and the extra passes cost about 0.04 ms. Visibility-buffer path, perspective views. Off = --no-sw-raster.");
         m_ui.dragFloat("Software Raster Max Triangle (px)", m_renderSettings.swRasterPixels, 0.05f, 0.0f, 8.0f, "{:.2f}");
 
         m_ui.spacing();
@@ -2241,16 +2225,16 @@ namespace acheron::editor
         m_ui.checkbox("Temporal AA", m_renderSettings.taa);
         m_ui.tooltip("Jittered rendering resolved over time (TAAU). Required for render scales below 100%.");
         bool enhancedUp = !m_renderSettings.legacyTaau;
-        if (m_ui.checkbox("Enhanced Upscaler (T14.7)", enhancedUp)) m_renderSettings.legacyTaau = !enhancedUp;
-        m_ui.tooltip("T14.7: Lanczos-2 perceptual reconstruction, scale-adaptive Halton jitter, depth+motion disocclusion, reactive mask (particles & translucency), and thin-geometry temporal stability lock. Off = --legacy-taau (bit-exact previous TAAU).");
+        if (m_ui.checkbox("Enhanced Upscaler", enhancedUp)) m_renderSettings.legacyTaau = !enhancedUp;
+        m_ui.tooltip("Lanczos-2 perceptual reconstruction, scale-adaptive Halton jitter, depth+motion disocclusion, reactive mask (particles & translucency), and thin-geometry temporal stability lock. Off = --legacy-taau (bit-exact previous TAAU).");
         m_ui.checkbox("Dynamic Resolution", m_renderSettings.dynamicResolution);
-        m_ui.tooltip("T14.7: automatically adjusts internal render scale in 2% steps (50%-100%) to hold the target GPU graphics frame span with hysteresis. Off by default (--drs [targetMs]).");
+        m_ui.tooltip("Automatically adjusts internal render scale in 2% steps (50%-100%) to hold the target GPU graphics frame span with hysteresis. Off by default (--drs [targetMs]).");
         if (m_renderSettings.dynamicResolution)
         {
             m_ui.dragFloat("DRS Target (ms)", m_renderSettings.drsTargetMs, 0.1f, 4.0f, 33.3f, "{:.1f}");
             m_ui.tooltip("The frame time to hold in milliseconds (16.6 ms = 60 fps).");
             m_ui.sliderFloat("DRS Room", m_renderSettings.drsRoom, 0.0f, 0.3f);
-            m_ui.tooltip("T16.8: this share of the target stays free, so that a single longer frame does not miss it. 0 aims at the target itself (--drs-room).");
+            m_ui.tooltip("This share of the target stays free, so that a single longer frame does not miss it. 0 aims at the target itself (--drs-room).");
         }
         f32 pct = m_renderSettings.renderScale * 100.0f;
         if (m_ui.sliderFloat("Render Scale %", pct, 50.0f, 100.0f, 0)) m_renderSettings.renderScale = std::round(pct) / 100.0f;
@@ -2268,15 +2252,15 @@ namespace acheron::editor
         m_ui.checkbox("Bloom", m_renderSettings.bloom);
         m_ui.sliderFloat("Bloom Intensity", m_renderSettings.bloomIntensity, 0.0f, 0.3f);
         m_ui.checkbox("Motion Blur", m_renderSettings.motionBlur);
-        m_ui.tooltip("T14.3: McGuire-style tile-max -> neighbor-max -> half-res 12-tap depth-aware gather with full-res bilateral reconstruction. Runs after TAA before exposure/bloom. Off = --no-motion-blur.");
+        m_ui.tooltip("McGuire-style tile-max -> neighbor-max -> half-res 12-tap depth-aware gather with full-res bilateral reconstruction. Runs after TAA before exposure/bloom. Off = --no-motion-blur.");
         m_ui.sliderFloat("Shutter Angle (deg)", m_renderSettings.motionBlurShutterAngle, 0.0f, 360.0f);
         m_ui.tooltip("Virtual camera shutter angle in degrees (180 = standard cinema shutter, 0.5x frame displacement).");
         m_ui.sliderFloat("Camera Motion Scale", m_renderSettings.motionBlurCameraScale, 0.0f, 2.0f);
         m_ui.sliderFloat("Object Motion Scale", m_renderSettings.motionBlurObjectScale, 0.0f, 2.0f);
         m_ui.checkbox("Depth of Field", m_renderSettings.depthOfField);
-        m_ui.tooltip("T14.4: physical thin-lens bokeh depth of field (half-res separated near/far gather, tile CoC dilation, hexagonal blades, cinematic mode). Off by default per Camera component; enable on the Camera entity, via cinematic keyframes or --dof. Off = --no-dof.");
+        m_ui.tooltip("Physical thin-lens bokeh depth of field (half-res separated near/far gather, tile CoC dilation, hexagonal blades, cinematic mode). Off by default per Camera component; enable on the Camera entity, via cinematic keyframes or --dof. Off = --no-dof.");
         m_ui.checkbox("Color Grading & Lens", m_renderSettings.colorGrading);
-        m_ui.tooltip("T14.5: 32^3 RGBA16F 3D LUT color grading (log shaper, tetrahedral lookup, baked only on change), tunable hue-preserving Filmic curve, physical camera exposure (EV100) and lens effects (flare, CA, vignette, grain). Neutral default bypasses LUT with zero cost. Off = --no-color-grading.");
+        m_ui.tooltip("32^3 RGBA16F 3D LUT color grading (log shaper, tetrahedral lookup, baked only on change), tunable hue-preserving Filmic curve, physical camera exposure (EV100) and lens effects (flare, CA, vignette, grain). Neutral default bypasses LUT with zero cost. Off = --no-color-grading.");
 
         m_ui.spacing();
         m_ui.heading("Lighting & Atmosphere");
@@ -2287,20 +2271,20 @@ namespace acheron::editor
         m_ui.checkbox("Night and Twilight", m_renderSettings.nightLight);
         m_ui.tooltip("With a time of day: afterglow when the sun is down, then the moon as the main light with shadows, fog and indirect light, a faint glow of the sky without a moon, and eyes that get used to the dark. Brightness: Moon Brightness and Night Sky Glow of the Environment.");
         m_ui.checkbox("God Rays", m_renderSettings.godRays);
-        m_ui.tooltip("T20.1: shafts of sunlight between shadows, marched through the sun's shadow maps at half resolution. Strength and range live on the Environment entity.");
+        m_ui.tooltip("Shafts of sunlight between shadows, marched through the sun's shadow maps at half resolution. Strength and range live on the Environment entity.");
         m_ui.checkbox("Fog Temporal Amortization", m_renderSettings.fogTemporalAmortize);
-        m_ui.tooltip("T17.4: updates half the fog froxels per frame (alternating slices) and takes the other half from the reprojected history, blending faster where the fog changed. Off = every froxel every frame (--no-fog-amortize).");
+        m_ui.tooltip("Updates half the fog froxels per frame (alternating slices) and takes the other half from the reprojected history, blending faster where the fog changed. Off = every froxel every frame (--no-fog-amortize).");
         m_ui.checkbox("Live Pictures", m_renderSettings.livePictures);
-        m_ui.tooltip("T26.9: screens that show a camera or a film, and things in 3D in menus. Off = screens have their own material, menus no things (--no-live-pictures).");
+        m_ui.tooltip("Screens that show a camera or a film, and things in 3D in menus. Off = screens have their own material, menus no things (--no-live-pictures).");
         {
             i32 views = static_cast<i32>(m_renderSettings.livePictureViews);
             if (m_ui.dragInt("Camera Pictures a Frame", views, 0.05f, 1, 16)) m_renderSettings.livePictureViews = static_cast<u32>(views);
             m_ui.tooltip("Each one costs a view of its own. Screens take turns: whichever waited longest comes first");
         }
         m_ui.checkbox("Light Patterns", m_renderSettings.lightPatterns);
-        m_ui.tooltip("T26.8: pictures and measured profiles that lights throw, and their flicker. Off = plain, steady lights (--no-light-patterns).");
+        m_ui.tooltip("Pictures and measured profiles that lights throw, and their flicker. Off = plain, steady lights (--no-light-patterns).");
         m_ui.checkbox("Local Light Shadows (VSM)", m_renderSettings.localLightShadows);
-        m_ui.tooltip("T9.1: spot/point lights with Cast Shadows get one of 64 stable virtual-shadow-map slots. Pages share the sun VSM pool, are cached per light (a still scene re-renders nothing) and shadow both surfaces and volumetric fog (half-res froxel visibility). Off = local lights unshadowed (--no-local-shadows).");
+        m_ui.tooltip("spot/point lights with Cast Shadows get one of 64 stable virtual-shadow-map slots. Pages share the sun VSM pool, are cached per light (a still scene re-renders nothing) and shadow both surfaces and volumetric fog (half-res froxel visibility). Off = local lights unshadowed (--no-local-shadows).");
         m_ui.checkbox("Fog Volumes", m_renderSettings.fogVolumes);
         m_ui.tooltip("Local Fog Volume components (box or sphere, density, albedo, edge falloff, noise) injected into the froxel fog, up to 8. Off = height fog only.");
         m_ui.checkbox("Fog Noise Texture", m_renderSettings.fogNoiseTexture);
@@ -2312,19 +2296,19 @@ namespace acheron::editor
         m_ui.checkbox("Water Shading", m_renderSettings.waterShading);
         m_ui.tooltip("Trace near reflections, refract the seabed and shade foam and wave crests. Disable for simple ocean lighting.");
         m_ui.checkbox("Underwater", m_renderSettings.underwater);
-        m_ui.tooltip("T12.4: while the camera is in the sea, a river or a lake, water absorbs light, sunbeams fall through the waves and caustics move over the bed. Needs Water Shading. Off: clear view (--no-underwater).");
+        m_ui.tooltip("While the camera is in the sea, a river or a lake, water absorbs light, sunbeams fall through the waves and caustics move over the bed. Needs Water Shading. Off: clear view (--no-underwater).");
         m_ui.checkbox("Multithreaded Frame", m_renderSettings.multithreadedFrame);
-        m_ui.tooltip("T15.1: transforms, character poses, the instance list and the command lists of long batches are worked out on several threads. Same picture, shorter CPU frame. Off: one thread (--no-mt-frame, --frame-threads N).");
+        m_ui.tooltip("transforms, character poses, the instance list and the command lists of long batches are worked out on several threads. Same picture, shorter CPU frame. Off: one thread (--no-mt-frame, --frame-threads N).");
         m_ui.checkbox("Entity Update Rates", m_entities.useRates);
-        m_ui.tooltip("T21.1: instances of classes update every frame near the camera, less often further away and sleep beyond the class's sleep distance. Off = every one every frame.");
+        m_ui.tooltip("Instances of classes update every frame near the camera, less often further away and sleep beyond the class's sleep distance. Off = every one every frame.");
         m_ui.checkbox("AI (Senses, Plans)", m_renderSettings.minds);
-        m_ui.tooltip("T24.2: characters with a Senses or Mind component see, hear and decide. Off = they notice nothing and do nothing by themselves (--no-ai).");
+        m_ui.tooltip("Characters with a Senses or Mind component see, hear and decide. Off = they notice nothing and do nothing by themselves (--no-ai).");
         m_ui.checkbox("Stories (Quests, Talks, Cutscenes)", m_renderSettings.stories);
-        m_ui.tooltip("T24.3: quests follow the facts, 'say' and 'choice' wait for the player, cutscenes play. Off = lines and cutscenes are over at once and quests stand still (--no-story).");
+        m_ui.tooltip("Quests follow the facts, 'say' and 'choice' wait for the player, cutscenes play. Off = lines and cutscenes are over at once and quests stand still (--no-story).");
         m_ui.checkbox("Show AI", m_renderSettings.showMinds);
         m_ui.tooltip("While playing: how far characters see, whom they have noticed (red: sees it, orange: believes it to be there), noises they look after (blue) and what they are doing. Select one for its reasons in the Inspector.");
         m_ui.checkbox("Navigation", m_renderSettings.navigation);
-        m_ui.tooltip("T24.1: walkable ground around agents, their paths and their steps. Off = agents stand still and no ground is worked out.");
+        m_ui.tooltip("Walkable ground around agents, their paths and their steps. Off = agents stand still and no ground is worked out.");
         m_ui.checkbox("Show Walkable Ground", m_renderSettings.showNavigation);
         m_ui.tooltip("Draws the ground agents can walk on (orange: costly), the ways between tiles, jumps, ladders and doors, and the path of the selected agent. There is ground only around entities with a Nav Agent.");
         m_ui.checkbox("Volumetric Clouds", m_renderSettings.volumetricClouds);
@@ -2334,7 +2318,7 @@ namespace acheron::editor
         m_ui.checkbox("Cloud Fly-Through", m_renderSettings.cloudFlyThrough);
         m_ui.tooltip("Clouds seen from above (march enters at the top shell) and from inside the layer (dense near steps; nearby geometry fogged through the froxel volume); the aerial perspective range grows with altitude to the horizon distance. Off = clouds only from below, 32 km aerial perspective.");
         m_ui.checkbox("Adaptive Cloud Queue", m_renderSettings.adaptiveCloudQueue);
-        m_ui.tooltip("Runs the async atmosphere passes (aerial perspective, volumetric fog, cloud trace) on the graphics queue when less than ~20% of the view is geometry (15/25% hysteresis), where the async join costs more than the overlap gains. The forward path has no coverage signal and nothing left to overlap after its atmosphere passes, so it always uses the graphics queue there (T19.4). Off = always async compute.");
+        m_ui.tooltip("Runs the async atmosphere passes (aerial perspective, volumetric fog, cloud trace) on the graphics queue when less than ~20% of the view is geometry (15/25% hysteresis), where the async join costs more than the overlap gains. The forward path has no coverage signal and nothing left to overlap after its atmosphere passes, so it always uses the graphics queue there. Off = always async compute.");
         m_ui.checkbox("Far Cloud Shadows", m_renderSettings.cloudShadowFar);
         m_ui.tooltip("Second cloud shadow map (256^2 over 64 km, 250 m texels) beyond the 16 km near map, so distant terrain and mountains 10-30 km out get cloud shadows. Off = near map only.");
         m_ui.checkbox("Terrain Horizon Shadows", m_renderSettings.terrainHorizonShadow);
@@ -2348,20 +2332,20 @@ namespace acheron::editor
         m_ui.dragFloat("Day Play Speed", m_renderSettings.daySpeed, 0.05f, 0.0f, 1000.0f, "{:.2f}x");
         m_ui.tooltip("Multiplier on Environment > Day Length (0 = time stands still).");
         m_ui.checkbox("Weather", m_renderSettings.weather);
-        m_ui.tooltip("T7.7 weather system: blends clouds, fog, sun intensity and wind across Clear/Cloudy/Overcast/Rain/Storm, soaks porous surfaces, forms puddles and falls GPU rain. Off = authored Environment fields, dry, zero cost (--no-weather).");
-        m_ui.checkbox("Weather Demo (60 s)", m_renderSettings.weatherDemo);
-        m_ui.tooltip("T7.7 scripted 60 s Clear -> Storm -> Clear weather transition (--weather-demo).");
+        m_ui.tooltip("Weather system: blends clouds, fog, sun intensity and wind across Clear/Cloudy/Overcast/Rain/Storm, soaks porous surfaces, forms puddles and falls GPU rain. Off = authored Environment fields, dry, zero cost (--no-weather).");
+        m_ui.checkbox("Weather Cycle (60 s)", m_renderSettings.weatherCycle);
+        m_ui.tooltip("Scripted 60 s Clear -> Storm -> Clear weather transition (--weather-cycle).");
         m_ui.checkbox("Rain On Camera", m_renderSettings.rainOnCamera);
-        m_ui.tooltip("T7.7 optional refracting raindrops beading and sliding on the camera lens while raining (--rain-on-camera). Off by default.");
-        m_ui.checkbox("Weather: Flakes", m_renderSettings.weatherFlakes);  // T26.1
+        m_ui.tooltip("Optional refracting raindrops beading and sliding on the camera lens while raining (--rain-on-camera). Off by default.");
+        m_ui.checkbox("Weather: Flakes", m_renderSettings.weatherFlakes);
         m_ui.tooltip("Snow, ash, dust and embers that a kind of weather (Content/Weather) puts into the air (--no-flakes).");
         m_ui.checkbox("Weather: Lightning", m_renderSettings.lightning);
         m_ui.tooltip("Strikes of lightning: a bolt, light with shadows on everything, clouds that glow, thunder after it (--no-lightning).");
         m_ui.checkbox("Weather: Northern Lights", m_renderSettings.aurora);
         m_ui.tooltip("Northern lights in the night sky of a kind of weather that has them; they light the world a little too (--no-aurora).");
-        m_ui.checkbox("Look Zones", m_renderSettings.lookZones);  // T26.2
+        m_ui.checkbox("Look Zones", m_renderSettings.lookZones);
         m_ui.tooltip("Zones that change the Environment by place, hour and story (--no-look-zones). Off = the values of the Environment everywhere.");
-        m_ui.checkbox("Shared Air", m_renderSettings.sharedAir);  // T26.3
+        m_ui.checkbox("Shared Air", m_renderSettings.sharedAir);
         m_ui.tooltip("One wind for everything: gusts travel over grass, trees, cloth, hair and effects; force zones, blasts and fast things push them; bodies part plants (--no-shared-air). Off = each has gusts of its own.");
         m_ui.checkbox("GTAO", m_renderSettings.gtao);
         m_ui.tooltip("Ground-truth ambient occlusion from the visibility depth (meshlet path); occludes indirect light only.");
@@ -2372,11 +2356,11 @@ namespace acheron::editor
         m_ui.checkbox("Camera-Relative Rendering", m_renderSettings.cameraRelative);
         m_ui.tooltip("Positions are kept in double precision and sent to the GPU relative to a point near the camera, so geometry and shadows stay steady far from the world origin (100 km and beyond). Off: absolute float positions, which shake beyond a few km. Same image and cost near the origin.");
         m_ui.checkbox("DirectStorage", m_renderSettings.directStorage);
-        m_ui.tooltip("T15.2: textures and cluster pages load through Microsoft DirectStorage: many reads at the same time, unpacked by worker threads. Off (--no-direct-storage): one thread reads one piece after the other. The picture is the same; new detail shows up later.");
+        m_ui.tooltip("Textures and cluster pages load through Microsoft DirectStorage: many reads at the same time, unpacked by worker threads. Off (--no-direct-storage): one thread reads one piece after the other. The picture is the same; new detail shows up later.");
         m_ui.checkbox("Compress Packages", m_renderSettings.cookCompress);
-        m_ui.tooltip("T15.2: cooking (.achpak) or packaging a game compresses the pak in blocks of 64 KiB. Smaller on disk and less to read. Off (--no-pak-compression): a plain pak, which also works without the DirectStorage DLLs.");
+        m_ui.tooltip("Cooking (.achpak) or packaging a game compresses the pak in blocks of 64 KiB. Smaller on disk and less to read. Off (--no-pak-compression): a plain pak, which also works without the DirectStorage DLLs.");
         m_ui.checkbox("Cook Textures Into Pak", m_renderSettings.cookPakTextures);
-        m_ui.tooltip("T15.7: cooking (.achpak) or packaging a game stores the cooked textures of all materials, and the game streams them straight from the pak. Off (--no-pak-textures): a small pak whose materials show their plain values.");
+        m_ui.tooltip("Cooking (.achpak) or packaging a game stores the cooked textures of all materials, and the game streams them straight from the pak. Off (--no-pak-textures): a small pak whose materials show their plain values.");
         m_ui.checkbox("Cook Cluster Hierarchies", m_renderSettings.cookClusterHierarchies);
         m_ui.tooltip("When cooking (.achpak) or packaging a game, every rigid mesh also stores its cluster hierarchy (.achmesh v2): clusters, groups simplified level by level, errors and bounds, which the packaged game uses for its Cluster LOD (detail follows the screen). About 1 s per million triangles. Off = --no-cluster-hierarchy: the game draws those meshes at full detail.");
         m_ui.checkbox("Spread Shadow Updates", m_renderSettings.shadowTurnSpread);
@@ -2398,7 +2382,7 @@ namespace acheron::editor
         m_ui.heading("Raytracing & GI (DXR 1.1)");
         const bool rtSupported = m_device->caps().supportsRaytracing();
         m_ui.checkbox("Incremental RT AS", m_renderSettings.incrementalRt);
-        m_ui.tooltip("T18.4: compacts static BLASes (PREFER_FAST_TRACE + ALLOW_COMPACTION), skips TLAS when nothing is dirty, updates ring-buffered TLAS on motion (rebuilding on layout/origin/large-motion changes), and builds large instance descriptor lists on GPU. Off: previous behaviour (--no-incremental-rt).");
+        m_ui.tooltip("Compacts static BLASes (PREFER_FAST_TRACE + ALLOW_COMPACTION), skips TLAS when nothing is dirty, updates ring-buffered TLAS on motion (rebuilding on layout/origin/large-motion changes), and builds large instance descriptor lists on GPU. Off: previous behaviour (--no-incremental-rt).");
         m_ui.checkbox(rtSupported ? "DDGI Global Illumination" : "DDGI (no DXR 1.1)", m_renderSettings.ddgi);
         m_ui.tooltip("Dynamic Diffuse Global Illumination via DXR 1.1 RayQuery probe volumes (12x6x12 probes each: octahedral irradiance + Chebyshev visibility).");
         m_ui.sliderFloat("DDGI Intensity", m_renderSettings.ddgiIntensity, 0.0f, 3.0f);
@@ -2445,7 +2429,7 @@ namespace acheron::editor
         i32 cascades = static_cast<i32>(m_renderSettings.cascadeCount);
         if (m_ui.dragInt("Cascades", cascades, 0.05f, 1, 4)) m_renderSettings.cascadeCount = static_cast<u32>(cascades);
         m_ui.checkbox("Cascade Shadow Cache", m_renderSettings.cascadeCache);
-        m_ui.tooltip("T17.3: caches static casters per CSM cascade (texel-snapped, at most one far cascade scrolls per frame), composes movers over dirty rects, and drops sub-texel casters. Off = --no-cascade-cache.");
+        m_ui.tooltip("Caches static casters per CSM cascade (texel-snapped, at most one far cascade scrolls per frame), composes movers over dirty rects, and drops sub-texel casters. Off = --no-cascade-cache.");
 
         m_ui.spacing();
         m_ui.heading("Texture Streaming");
@@ -2453,40 +2437,40 @@ namespace acheron::editor
         m_ui.checkbox("Feedback Streaming", ss.streaming);
         m_ui.tooltip("On: each texture keeps the mips visible pixels need. Off: every texture wants full detail (budget permitting).");
         m_ui.checkbox("Large Terrain", m_renderSettings.largeTerrain);
-        m_ui.tooltip("T11.1: streamed terrain of up to 16 km. Off: Large Terrain components are not drawn (--no-large-terrain).");
+        m_ui.tooltip("Streamed terrain of up to 16 km. Off: Large Terrain components are not drawn (--no-large-terrain).");
         m_ui.checkbox("Biomes", m_renderSettings.biomes);
-        m_ui.tooltip("T11.3: Biome Species entities cover the large terrain by rules (ground, slope, height, moisture, groups). The GPU places them tile by tile around the camera; far ones are impostors. Off: nothing is placed (--no-biomes).");
+        m_ui.tooltip("Biome Species entities cover the large terrain by rules (ground, slope, height, moisture, groups). The GPU places them tile by tile around the camera; far ones are impostors. Off: nothing is placed (--no-biomes).");
         m_ui.checkbox("Fur", m_renderSettings.fur);
-        m_ui.tooltip("T13.3: a Fur component grows hair strands on the mesh of its entity. Compute shaders draw each one as a line; far away fewer, wider ones stand for the rest. They shade each other and scatter light as hair does. Off: bare skin (--no-fur).");
+        m_ui.tooltip("A Fur component grows hair strands on the mesh of its entity. Compute shaders draw each one as a line; far away fewer, wider ones stand for the rest. They shade each other and scatter light as hair does. Off: bare skin (--no-fur).");
         m_ui.checkbox("Fur Simulation", m_renderSettings.furSimulation);
-        m_ui.tooltip("T13.4: one strand of every 64 is simulated on the GPU: it lags behind the body, swings back, blows in the wind and slides off the limbs. The others bend with the ones near them. Off: strands stand still on the skin (--no-fur-sim).");
+        m_ui.tooltip("One strand of every 64 is simulated on the GPU: it lags behind the body, swings back, blows in the wind and slides off the limbs. The others bend with the ones near them. Off: strands stand still on the skin (--no-fur-sim).");
         m_ui.checkbox("Fur Coats", m_renderSettings.furCoat);
-        m_ui.tooltip("T13.8: the nearest characters have strands of fur. The others wear a coat: their skin is lifted by the height of the fur and lit as hair. Strands thin out into it with the distance. Rays see the coat on everyone. Off: characters without strands are bare (--no-fur-coat, --fur-strands N).");
+        m_ui.tooltip("The nearest characters have strands of fur. The others wear a coat: their skin is lifted by the height of the fur and lit as hair. Strands thin out into it with the distance. Rays see the coat on everyone. Off: characters without strands are bare (--no-fur-coat, --fur-strands N).");
         m_ui.checkbox("Cloth", m_renderSettings.cloth);
-        m_ui.tooltip("T13.5/T23.2: a Cloth component lets the mesh of its entity hang, fold and blow in the wind. The GPU simulates its points in small steps and keeps them off the bodies nearby. Off: cloth keeps the shape of its pose (--no-cloth).");
+        m_ui.tooltip("A Cloth component lets the mesh of its entity hang, fold and blow in the wind. The GPU simulates its points in small steps and keeps them off the bodies nearby. Off: cloth keeps the shape of its pose (--no-cloth).");
         if (m_renderSettings.cloth)
         {
             i32 maxCloths = static_cast<i32>(m_renderSettings.maxActiveCloths);
             if (m_ui.dragInt("Max Active Cloths", maxCloths, 0.1f, 1, 32)) m_renderSettings.maxActiveCloths = static_cast<u32>(maxCloths);
-            m_ui.tooltip("T23.2: nearest cloths simulated on GPU; excess fall back smoothly to Dynamic Bones or plain animation.");
+            m_ui.tooltip("Nearest cloths simulated on GPU; excess fall back smoothly to Dynamic Bones or plain animation.");
         }
         bool dynBonesOn = anim::dynamicBonesEnabled();
         if (m_ui.checkbox("Dynamic Bones", dynBonesOn)) anim::setDynamicBonesEnabled(dynBonesOn);
-        m_ui.tooltip("T23.1: simulates bone chains in Dynamic Bones components (garments, tails, hair, straps) after the animation using CPU XPBD substeps with body capsules and ground collision. Off: exact animated pose bit for bit (--no-dynamic-bones).");
+        m_ui.tooltip("Simulates bone chains in Dynamic Bones components (garments, tails, hair, straps) after the animation using CPU XPBD substeps with body capsules and ground collision. Off: exact animated pose bit for bit (--no-dynamic-bones).");
         bool ragdollsOn = anim::ragdollsEnabled();
         if (m_ui.checkbox("Ragdolls", ragdollsOn)) anim::setRagdollsEnabled(ragdollsOn);
-        m_ui.tooltip("T23.4: characters with a Ragdoll component give way to blows, fall as things fall and stand up again. Costs nothing while nobody is struck or down. Off: they keep their animation (--no-ragdoll).");
-        bool placedOn = anim::bodyPlacementEnabled();  // T26.4
+        m_ui.tooltip("Characters with a Ragdoll component give way to blows, fall as things fall and stand up again. Costs nothing while nobody is struck or down. Off: they keep their animation (--no-ragdoll).");
+        bool placedOn = anim::bodyPlacementEnabled();
         if (m_ui.checkbox("Feet And Aim", placedOn)) anim::setBodyPlacementEnabled(placedOn);
         m_ui.tooltip("Feet On The Ground and Aim: feet find stairs and slopes, spines turn to their target (--no-body-placement). Off = poses as the clips made them.");
-        bool matchOn = anim::motionMatchingEnabled();  // T26.11
+        bool matchOn = anim::motionMatchingEnabled();
         if (m_ui.checkbox("Motion Matching", matchOn)) anim::setMotionMatchingEnabled(matchOn);
         m_ui.tooltip("Match states of animation graphs look for the moment in their clips that fits pose and path best (--no-motion-matching). Off = they play the going clip with the nearest speed and the controller moves the character.");
-        (void)m_ui.checkbox("Vibration", m_vibrates);  // T26.13
+        (void)m_ui.checkbox("Vibration", m_vibrates);
         m_ui.tooltip("Gamepads tremble in play mode, from effects, scripts (vibrate) and shaking cameras (--no-vibration). A player also has a slider for it in the menu.");
         (void)m_ui.checkbox("Loudness Window", m_audio.window);
         m_ui.tooltip("Loud sounds push the quiet ones down, as the mixer says: Sound tab, Mixer (--no-loudness-window). Off = the limiter alone holds the peaks.");
-        anim::CrowdSettings& crowdOf = anim::crowdSettings();  // T26.12
+        anim::CrowdSettings& crowdOf = anim::crowdSettings();
         (void)m_ui.checkbox("Crowd Animation", crowdOf.enabled);
         m_ui.tooltip("Characters get new poses as often as one can see it, blended in between; those a few pixels tall share poses (--no-crowd-lod). Off = everybody gets a pose every frame.");
         if (crowdOf.enabled)
@@ -2495,32 +2479,32 @@ namespace acheron::editor
             if (m_ui.dragFloat("New Poses A Frame", poses, 1.0f, 8.0f, 5000.0f)) crowdOf.poses = static_cast<u32>(poses);
             m_ui.tooltip("The most there may be, the player's and those near by not counted out. More due: all others wait longer.");
         }
-        bool facesOn = anim::facesEnabled();  // T26.7
+        bool facesOn = anim::facesEnabled();
         if (m_ui.checkbox("Faces", facesOn)) anim::setFacesEnabled(facesOn);
         m_ui.tooltip("The Face component: mouths follow voices, eyes blink, glance and look at who speaks, moods show (--no-faces). Off = faces as the clips made them.");
         bool inertialOn = anim::inertialBlendingEnabled();
         if (m_ui.checkbox("Inertial Blending", inertialOn)) anim::setInertialBlendingEnabled(inertialOn);
-        m_ui.tooltip("T22.1: uses Bollo (GDC 2018) quintic inertialization on animation state transitions so pose position and velocity stay continuous without evaluating both states. Off: classic cross-fading (--no-inertial-blend).");
+        m_ui.tooltip("Uses Bollo (GDC 2018) quintic inertialization on animation state transitions so pose position and velocity stay continuous without evaluating both states. Off: classic cross-fading (--no-inertial-blend).");
         m_ui.checkbox("Character LODs", m_renderSettings.characterLod);
-        m_ui.tooltip("T13.7: skinned meshes get levels of detail and only the vertices of their level are skinned. Rays meet a coarse level whose hierarchy is moved instead of rebuilt, and only the shadow pages around moving limbs are drawn again. Off: full detail everywhere, rebuilt every frame.");
+        m_ui.tooltip("Skinned meshes get levels of detail and only the vertices of their level are skinned. Rays meet a coarse level whose hierarchy is moved instead of rebuilt, and only the shadow pages around moving limbs are drawn again. Off: full detail everywhere, rebuilt every frame.");
         m_ui.checkbox("Morph Targets", m_renderSettings.morphs);
-        m_ui.tooltip("T13.6: shapes a mesh can blend to (smile, blink, ...), weighted by clips, the Morph Targets component and scripts (setMorph). The GPU adds them before the skinning. Off: every mesh keeps its rest shape (--no-morphs).");
+        m_ui.tooltip("Shapes a mesh can blend to (smile, blink, ...), weighted by clips, the Morph Targets component and scripts (setMorph). The GPU adds them before the skinning. Off: every mesh keeps its rest shape (--no-morphs).");
         m_ui.checkbox("Grass", m_renderSettings.grass);
-        m_ui.tooltip("T11.4: a Grass entity covers the large terrain's grass layer with blades made in mesh shaders. They sway in the wind and bend under characters, moving bodies and Grass Pushers. Off: no blades (--no-grass).");
+        m_ui.tooltip("A Grass entity covers the large terrain's grass layer with blades made in mesh shaders. They sway in the wind and bend under characters, moving bodies and Grass Pushers. Off: no blades (--no-grass).");
         m_ui.checkbox("Tree Wind", m_renderSettings.treeWind);
-        m_ui.tooltip("T11.5: generated trees bend at the trunk, swing their branches and flutter their leaves in gusts that follow the cloud wind. Off: they stand still (--no-tree-wind).");
+        m_ui.tooltip("Generated trees bend at the trunk, swing their branches and flutter their leaves in gusts that follow the cloud wind. Off: they stand still (--no-tree-wind).");
         m_ui.checkbox("Snow and Mud Deformation", m_renderSettings.groundDeform);
-        m_ui.tooltip("T11.6: near the camera snow and mud lie on the large terrain with real depth. Feet, moving bodies and Grass Pushers leave prints and trails, which fill up again with time and snowfall. Off: flat ground (--no-ground-deform).");
+        m_ui.tooltip("Near the camera snow and mud lie on the large terrain with real depth. Feet, moving bodies and Grass Pushers leave prints and trails, which fill up again with time and snowfall. Off: flat ground (--no-ground-deform).");
         m_ui.checkbox("Terrain Virtual Texture", m_renderSettings.terrainVt);
-        m_ui.tooltip("T11.2: the large terrain's 16 ground layers, roads and still decals are blended once into 128-texel pages where the camera looks, and shading reads the result. Off: the procedural ground without roads (--no-terrain-vt).");
+        m_ui.tooltip("The large terrain's 16 ground layers, roads and still decals are blended once into 128-texel pages where the camera looks, and shading reads the result. Off: the procedural ground without roads (--no-terrain-vt).");
         m_ui.checkbox("Terrain Holes", m_renderSettings.terrainHoles);
-        m_ui.tooltip("T26.10: entrances to caves and cellars, made with the brush modes Hole and Fill Hole of a Large Terrain. Off: the picture shows closed ground there; one still falls through (--no-terrain-holes).");
+        m_ui.tooltip("Entrances to caves and cellars, made with the brush modes Hole and Fill Hole of a Large Terrain. Off: the picture shows closed ground there; one still falls through (--no-terrain-holes).");
         m_ui.checkbox("Ground Textures", m_renderSettings.groundTextures);
-        m_ui.tooltip("T16.8: an entity with Ground Textures puts scanned materials on the layers of the large terrain. They are mixed into the virtual texture, so shading costs the same. Off = the computed layers.");
+        m_ui.tooltip("An entity with Ground Textures puts scanned materials on the layers of the large terrain. They are mixed into the virtual texture, so shading costs the same. Off = the computed layers.");
         m_ui.checkbox("Terrain Anti-Tiling", m_renderSettings.terrainAntiTiling);
-        m_ui.tooltip("T19.3: the small terrain's splat and the large terrain's baked layers are read through a hexagon grid (three taps, each hexagon offset and turned at random, histogram-preserving), so a repeating layer shows no tile grid. Off: the previous read of the layers and the splat (--no-antitiling).");
+        m_ui.tooltip("The small terrain's splat and the large terrain's baked layers are read through a hexagon grid (three taps, each hexagon offset and turned at random, histogram-preserving), so a repeating layer shows no tile grid. Off: the previous read of the layers and the splat (--no-antitiling).");
         m_ui.checkbox("Texture Tiles", m_renderSettings.textureTiles);
-        m_ui.tooltip("T10.7: textures of 8192 texels and more load only the 64 KiB tiles that visible pixels need, so a 16384 x 16384 terrain texture fits in a few dozen MiB. Off = --no-texture-tiles: they stream whole mips like all others.");
+        m_ui.tooltip("Textures of 8192 texels and more load only the 64 KiB tiles that visible pixels need, so a 16384 x 16384 terrain texture fits in a few dozen MiB. Off = --no-texture-tiles: they stream whole mips like all others.");
         i32 budget = static_cast<i32>(ss.budgetMB);
         if (m_ui.dragInt("Pool Budget (MiB)", budget, 4.0f, 64, 16384)) ss.budgetMB = static_cast<u32>(budget);
         m_ui.dragInt("Mip Bias", ss.mipBias, 0.05f, -2, 4);
@@ -2544,7 +2528,7 @@ namespace acheron::editor
         }
 
         m_ui.spacing();
-        drawStreamStats();  // T25.4
+        drawStreamStats();
 
         m_ui.spacing();
         m_ui.heading("Frame");
@@ -2590,7 +2574,7 @@ namespace acheron::editor
         {
             const auto& ds = m_drs.stats();
             m_ui.textf("Upscaler / DRS   {} ({:.0f}%{}) | DRS {}",
-                !m_renderSettings.taa ? "off" : (rs.enhancedUpscaler ? "T14.7" : "legacy"),
+                !m_renderSettings.taa ? "off" : (rs.enhancedUpscaler ? "" : "legacy"),
                 rs.activeRenderScale * 100.0f, rs.reactiveMaskActive ? "+reactive" : "",
                 ds.active ? std::format("on {:.1f} ms (span {:.2f} ms, adj {})", ds.targetMs, ds.filteredSpanMs, ds.adjustments) : std::string("off"));
         }
@@ -2635,11 +2619,11 @@ namespace acheron::editor
                     rs.particleFogActive ? "on" : "off",
                     rs.particleFeaturesActive ? "on" : "off");
                 if (rs.particleFeaturesActive)
-                    m_ui.textf("Particle T14.2   {} ribbons, {} mesh, {} light slots",
+                    m_ui.textf("Particle   {} ribbons, {} mesh, {} light slots",
                         rs.particleRibbons, rs.particleMeshEmitters, rs.particleLightSlots);
             }
             if (rs.weatherActive)
-                m_ui.textf("Weather (T7.7)   state {:.2f} | wetness {:.2f} | rain {:.2f} | {} drops | occl {}",
+                m_ui.textf("Weather   state {:.2f} | wetness {:.2f} | rain {:.2f} | {} drops | occl {}",
                     rs.weatherStateValue, rs.weatherWetness, rs.weatherRain, rs.rainDropCount, rs.rainOcclusionActive ? "on" : "off");
             if (const world::WeatherNow& wn = m_scene.weatherNow(); wn.active && wn.kind != 0)
                 m_ui.textf("Weather kind     {} {:.0f}% | {} flakes | snow {:.2f} | dust {:.2f} | {} strikes", m_assets->nameOf(wn.kind), wn.share * 100.0f, rs.weatherFlakes, rs.weatherSnow, rs.weatherDust, rs.weatherStrikes);
@@ -2663,15 +2647,15 @@ namespace acheron::editor
         if (m_bottomTab == 2) { drawProfiler(r); m_ui.endPanel(); return; }
         if (m_bottomTab == 3) { drawMaterialGraphPanel(r); m_ui.endPanel(); return; }
         if (m_bottomTab == kGraphTab) { drawLogicGraphPanel(r); m_ui.endPanel(); return; }
-        if (m_bottomTab == kGameTab) { drawGamePanel(r); m_ui.endPanel(); return; }  // T21.7
-        if (m_bottomTab == kClipTab) { drawClipPanel(r); m_ui.endPanel(); return; }  // T22.2
-        if (m_bottomTab == kAnimGraphTab) { drawAnimGraphPanel(r); m_ui.endPanel(); return; }  // T22.4
-        if (m_bottomTab == kInterfaceTab) { drawInterfacePanel(r); m_ui.endPanel(); return; }  // T24.4
-        if (m_bottomTab == kStoryTab) { drawStoryPanel(r); m_ui.endPanel(); return; }  // T24.3
-        if (m_bottomTab == kEffectTab) { drawEffectPanel(r); m_ui.endPanel(); return; }  // T25.5
-        if (m_bottomTab == kLanguageTab) { drawLanguagePanel(r); m_ui.endPanel(); return; }  // T25.10
-        if (m_bottomTab == kSpriteTab) { drawSpritePanel(r); m_ui.endPanel(); return; }  // T25.7
-        if (m_bottomTab == kSoundTab) { drawSoundPanel(r); m_ui.endPanel(); return; }  // T25.6
+        if (m_bottomTab == kGameTab) { drawGamePanel(r); m_ui.endPanel(); return; }
+        if (m_bottomTab == kClipTab) { drawClipPanel(r); m_ui.endPanel(); return; }
+        if (m_bottomTab == kAnimGraphTab) { drawAnimGraphPanel(r); m_ui.endPanel(); return; }
+        if (m_bottomTab == kInterfaceTab) { drawInterfacePanel(r); m_ui.endPanel(); return; }
+        if (m_bottomTab == kStoryTab) { drawStoryPanel(r); m_ui.endPanel(); return; }
+        if (m_bottomTab == kEffectTab) { drawEffectPanel(r); m_ui.endPanel(); return; }
+        if (m_bottomTab == kLanguageTab) { drawLanguagePanel(r); m_ui.endPanel(); return; }
+        if (m_bottomTab == kSpriteTab) { drawSpritePanel(r); m_ui.endPanel(); return; }
+        if (m_bottomTab == kSoundTab) { drawSoundPanel(r); m_ui.endPanel(); return; }
 
         static const std::vector<std::string> filters{ "All", "Meshes", "Materials", "Textures", "Audio", "Scripts", "Prefabs", "MatGraphs", "Classes", "Animations", "Effects" };
         const f32 filterW = 110.0f * st.scale;
@@ -2705,7 +2689,7 @@ namespace acheron::editor
                 m_selected = ecs::kNullEntity;
             }
             m_ui.sameLine(6);
-            if (m_ui.button("New Interface", { btnW, 0 })) createInterfaceAsset(false);  // T24.4
+            if (m_ui.button("New Interface", { btnW, 0 })) createInterfaceAsset(false);
             m_ui.sameLine(6);
             if (m_ui.button("New Style", { btnW, 0 })) createInterfaceAsset(true);
             m_ui.sameLine(6);
@@ -2716,7 +2700,7 @@ namespace acheron::editor
             m_ui.endPanel();
         }
 
-        if (m_contentFilter == kClassFilter) { drawClassTree(); m_ui.endPanel(); return; }  // T21.2
+        if (m_contentFilter == kClassFilter) { drawClassTree(); m_ui.endPanel(); return; }
 
         struct Entry { u64 id; reflect::AssetKind kind; };
         std::vector<Entry> entries;
@@ -2731,8 +2715,8 @@ namespace acheron::editor
         if (m_contentFilter == 0 || m_contentFilter == 2) addAll(m_assets->materials(), reflect::AssetKind::Material);
         if (m_contentFilter == 0 || m_contentFilter == 3) addAll(m_assets->textures(), reflect::AssetKind::Texture);
         if (m_contentFilter == 0 || m_contentFilter == 4) addAll(m_assets->audioClips(), reflect::AssetKind::Audio);
-        if (m_contentFilter == 0 || m_contentFilter == 4) addAll(m_assets->sounds(), reflect::AssetKind::Sound);  // T25.6
-        if (m_contentFilter == 0 || m_contentFilter == 3) addAll(m_assets->sprites(), reflect::AssetKind::Sprite);  // T25.7
+        if (m_contentFilter == 0 || m_contentFilter == 4) addAll(m_assets->sounds(), reflect::AssetKind::Sound);
+        if (m_contentFilter == 0 || m_contentFilter == 3) addAll(m_assets->sprites(), reflect::AssetKind::Sprite);
         if (m_contentFilter == 0 || m_contentFilter == 5) addAll(m_assets->scripts(), reflect::AssetKind::Script);
         if (m_contentFilter == 0 || m_contentFilter == 6) addAll(m_assets->prefabs(), reflect::AssetKind::Prefab);
         if (m_contentFilter == 0 || m_contentFilter == 7) addAll(m_assets->materialGraphs(), reflect::AssetKind::MaterialGraph);
@@ -2740,7 +2724,7 @@ namespace acheron::editor
         if (m_contentFilter == 0 || m_contentFilter == 9) addAll(m_assets->animClips(), reflect::AssetKind::AnimClip);
         if (m_contentFilter == 0 || m_contentFilter == 9) addAll(m_assets->animGraphs(), reflect::AssetKind::AnimGraph);
         if (m_contentFilter == 0 || m_contentFilter == 10) addAll(m_assets->effects(), reflect::AssetKind::Effect);
-        if (m_contentFilter == 0 || m_contentFilter == 10) addAll(m_assets->weathers(), reflect::AssetKind::Weather);  // T26.1
+        if (m_contentFilter == 0 || m_contentFilter == 10) addAll(m_assets->weathers(), reflect::AssetKind::Weather);
 
         m_ui.beginChild("##assets", { 0, 0 }, false);
         const f32 tile = 86.0f * st.scale;
@@ -2763,7 +2747,7 @@ namespace acheron::editor
                 case reflect::AssetKind::Texture:
                     if (const content::TextureAsset* tx = m_assets->texture(en.id)) dl.image(thumb, tx->srv | (tx->srgb ? ui::kColorPicture : 0u));
                     break;
-                case reflect::AssetKind::Sprite:  // T25.7: its first frame
+                case reflect::AssetKind::Sprite:  // its first frame
                     if (const content::SpriteAsset* a = m_assets->sprite(en.id))
                     {
                         Vec2 a0, a1;
@@ -2774,7 +2758,7 @@ namespace acheron::editor
                         }
                     }
                     break;
-                case reflect::AssetKind::Weather: drawWeatherIcon(en.id, thumb); break;  // T26.1
+                case reflect::AssetKind::Weather: drawWeatherIcon(en.id, thumb); break;
                 case reflect::AssetKind::Material:
                     if (const content::MaterialAsset* m = m_assets->material(en.id))
                     {
@@ -2798,8 +2782,8 @@ namespace acheron::editor
             m_ui.drawText(dl, { t.x + (std::max)(3.0f, (t.w - nw) * 0.5f), t.bottom() - textH + 1 }, name, st.text);
             dl.popClip();
             const bool interfaceAsset = en.kind == reflect::AssetKind::Script && m_assets->script(en.id) &&
-                                        (achui::isInterfacePath(m_assets->script(en.id)->path) || achui::isStylePath(m_assets->script(en.id)->path));  // T24.4
-            const bool storyAsset = en.kind == reflect::AssetKind::Script && m_assets->script(en.id) && story::isStoryPath(m_assets->script(en.id)->path);  // T24.3
+                                        (achui::isInterfacePath(m_assets->script(en.id)->path) || achui::isStylePath(m_assets->script(en.id)->path));
+            const bool storyAsset = en.kind == reflect::AssetKind::Script && m_assets->script(en.id) && story::isStoryPath(m_assets->script(en.id)->path);
             const char* kindName = storyAsset ? (m_assets->script(en.id)->path.ends_with(story::kQuestExtension) ? "Quest" : "Cutscene") : interfaceAsset ? (achui::isStylePath(m_assets->script(en.id)->path) ? "Style" : "Interface")
                                  : en.kind == reflect::AssetKind::Mesh ? "Mesh"
                                  : (en.kind == reflect::AssetKind::Material ? "Material"
@@ -2834,16 +2818,16 @@ namespace acheron::editor
                     select(world::instantiatePrefab(m_scene, *m_assets, en.id, pos));
                 }
                 else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Class) m_openClassNext = en.id;
-                else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::AnimClip) { if (m_scene.isValid(m_clip.entity)) select(m_clip.entity); m_bottomTab = kClipTab; editClip(en.id); }  // T22.2
+                else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::AnimClip) { if (m_scene.isValid(m_clip.entity)) select(m_clip.entity); m_bottomTab = kClipTab; editClip(en.id); }
                 else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Script && m_assets->script(en.id)->path.ends_with(script::kGraphExtension)) openGraph(m_assets->script(en.id)->path);
                 else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::AnimGraph) openAnimGraph(m_assets->pathOf(en.id));
                 else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Script &&
-                         (achui::isInterfacePath(m_assets->script(en.id)->path) || achui::isStylePath(m_assets->script(en.id)->path))) openInterface(en.id);  // T24.4
+                         (achui::isInterfacePath(m_assets->script(en.id)->path) || achui::isStylePath(m_assets->script(en.id)->path))) openInterface(en.id);
                 else if (in.mouseDoubleClicked[0] && storyAsset) openStory(en.id);
-                else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Effect) openEffect(en.id);  // T25.5
-                else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Weather) useWeather(en.id);  // T26.1
-                else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Sound) openSound(en.id);  // T25.6
-                else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Sprite) openSprite(en.id);  // T25.7
+                else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Effect) openEffect(en.id);
+                else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Weather) useWeather(en.id);
+                else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Sound) openSound(en.id);
+                else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Sprite) openSprite(en.id);
                 else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::Script && script::isScriptPath(m_assets->script(en.id)->path) && !m_assets->script(en.id)->path.contains("://")) openTextFile(m_assets->script(en.id)->path);
                 else if (in.mouseDoubleClicked[0] && en.kind == reflect::AssetKind::MaterialGraph)
                 {
@@ -2912,7 +2896,7 @@ namespace acheron::editor
         const auto as = m_assets->stats();
         m_ui.textf("GPU  graphics {:.3f} ms (frame span {:.3f})   async compute {:.3f} ms (+{:.3f} wait)   copy {:.3f} ms", gp.queueTimeMs(gfx::QueueType::Graphics),
             gp.queueSpanMs(gfx::QueueType::Graphics), gp.queueWorkMs(gfx::QueueType::Compute), gp.queueBarrierMs(gfx::QueueType::Compute), gp.queueTimeMs(gfx::QueueType::Copy));
-        if (const gfx::FrameTimingStats t = m_pacer->stats(); t.shown > 0)  // T15.6
+        if (const gfx::FrameTimingStats t = m_pacer->stats(); t.shown > 0)
         {
             m_ui.textf("Input to display  {:.1f} ms (max {:.1f})  =  CPU {:.1f}  +  GPU {:.1f}  +  waiting {:.1f}      late start {:.1f} ms", t.latencyMs, t.latencyMaxMs, t.cpuMs, t.gpuMs, t.queueMs, t.delayMs);
             m_ui.textf("Pacing  frame {:.2f} ms, deviation {:.2f}   |   on the display ({:.0f} Hz) {:.2f} ms, deviation {:.2f}", t.frameMs, t.frameDeviationMs, t.refreshHz, t.displayMs, t.displayDeviationMs);
@@ -2922,7 +2906,7 @@ namespace acheron::editor
             formatBytes(g.transientBytesAllocated), g.compileMs, g.recordMs);
         m_ui.textf("VRAM  {} used / {} reserved   process {} of budget {}", formatBytes(mem.usedBytes), formatBytes(mem.reservedBytes),
             formatBytes(mem.currentUsageBytes), formatBytes(mem.budgetBytes));
-        {   // T15.5
+        {
             const gfx::VramBudget& vb = m_device->vram();
             m_ui.textf("Memory budget  {}   {} allowed   {} outside the pools   quality step {} of {}", vb.enabled() ? "on" : "off", formatBytes(vb.state().budget), formatBytes(vb.state().fixed),
                 vb.pressure(), gfx::VramBudget::kMaxPressure);
@@ -2959,7 +2943,7 @@ namespace acheron::editor
     {
         const f32 gap = 2.0f * m_ui.style().scale;
         m_viewportRect = r;
-        if (const u32 n = playerViews(); n > 1)  // T25.7
+        if (const u32 n = playerViews(); n > 1)
         {
             for (u32 i = 0; i < n; ++i)
             {
@@ -3030,7 +3014,7 @@ namespace acheron::editor
         return true;
     }
 
-    // T24.4: the HUD and the menu of the game
+    // The HUD and the menu of the game
     void EditorApp::drawGameUi(const Rect& r)
     {
         const platform::InputState& in = m_window->input();
@@ -3065,7 +3049,7 @@ namespace acheron::editor
 
         const platform::InputState& in = m_window->input();
         const bool gameHere = m_playing && (idx == 0 || playerViews() > 1);
-        const bool hovered = m_ui.isHovering(r) && !m_ui.anyItemActive() && !(gameHere && m_game->ui().takesInput());  // T24.4: then the mouse is the game's
+        const bool hovered = m_ui.isHovering(r) && !m_ui.anyItemActive() && !(gameHere && m_game->ui().takesInput());  // then the mouse is the game's
         pane.hovered = hovered;
         if (hovered && (in.mousePressed[0] || in.mousePressed[1] || in.mousePressed[2])) m_activeViewport = idx;
 
@@ -3095,7 +3079,7 @@ namespace acheron::editor
         }
         if (hovered && !m_flying && m_scene.isValid(m_selected))
         {
-            // T11.1: the same brushes on the tiles of a large terrain. Strokes are not part of undo.
+            // The same brushes on the tiles of a large terrain. Strokes are not part of undo.
             if (auto* tc = m_scene.registry().tryGet<LargeTerrainComponent>(m_selected); tc && tc->sculptMode && tc->store)
             {
                 Vec3 ro{}, rd{};
@@ -3116,25 +3100,25 @@ namespace acheron::editor
                 }
             }
         }
-        if (idx == m_activeViewport && paintCloth(idx, hovered)) terrainSculpting = true;  // T13.5
-        if (idx == m_activeViewport && paintClothTool(idx, hovered)) terrainSculpting = true;  // T23.2
-        if (idx == m_activeViewport && paintWeights(idx, hovered)) terrainSculpting = true;  // T23.3
-        if (idx == m_activeViewport && paintPlantsInView(idx, hovered)) terrainSculpting = true;  // T25.3
-        if (idx == m_activeViewport && paintTilesInView(idx, hovered)) terrainSculpting = true;  // T25.7
+        if (idx == m_activeViewport && paintCloth(idx, hovered)) terrainSculpting = true;
+        if (idx == m_activeViewport && paintClothTool(idx, hovered)) terrainSculpting = true;
+        if (idx == m_activeViewport && paintWeights(idx, hovered)) terrainSculpting = true;
+        if (idx == m_activeViewport && paintPlantsInView(idx, hovered)) terrainSculpting = true;
+        if (idx == m_activeViewport && paintTilesInView(idx, hovered)) terrainSculpting = true;
         if (!terrainSculpting && idx == m_activeViewport) m_terrainBrushValid = false;
 
         if (!terrainSculpting && (idx == m_activeViewport || hovered)) updateGizmo(idx, hovered && m_make.side < 0);
-        if (!terrainSculpting && idx == m_activeViewport && pullBlock(idx, hovered)) terrainSculpting = true;  // T25.3
+        if (!terrainSculpting && idx == m_activeViewport && pullBlock(idx, hovered)) terrainSculpting = true;
         if (!terrainSculpting && idx == m_activeViewport && m_gizmoDragAxis < 0 && drawSpline(idx, hovered)) terrainSculpting = true;
 
-        if (!terrainSculpting && pickBone(idx, hovered)) terrainSculpting = true;  // T23.3
+        if (!terrainSculpting && pickBone(idx, hovered)) terrainSculpting = true;
         // Click-to-select (GPU picking, resolved a couple of frames later)
         if (!terrainSculpting && hovered && in.mousePressed[0] && !in.alt && m_gizmoHoverAxis < 0 && m_gizmoDragAxis < 0)
         {
             m_clickPending = true;
             m_clickStart = { in.mouseX, in.mouseY };
         }
-        // T25.3: a frame around things
+        // A frame around things
         if (m_clickPending && idx == m_activeViewport && !gameHere && (m_make.frame || (Vec2{ in.mouseX, in.mouseY } - m_clickStart).length() >= 5.0f))
         {
             const f32 x0 = (std::min)(in.mouseX, m_clickStart.x), y0 = (std::min)(in.mouseY, m_clickStart.y);
@@ -3165,7 +3149,7 @@ namespace acheron::editor
             m_clickPending = false;
             if ((Vec2{ in.mouseX, in.mouseY } - m_clickStart).length() < 5.0f && r.contains(in.mouseX, in.mouseY))
             {
-                m_pickMore = in.ctrl || in.shift;  // T25.3
+                m_pickMore = in.ctrl || in.shift;
                 m_renderer->requestPick(static_cast<u32>(in.mouseX - r.x), static_cast<u32>(in.mouseY - r.y), idx);
             }
         }
@@ -3179,7 +3163,7 @@ namespace acheron::editor
                 beginEdit("Spawn");
                 const EntityId e = createPrimitive(m_assets->nameOf(m_dragAsset), m_dragAsset, 0);
                 m_activeViewport = idx;
-                placeNew(e, in.mouseX, in.mouseY);  // T25.3: onto what is below the mouse
+                placeNew(e, in.mouseX, in.mouseY);  // onto what is below the mouse
                 select(e);
             }
             else if (kind == reflect::AssetKind::Class)
@@ -3187,9 +3171,9 @@ namespace acheron::editor
                 const DVec3 pos = placeBelow(idx, in.mouseX, in.mouseY);
                 placeClass(m_dragAsset, pos);
             }
-            else if (kind == reflect::AssetKind::Sprite) placeSprite(m_dragAsset, placeBelow(idx, in.mouseX, in.mouseY), false);  // T25.7
-            else if (kind == reflect::AssetKind::Sound || kind == reflect::AssetKind::Audio) placeSound(m_dragAsset, placeBelow(idx, in.mouseX, in.mouseY));  // T25.6
-            else if (kind == reflect::AssetKind::Effect) placeEffect(m_dragAsset, placeBelow(idx, in.mouseX, in.mouseY));  // T25.5
+            else if (kind == reflect::AssetKind::Sprite) placeSprite(m_dragAsset, placeBelow(idx, in.mouseX, in.mouseY), false);
+            else if (kind == reflect::AssetKind::Sound || kind == reflect::AssetKind::Audio) placeSound(m_dragAsset, placeBelow(idx, in.mouseX, in.mouseY));
+            else if (kind == reflect::AssetKind::Effect) placeEffect(m_dragAsset, placeBelow(idx, in.mouseX, in.mouseY));
             else if (kind == reflect::AssetKind::Prefab)
             {
                 const DVec3 pos = placeBelow(idx, in.mouseX, in.mouseY);
@@ -3241,7 +3225,7 @@ namespace acheron::editor
         const char* projName = pane.projection == ViewportProjection::Perspective ? "Perspective"
                              : (pane.projection == ViewportProjection::Top ? "Top (Ortho)"
                              : (pane.projection == ViewportProjection::Front ? "Front (Ortho)" : "Right (Ortho)"));
-        const std::string info = m_playing && !m_ownPanes.empty() && idx < m_players.views().size() ? std::format("Player {}", m_players.views()[idx].player + 1)  // T25.7
+        const std::string info = m_playing && !m_ownPanes.empty() && idx < m_players.views().size() ? std::format("Player {}", m_players.views()[idx].player + 1)
             : pane.projection == ViewportProjection::Perspective
             ? std::format("{}  |  {}  |  speed {:.1f} m/s  |  {} entities", projName, render::debugViewName(m_renderSettings.debugView), pane.camera.speed, m_scene.entityCount())
             : std::format("{}  |  zoom {:.1f} m", projName, pane.orthoHeight);
@@ -3263,7 +3247,7 @@ namespace acheron::editor
         if (m_playing && idx == 0)
         {
             dl.rect(r, st.accent, 2.0f);
-            if (idx == 0)  // T24.2
+            if (idx == 0)
                 for (const auto& x : m_mindTexts)
                     if (Vec2 at{}; worldToScreen(idx, x.at.toFloat(), at))
                     {

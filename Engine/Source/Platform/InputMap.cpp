@@ -81,7 +81,7 @@ namespace acheron::platform
         for (usize i = 0; i < m_actions.size(); ++i)
         {
             if (m_actions[i].name != name) continue;
-            if (in.given) { const auto& l = justPressed ? in.given->pressed : in.given->held; return i < l.size() && l[i] != 0; }  // T25.8
+            if (in.given) { const auto& l = justPressed ? in.given->pressed : in.given->held; return i < l.size() && l[i] != 0; }
             for (const std::vector<i32>& list : m_codes[i].of) for (const i32 c : list) if (codeActive(in, c, justPressed)) return true;
             return false;
         }
@@ -243,7 +243,7 @@ namespace acheron::platform
             (void)m.set(button("HeavyAttack", "Heavy Attack", { "MouseMiddle", "K", "PadY" }));
             (void)m.set(button("Dodge", "Dodge", { "Alt", "C", "PadB" }));
             (void)m.set(button("LockOn", "Look at Opponent", { "Q", "Tab", "PadRS" }));
-            (void)m.set(button("Map", "Map", { "M", "PadBack" }));  // T26.15
+            (void)m.set(button("Map", "Map", { "M", "PadBack" }));
             (void)m.set(button("QuickSave", "Quick Save", { "F5" }));
             (void)m.set(button("QuickLoad", "Quick Load", { "F9" }));
             (void)m.set(button("Menu", "Menu", { "Escape", "PadStart" }));

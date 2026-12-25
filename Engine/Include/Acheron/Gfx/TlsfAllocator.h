@@ -44,7 +44,7 @@ namespace acheron::gfx
         explicit TlsfAllocator(u32 capacity) { reset(capacity); }
 
         void reset(u32 capacity);
-        void grow(u32 capacity);  // T13.7: more room behind the end; what is allocated stays
+        void grow(u32 capacity);  // more room behind the end; what is allocated stays
 
         // `alignment` is in units and may be any positive value (not only powers of two).
         [[nodiscard]] Allocation allocate(u32 size, u32 alignment = 1);

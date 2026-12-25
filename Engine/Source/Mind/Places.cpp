@@ -1,4 +1,4 @@
-// T26.5 (see Places.h).
+// (see Places.h).
 #include <Acheron/Entity/EntityRuntime.h>
 #include <Acheron/Mind/Mind.h>
 #include <Acheron/Mind/Places.h>
@@ -438,7 +438,7 @@ namespace acheron::mind
         }
         }
         DVec3 on{};
-        if (scene.registry().has<FlyerComponent>(who)) { }  // T26.6: at the height of its leader
+        if (scene.registry().has<FlyerComponent>(who)) { }  // at the height of its leader
         else if (onGround(scene, out, 1.0f, on)) out = on;
         else if (!t.way.empty()) out = t.way[(std::min)(t.way.size() - 1, static_cast<usize>(number * 3 + 3))];  // a wall is there: behind the leader
         // Behind: faster; ahead of its place: slower.

@@ -1,5 +1,5 @@
 // =====================================================================================
-// T10.6 impostor bake (ImpostorSystem::bake): draws the mesh's finest LOD once per frame of the
+// Impostor bake (ImpostorSystem::bake): draws the mesh's finest LOD once per frame of the
 // octahedral grid, orthographic on its bounding sphere, 4 x 4 supersampled, then averages the
 // covered samples of each atlas texel. The CPU adds mips and compresses (Content/ImpostorAsset).
 // =====================================================================================
@@ -56,7 +56,7 @@ BakeTargets ImpostorBakePS(BakeVaryings i, bool front : SV_IsFrontFace)
     StructuredBuffer<Material> materials = ResourceDescriptorHeap[g_View.materialSrv];
     const Material m = materials[g_Bake.material];
     const float2 uv = i.uv * m.uvScale, dx = ddx(uv), dy = ddy(uv);
-    if ((m.flags & kMaterialCutout) == 0u ? !front : !CutoutSolid(m, i.uv, ddx(i.uv), ddy(i.uv))) discard;  // T16.7
+    if ((m.flags & kMaterialCutout) == 0u ? !front : !CutoutSolid(m, i.uv, ddx(i.uv), ddy(i.uv))) discard;
     float3 color = m.baseColor.rgb;
     float roughness = m.roughness, metallic = m.metallic;
     if (m.baseColorTex != kInvalidIndex) color *= SampleMaterialTexture(m.baseColorTex, m.baseColorSlot, uv, dx, dy, 1.0.xxxx).rgb;

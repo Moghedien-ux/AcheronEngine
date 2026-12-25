@@ -1,5 +1,5 @@
 // =====================================================================================
-// T22.5 — Humanoid Bone Map (.achbonemap), Automatic Suggestion (Names + Shape),
+// Humanoid Bone Map (.achbonemap), Automatic Suggestion (Names + Shape),
 // Common-Space Retargeting with Proportion Scaling, Variable Spines, Foot Contact IK,
 // Hand Distance Preservation, Foot-Slide Metrics, and Comprehensive Self-Tests.
 // =====================================================================================
@@ -2036,7 +2036,7 @@ namespace acheron::anim
     }
 
     // =================================================================================
-    // Synthetic glTF 2.0 Generator (for Demo, CLI tests, and T22.5 Self-Tests)
+    // Synthetic glTF 2.0 Generator (for CLI tests and self-tests)
     // =================================================================================
     namespace
     {
@@ -2673,7 +2673,7 @@ namespace acheron::anim
         }
     }
 
-    bool writeDemoRetargetSourceGltf(const std::string& gltfPath)
+    bool writeSampleRetargetSourceGltf(const std::string& gltfPath)
     {
         SyntheticGltfSpec sp{};
         sp.naming          = SyntheticGltfSpec::Naming::Mixamo;
@@ -2691,7 +2691,7 @@ namespace acheron::anim
     }
 
     // =================================================================================
-    // T22.5 Self-Test Suite
+    // Self-Test Suite
     // =================================================================================
     std::string checkImportAndRetarget(AssetDatabase& assets)
     {
@@ -3196,7 +3196,7 @@ namespace acheron::anim
         }
 
         ACH_LOG_INFO("SelfTest",
-            "T22.5 Import & Retarget: selfMaxErr={:.3f} mm, Mixamo->Creature slide {:.2f}->{:.2f} cm/step (pen {:.2f}->{:.2f} mm), Unnamed->Creature slide {:.2f}->{:.2f} cm/step (pen {:.2f}->{:.2f} mm), Mixamo->Mannequin slide {:.2f}->{:.2f} cm/step (pen {:.2f}->{:.2f} mm), compressed {:.1f}x ({:.3f} mm)",
+            "Import & Retarget: selfMaxErr={:.3f} mm, Mixamo->Creature slide {:.2f}->{:.2f} cm/step (pen {:.2f}->{:.2f} mm), Unnamed->Creature slide {:.2f}->{:.2f} cm/step (pen {:.2f}->{:.2f} mm), Mixamo->Mannequin slide {:.2f}->{:.2f} cm/step (pen {:.2f}->{:.2f} mm), compressed {:.1f}x ({:.3f} mm)",
             selfMaxErrMm,
             repAC.beforeCorrection.meanSlideMetersPerStep * 100.0f, repAC.afterCorrection.meanSlideMetersPerStep * 100.0f,
             repAC.beforeCorrection.maxPenetrationMeters * 1000.0f, repAC.afterCorrection.maxPenetrationMeters * 1000.0f,

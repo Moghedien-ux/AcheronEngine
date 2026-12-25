@@ -13,7 +13,7 @@ namespace acheron::gfx
     namespace
     {
         constexpr u32 kCacheMagic   = 0x43534341;  // "ACSC"
-        constexpr u32 kCacheVersion = 4;  // 4: portable dependency paths (T18.3)
+        constexpr u32 kCacheVersion = 4;  // 4: portable dependency paths
 
         std::wstring widen(std::string_view s)
         {
@@ -304,7 +304,7 @@ namespace acheron::gfx
         if (!inMemory && path.empty()) return std::unexpected(std::format("Shader file not found: {}", desc.file));
         if (!m_createInstance) return std::unexpected(std::string("DXC unavailable and no valid cache entry"));
 
-        // T17.5: cache miss — the actual DXC compile is a CPU hitch; record it per scope.
+        // Cache miss — the actual DXC compile is a CPU hitch; record it per scope.
         ACH_PROFILE_SCOPE("Shader compile (DXC miss)");
         ThreadCompiler& tc = threadCompiler();
 

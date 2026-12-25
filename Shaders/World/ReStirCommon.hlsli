@@ -1,6 +1,6 @@
 #ifndef ACHERON_RESTIR_COMMON_HLSLI
 #define ACHERON_RESTIR_COMMON_HLSLI
-// T9.7: packing of the surface the material resolve hands to the ReSTIR passes and their denoiser
+// Packing of the surface the material resolve hands to the ReSTIR passes and their denoiser
 // (layout: ReStir.hlsl). OctEncode / OctDecode are in WorldShared.hlsli.
 
 uint RsPackNormal(float3 n)

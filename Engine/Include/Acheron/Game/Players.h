@@ -1,6 +1,6 @@
 #pragma once
-// Up to four players at one screen (T25.7): who gets which pad or keys, and the camera of each. A player is an entity with a Character Controller
-// (its `player` says which) and a Player Camera (CameraRigComponent). Docs/Gameplay/Phase25.md, section T25.7.
+// Up to four players at one screen: who gets which pad or keys, and the camera of each. A player is an entity with a Character Controller
+// (its `player` says which) and a Player Camera (CameraRigComponent).
 #include <Acheron/Audio/SpatialAudio.h>
 #include <Acheron/Entity/EntityRuntime.h>
 #include <Acheron/Platform/AppWindow.h>
@@ -41,7 +41,7 @@ namespace acheron::game
         [[nodiscard]] Vec3 forward() const noexcept { return m_inputs.forward[numberOf(m_first)]; }  // of the first
         [[nodiscard]] std::span<const PlayerView> views() const noexcept { return m_views; }
         [[nodiscard]] std::span<const DVec3> focuses() const noexcept { return m_focuses; }  // of the views
-        // T26.13: what each gamepad does now, by its number (AppWindow::vibrate). It lies still while its player uses the keys. Without
+        // What each gamepad does now, by its number (AppWindow::vibrate). It lies still while its player uses the keys. Without
         // players the one at `eye` feels everything. Once per frame of the game.
         [[nodiscard]] std::array<world::Felt, 4> feel(world::Scene& scene, const platform::InputState& in, const DVec3& eye, f32 dt);
         [[nodiscard]] world::Felt mostFelt() const noexcept { return m_most; }  // of all players since the start, with or without a gamepad
@@ -62,7 +62,7 @@ namespace acheron::game
         std::vector<DVec3> m_focuses;
         u32 m_count{ 0 }, m_first{ 0 }, m_shown{ 0 };
         world::Felt m_most{};
-        i32 m_only{ -1 };  // T25.8: in a game on several computers the one here; it has the first place
+        i32 m_only{ -1 };  // in a game on several computers the one here; it has the first place
         bool m_turns{ false };
     };
 

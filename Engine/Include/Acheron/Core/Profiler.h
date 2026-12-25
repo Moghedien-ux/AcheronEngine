@@ -17,7 +17,7 @@ namespace acheron
         bool isGpu{ false };
     };
 
-    // T15.1: one section of the CPU frame, summed over frames. Sections of other threads lie next to the frame, not inside it.
+    // One section of the CPU frame, summed over frames. Sections of other threads lie next to the frame, not inside it.
     struct CpuSection
     {
         std::string name;
@@ -35,7 +35,7 @@ namespace acheron
         void beginFrame();
         void recordCpuSample(std::string_view name, f32 durationMs);
         void recordGpuSample(std::string_view name, f32 durationMs);
-        // T15.1: a scope that ran from `start` to `end` on this thread, `depth` scopes inside others.
+        // A scope that ran from `start` to `end` on this thread, `depth` scopes inside others.
         void recordCpuScope(std::string_view name, std::chrono::steady_clock::time_point start, std::chrono::steady_clock::time_point end, u32 depth);
         void collectSections(bool on) { std::scoped_lock lock(m_mutex); m_collect = on; }
         [[nodiscard]] std::vector<CpuSection> sections() const;     // in the order of the frame
@@ -44,7 +44,7 @@ namespace acheron
 
         [[nodiscard]] const std::vector<ProfileSample>& lastCpuSamples() const noexcept { return m_lastCpu; }
         [[nodiscard]] const std::vector<ProfileSample>& lastGpuSamples() const noexcept { return m_lastGpu; }
-        // T17.5: locked copy for hitch attribution — scopes can be recorded from worker
+        // Locked copy for hitch attribution — scopes can be recorded from worker
         // threads (PSO warm-up, async pipeline builds) while the render thread reads.
         [[nodiscard]] std::vector<ProfileSample> copyLastCpuSamples() const
         {
@@ -57,7 +57,7 @@ namespace acheron
     private:
         Profiler() = default;
 
-        mutable std::mutex m_mutex;  // T17.5: scopes record from job/warm-up threads too
+        mutable std::mutex m_mutex;  // scopes record from job/warm-up threads too
         std::vector<ProfileSample> m_currentCpu;
         std::vector<ProfileSample> m_currentGpu;
         std::vector<ProfileSample> m_lastCpu;
@@ -83,7 +83,7 @@ namespace acheron
         {
             stop();
         }
-        // T15.1: ends this section and starts the one after it.
+        // Ends this section and starts the one after it.
         void next(std::string_view name)
         {
             stop();

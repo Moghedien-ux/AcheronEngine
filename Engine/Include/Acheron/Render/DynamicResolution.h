@@ -1,8 +1,8 @@
 #pragma once
 // =====================================================================================
-// T14.7 — Dynamic Resolution Scaling (DRS) controller.
+// Dynamic Resolution Scaling (DRS) controller.
 // Adjusts the internal render scale in quantised steps within [50%, 100%] based on the
-// measured GPU graphics frame span (T18.2 profiler), with hysteresis and GPU-pipeline
+// measured GPU graphics frame span (profiler), with hysteresis and GPU-pipeline
 // latency cooldown so the frame rate holds the target without ping-ponging or hitches.
 // Off by default so deterministic tests and captures stay bit-reproducible.
 // =====================================================================================

@@ -1,4 +1,4 @@
-// Self-test of the interface assets (T24.4): layout against a slow reference solver, bindings,
+// Self-test of the interface assets: layout against a slow reference solver, bindings,
 // focus, events, editor undo, saving and damaged files. Called by the Studio's --selftest.
 #include <Acheron/UI/Interface.h>
 
@@ -488,7 +488,7 @@ namespace acheron::achui
             const Placed* root = rt2.placedOf(1);
             t.check(root && std::isfinite(root->rect.x) && std::isfinite(root->rect.y) && std::isfinite(root->rect.w) && std::isfinite(root->rect.h), "damaged: NaN sizes are not finite");
 
-            // T26.15: a map: where things are on it, moved, closer, what was chosen, what is not known yet
+            // A map: where things are on it, moved, closer, what was chosen, what is not known yet
             {
                 world::Scene level;
                 auto& reg = level.registry();
@@ -556,7 +556,7 @@ namespace acheron::achui
                 t.check(picture.draw().vertices.size() > 100 && wrong == 0, std::format("map: {} vertices, {} of them nowhere", picture.draw().vertices.size(), wrong));
             }
 
-            // T26.9: a thing in 3D: what it asks for, bindings, turned by itself and by the mouse
+            // A thing in 3D: what it asks for, bindings, turned by itself and by the mouse
             {
                 Runtime thing;
                 Host h{};

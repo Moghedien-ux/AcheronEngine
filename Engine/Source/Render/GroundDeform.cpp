@@ -1,6 +1,6 @@
 #include "GroundDeform.h"
 #include "WorldViewConstants.h"
-#include <Acheron/Content/Phase3Assets.h>
+#include <Acheron/Content/SceneAssets.h>
 #include <Acheron/Gfx/CommandList.h>
 #include <Acheron/Gfx/GfxDevice.h>
 #include <Acheron/Gfx/PipelineCache.h>

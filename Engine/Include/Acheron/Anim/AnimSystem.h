@@ -29,8 +29,8 @@ namespace acheron::anim
         std::vector<Vec3> positions;
         std::vector<Quat> rotations;
         std::vector<Vec3> scales;
-        std::vector<std::pair<u32, f32>> morphs;  // T13.6: hash of the target's name, weight
-        std::vector<std::pair<u32, f32>> curves;  // T22.1: hash of float curve name, value
+        std::vector<std::pair<u32, f32>> morphs;  // hash of the target's name, weight
+        std::vector<std::pair<u32, f32>> curves;  // hash of float curve name, value
 
         void setRestPose(const content::SkeletonAsset& skel);
         [[nodiscard]] usize boneCount() const noexcept { return positions.size(); }
@@ -82,7 +82,7 @@ namespace acheron::anim
         CompareOp op{ CompareOp::Greater };
         f32 threshold{ 0.5f };
         f32 duration{ 0.25f };
-        bool inertial{ false };  // T22.1: use Bollo GDC 2018 inertialization instead of cross-fade
+        bool inertial{ false };  // use Bollo GDC 2018 inertialization instead of cross-fade
     };
 
     struct AnimState
@@ -106,9 +106,9 @@ namespace acheron::anim
         f32 transitionElapsed{ 1.0f };
         f32 transitionDuration{ 0.0f };
         bool inTransition{ false };
-        bool useInertialBlend{ false };  // T22.1: enables inertial blending on all transitions when global toggle is on
+        bool useInertialBlend{ false };  // enables inertial blending on all transitions when global toggle is on
 
-        // T22.1 zero-alloc runtime state (cursors, inertial blending history)
+        // zero-alloc runtime state (cursors, inertial blending history)
         InertialBlendState inertialState;
         Pose prevOutputPose;
         Pose lastOutputPose;
@@ -132,7 +132,7 @@ namespace acheron::anim
     void computeSkinPalette(const content::SkeletonAsset& skel, const Pose& pose, std::vector<Mat4>& outSkin);
 
     // Inverse Kinematics solvers (targets in model space of the skeleton root)
-        // T13.6: chest, neck, head and eyes turn towards a place (model space), each within its range.
+        // Chest, neck, head and eyes turn towards a place (model space), each within its range.
     bool solveLookAt(const content::SkeletonAsset& skel, Pose& pose, const Vec3& targetModel, f32 weight);
 bool solveTwoBoneIK(const content::SkeletonAsset& skel, Pose& pose, i32 rootBone, i32 midBone, i32 tipBone,
                         const Vec3& targetModel, const Vec3& poleModel, f32 weight = 1.0f);
@@ -154,11 +154,11 @@ bool solveTwoBoneIK(const content::SkeletonAsset& skel, Pose& pose, i32 rootBone
     // Builds the default locomotion + wave animation graph for the built-in character.
     AnimGraphInstance createDefaultLocomotionGraph(const BuiltinCharacterIds& ids);
 
-    // Evaluates all SkinnedMeshComponents in `scene` for the current frame (and T23.1 DynamicBonesComponents).
-    // T26.12: the pose that is seen of this mesh: its own, or from far away that of another character
+    // Evaluates all SkinnedMeshComponents in `scene` for the current frame (and DynamicBonesComponents).
+    // The pose that is seen of this mesh: its own, or from far away that of another character
     [[nodiscard]] const world::SkinnedMeshComponent& poseShown(const world::Scene& scene, const world::SkinnedMeshComponent& mesh);
     void updateSceneAnimations(world::Scene& scene, const content::AssetDatabase& assets, f32 dt, bool advanceTime,
                                JobSystem* jobs = nullptr, bool inPlayMode = true, const DVec3* cameraPos = nullptr,
                                const game::Facts* facts = nullptr,
-                               std::span<const CrowdView> views = {});  // T26.12: who looks; none = everybody gets a pose every frame
+                               std::span<const CrowdView> views = {});  // who looks; none = everybody gets a pose every frame
 }

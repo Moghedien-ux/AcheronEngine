@@ -1,5 +1,5 @@
 // =====================================================================================
-// T9.7 many-light direct lighting: reservoir-based spatiotemporal importance resampling (Bitterli et
+// many-light direct lighting: reservoir-based spatiotemporal importance resampling (Bitterli et
 // al. 2020, "Spatiotemporal Reservoir Resampling for Real-Time Ray Tracing with Dynamic Direct
 // Lighting"), one shadow ray per pixel at render resolution.
 //   RestirTemporalCS   8 stratified light candidates from the light grid + last frame's reservoir

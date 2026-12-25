@@ -25,13 +25,13 @@ namespace acheron::anim
     using namespace content;
     using namespace world;
 
-    // T22.1 / T22.4: per-entity persistent zero-allocation animation runtime state.
+    // / per-entity persistent zero-allocation animation runtime state.
     struct AnimRuntimeState
     {
         AnimSampleCursor mainCursor;
         std::vector<AnimSampleCursor> layerCursors;
         AnimGraphPlayer graphPlayer;
-        DVec3 seenAt{};          // T26.11: where the body was, for one that no controller moves
+        DVec3 seenAt{};          // where the body was, for one that no controller moves
         Quat seenTurn{};
         ecs::EntityId seenOn{ ecs::kNullEntity };
         DVec3 seenOnAt{};
@@ -44,7 +44,6 @@ namespace acheron::anim
         std::vector<LayerMask> layerMasks;   // by layer, worked out again only when something about them changes
         std::vector<i32> ikChain;
         std::vector<AnimStateChangeEvent> scratchStateEvents;
-        // T26.4
         u64 legsOf{ 0 }, aimOf{ 0 };          // what the rigs were made from: skeleton and names
         LegRig legs;
         FeetState feet;
@@ -53,11 +52,10 @@ namespace acheron::anim
         DVec3 feetOnAt{};
         AimRig aimRig;
         AimState aim;
-        // T26.7
         u64 faceOf{ 0 };
         FaceRig face;
         std::vector<FaceShape> faceShapes;
-        // T26.12: from the pose that was shown to the newest one
+        // From the pose that was shown to the newest one
         struct Between
         {
             f32 owed{ 0.0f }, next{ -1.0f }, shown{ 0.0f }, span{ 0.0f }, run{ 0.0f };  // s
@@ -1060,7 +1058,7 @@ namespace acheron::anim
 
     namespace
     {
-        // T21.6: turns a bone in model space; what hangs on it follows.
+        // Turns a bone in model space; what hangs on it follows.
         void turnInModel(const SkeletonAsset& skel, const std::vector<Mat4>& model, i32 bone, const Quat& by, Pose& pose)
         {
             const i32 parent = skel.bones[static_cast<usize>(bone)].parentIndex;
@@ -1069,7 +1067,7 @@ namespace acheron::anim
             own = (above.conjugate() * by * above * own).normalized();
         }
 
-        // T21.6: the blow of a hit: half of the turn at the bone, the rest at the two above it, so the body gives way as one.
+        // The blow of a hit: half of the turn at the bone, the rest at the two above it, so the body gives way as one.
         void applyJolt(const SkeletonAsset& skel, const AnimJolt& jolt, Pose& pose)
         {
             const f32 angle = jolt.angle.length();
@@ -1086,7 +1084,7 @@ namespace acheron::anim
             }
         }
 
-        // T21.6: the second hand comes to what the first one holds, after everything else has moved them.
+        // The second hand comes to what the first one holds, after everything else has moved them.
         void applyGrip(const SkeletonAsset& skel, const AnimGrip& g, Pose& pose)
         {
             const usize n = skel.bones.size();
@@ -1127,17 +1125,17 @@ namespace acheron::anim
             f32 step{ 0.0f };
             f32 prevTime{ 0.0f };
             const SkinnedMeshComponent* same{ nullptr };
-            ecs::EntityId heroOwner{ ecs::kNullEntity };  // T22.4: its movement steers the graph
-            const FeetComponent* feet{ nullptr };         // T26.4
+            ecs::EntityId heroOwner{ ecs::kNullEntity };  // its movement steers the graph
+            const FeetComponent* feet{ nullptr };
             AimComponent* aim{ nullptr };
             ecs::EntityId owner{ ecs::kNullEntity };      // the character, when it has one of the two
-            const world::FaceComponent* face{ nullptr };  // T26.7
+            const world::FaceComponent* face{ nullptr };
             const MeshAsset* faceMesh{ nullptr };
-            f32 dt{ 0.0f };                               // T26.12: s since its last pose
+            f32 dt{ 0.0f };                               // s since its last pose
             f32 pace{ 0.0f };                             // s until its next one, 0 = the next frame
             bool shown{ true };
         };
-        std::span<const PoseWork> g_posed;  // T23.4: only while updateSceneRagdolls runs
+        std::span<const PoseWork> g_posed;  // only while updateSceneRagdolls runs
 
         void placeBones(SkinnedMeshComponent& sk, const SkeletonAsset& skel, const Pose& pose)
         {
@@ -1153,7 +1151,6 @@ namespace acheron::anim
             sk.poseRevision = (sk.poseRevision + 1) & ~SkinnedMeshComponent::kOnlyPose;
         }
 
-        // T26.12
         void copyPose(const SkinnedMeshComponent& from, SkinnedMeshComponent& to)
         {
             to.morphs             = from.morphs;
@@ -1224,7 +1221,7 @@ namespace acheron::anim
         }
     }
 
-    // ---- T26.4: Anim/BodyPlacement.h in the scene ----
+    // ---- Anim/BodyPlacement.h in the scene ----
     namespace
     {
         // How a mesh is turned inside its character: imported ones often look the other way.
@@ -1235,7 +1232,7 @@ namespace acheron::anim
             return q;
         }
 
-        // T26.11: where a body is wanted: by its Character Controller, or, when something else moves it, on along its way.
+        // Where a body is wanted: by its Character Controller, or, when something else moves it, on along its way.
         MatchWish wishOf(world::Scene& scene, ecs::EntityId mesh, ecs::EntityId character, f32 dt, AnimRuntimeState& rt)
         {
             MatchWish wish{};
@@ -1409,9 +1406,9 @@ namespace acheron::anim
                                const game::Facts* facts, std::span<const CrowdView> views)
     {
         const auto tStart = std::chrono::steady_clock::now();
-        world::gripAttachments(scene, assets);  // T21.6
-        gatherGoals(scene, assets, dt);         // T22.3
-        updateSceneFaces(scene, assets, advanceTime ? dt : 0.0f, inPlayMode, jobs, cameraPos);  // T26.7
+        world::gripAttachments(scene, assets);
+        gatherGoals(scene, assets, dt);
+        updateSceneFaces(scene, assets, advanceTime ? dt : 0.0f, inPlayMode, jobs, cameraPos);
         const bool anyFaces = facesEnabled() && scene.registry().any<world::FaceComponent>();
         const u64 idleId = AssetDatabase::idFromPath("builtin://anim/idle");
         const u64 defaultMannequinGraphId = AssetDatabase::idFromPath(kMannequinLocomotionGraphPath);
@@ -1422,13 +1419,13 @@ namespace acheron::anim
         snapshotPoseHooks(preHooks, postHooks);
         const bool hasAnyHooks = !preHooks.empty() || !postHooks.empty();
 
-        // T15.1: who needs a pose of its own, in order; then the poses, side by side; then the copies.
+        // Who needs a pose of its own, in order; then the poses, side by side; then the copies.
         using Work = PoseWork;
         static thread_local std::vector<Work> work;
         work.clear();
-        static thread_local std::vector<ecs::EntityId> leaders;  // T26.12: by work, whose pose it is
+        static thread_local std::vector<ecs::EntityId> leaders;  // by work, whose pose it is
         leaders.clear();
-        const SkinnedMeshComponent* before = nullptr;  // T13.7: body, eyes, teeth and clothes of a character follow each other and share one pose
+        const SkinnedMeshComponent* before = nullptr;  // body, eyes, teeth and clothes of a character follow each other and share one pose
         ecs::EntityId beforeHero = ecs::kNullEntity;
         auto& reg = scene.registry();
         u32 evaluatedCount = 0;
@@ -1496,7 +1493,7 @@ namespace acheron::anim
                 for (const auto& sub : l.subs) if (sub) self(self, meshEnt, *sub);
         };
 
-        // ---- T26.12: who needs a new pose in this frame ----
+        // ---- Who needs a new pose in this frame ----
         struct Pace { ecs::EntityId e{}; SkinnedMeshComponent* sk{ nullptr }; u32 member{ 0 }; };
         struct Parts { u32 first{ 0 }, count{ 0 }; bool alone{ false }; };  // of a member, in `paces`; alone: something about it is its own
         static thread_local std::vector<CrowdMember> members;
@@ -1631,7 +1628,7 @@ namespace acheron::anim
             const SkeletonAsset* skel = assets.skeleton(sk.skeleton.id);
             if (!skel || skel->bones.empty()) return;
 
-            // T26.12: time goes on for everybody, poses are made when they are due. All parts of a character count the same time.
+            // Time goes on for everybody, poses are made when they are due. All parts of a character count the same time.
             f32 dt = frameDt, waits = 0.0f;
             bool shown = true;
             sk.poseStays = false;
@@ -1698,11 +1695,11 @@ namespace acheron::anim
 
             const f32 prevTime = sk.animTime;
             f32 step = (advanceTime && sk.playing) ? dt * sk.playRate : 0.0f;
-            if (sk.hold > 0.0f && advanceTime) { sk.hold -= dt; step = 0.0f; }  // T21.6: hit stop
+            if (sk.hold > 0.0f && advanceTime) { sk.hold -= dt; step = 0.0f; }  // hit stop
             world::advanceLayers(sk, assets, step);
             sk.animTime += step;
 
-            // T26.11: the parts of one character are matched once
+            // The parts of one character are matched once
             const auto matchesMotion = [&](const SkinnedMeshComponent& s) {
                 const AnimGraphAsset* g = s.useAnimGraph && !s.givenPose && s.animGraph.isValid() ? assets.animGraph(s.animGraph.id) : nullptr;
                 return g && g->compiled && g->compiled->matches && s.pendingGraphStateJson.empty();
@@ -1711,13 +1708,13 @@ namespace acheron::anim
                 return !hasDb && !hasAnyHooks && !s.ikEnabled &&
                        (s.givenPose || (!s.useAnimGraph && s.clip.isValid()) || (hOwner != ecs::kNullEntity && s.useAnimGraph) || matchesMotion(s));
             };
-            // T26.4: on the mesh or on its character
+            // On the mesh or on its character
             const ecs::EntityId whose = characterOf(scene, e);
             const FeetComponent* feet = nullptr;
             AimComponent* aim = nullptr;
             if (bodyPlacementEnabled())
             {
-                if (heroOwner == ecs::kNullEntity && !(feet = reg.tryGet<FeetComponent>(e)) && scene.isValid(whose)) feet = reg.tryGet<FeetComponent>(whose);  // heroes have their own (T22.4)
+                if (heroOwner == ecs::kNullEntity && !(feet = reg.tryGet<FeetComponent>(e)) && scene.isValid(whose)) feet = reg.tryGet<FeetComponent>(whose);  // heroes have their own
                 if (!(aim = reg.tryGet<AimComponent>(e)) && scene.isValid(whose)) aim = reg.tryGet<AimComponent>(whose);
                 if (feet && !feet->enabled) feet = nullptr;
                 if (feet && cameraPos && (scene.registry().get<TransformComponent>(e).worldPosition - *cameraPos).lengthSq() > f64{ feet->distance } * feet->distance) feet = nullptr;
@@ -1813,7 +1810,7 @@ namespace acheron::anim
             }
         });
 
-        // Fixed 10-stage character evaluation order (PoseStage, T22.1):
+        // Fixed 10-stage character evaluation order (PoseStage,:
         //   1. ClipOrGraph   2. Layers (Stance/Layer)   3. OneShot (Action/OneShot)
         //   4. PrePoseHooks  5. LookAt                  6. IK
         //   7. GripsAndJolt  8. PostPoseHooks           9. DynamicBones (Phase 2)
@@ -1827,11 +1824,11 @@ namespace acheron::anim
             AnimRuntimeState& rt      = *sk.animRuntime.ptr;
             Pose& pose                = rt.pose;
             RootMotionDelta totalRm{};
-            const f32 dt              = w.dt;  // T26.12: since its last pose
+            const f32 dt              = w.dt;  // since its last pose
             if (w.pace > 0.0f) { rt.between.fromSkin.swap(sk.skinMatrices); rt.between.fromBones.swap(sk.boneModelMatrices); }  // what is shown now
 
             // ---- Stage 1: ClipOrGraph (givenPose, single clip, or CompiledAnimGraph) ----
-            if (sk.givenPose && sk.givenPose->boneCount() > 0 && sk.givenPose->boneCount() <= skel->bones.size())  // T16.2 / T23.1
+            if (sk.givenPose && sk.givenPose->boneCount() > 0 && sk.givenPose->boneCount() <= skel->bones.size())  // /
             {
                 if (sk.givenPose->boneCount() == skel->bones.size()) pose = *sk.givenPose;
                 else
@@ -1859,7 +1856,7 @@ namespace acheron::anim
                         if (step != 0.0f) totalRm = extractRootMotion(*skel, *c, w.prevTime, sk.animTime, &rt.mainCursor);
                         stripRootMotionFromPose(*skel, *c, pose, &rt.mainCursor);
                     }
-                    // T16.3: collect AnimEvents crossed during this frame's time advance
+                    // Collect AnimEvents crossed during this frame's time advance
                     if (step > 0.0f && !c->events.empty())
                     {
                         const f32 dur = (std::max)(c->duration, 1e-4f);
@@ -1981,13 +1978,13 @@ namespace acheron::anim
                     if (h.entity == ecs::kNullEntity || h.entity == w.entity) h.fn(hctx);
             }
 
-            // ---- T26.4: feet on the ground, then the aim: both before hands and eyes, which go by the body ----
+            // ---- Feet on the ground, then the aim: both before hands and eyes, which go by the body ----
             if (w.feet || !rt.feet.fresh) placeOnGround(scene, w, dt, rt, pose);
             if (w.aim) aimAt(scene, w, dt, rt, pose);
 
-            // ---- Stage 5: Look-at (T13.6) ----
+            // ---- Stage 5: Look-at ----
             if (sk.lookAtEnabled) solveLookAt(*skel, pose, sk.lookAtTarget, sk.lookAtWeight);
-            if (w.face)  // T26.7
+            if (w.face)
             {
                 const u64 key = rigKey(*skel, {}, w.face->names) ^ (w.faceMesh ? w.faceMesh->id * 31 + w.faceMesh->morphs.size() : 0);
                 if (rt.faceOf != key)
@@ -2028,9 +2025,9 @@ namespace acheron::anim
                 }
             }
 
-            if (!sk.goals.empty()) applyGoals(*skel, sk.goals, pose);  // T22.3
+            if (!sk.goals.empty()) applyGoals(*skel, sk.goals, pose);
 
-            // ---- Stage 7: Grips and jolt (T21.6) ----
+            // ---- Stage 7: Grips and jolt ----
             applyJolt(*skel, sk.jolt, pose);
             for (const AnimGrip& g : sk.grips) applyGrip(*skel, g, pose);
 
@@ -2055,7 +2052,7 @@ namespace acheron::anim
             // Compute model matrices & skinning palette in-place (zero allocation once sized).
             const u32 revision = sk.poseRevision;
             placeBones(sk, *skel, pose);
-            if (w.pace > 0.0f)  // T26.12: the way there starts at what is shown
+            if (w.pace > 0.0f)  // the way there starts at what is shown
             {
                 AnimRuntimeState::Between& b = rt.between;
                 b.toSkin.swap(sk.skinMatrices);
@@ -2081,7 +2078,7 @@ namespace acheron::anim
             parallel(1, [&](const Work& w) { if (!w.same) evaluate(w); });
             parallel(16, [&](const Work& w) { if (w.same) copyWork(w); });
         }
-        else  // T26.12: character by character: its new pose or a little further on the way to it, then the copies
+        else  // character by character: its new pose or a little further on the way to it, then the copies
         {
             struct Group { u32 first, count; bool pose; };
             static thread_local std::vector<Group> groups;
@@ -2135,7 +2132,7 @@ namespace acheron::anim
             const Vec3 worldMove = (tr.rotation * turnInside(scene, mesh, target)).rotate(way);
             if (auto* cc = reg.tryGet<CharacterControllerComponent>(target))
             {
-                if (led && seconds > 0.0f)  // T26.11
+                if (led && seconds > 0.0f)
                 {
                     cc->velocity.x = worldMove.x / seconds;
                     cc->velocity.z = worldMove.z / seconds;
@@ -2152,7 +2149,7 @@ namespace acheron::anim
         };
         for (const Work& w : all)
         {
-            if (w.face && w.sk->animRuntime.ptr)  // T26.7: where the head is, for the next frame
+            if (w.face && w.sk->animRuntime.ptr)  // where the head is, for the next frame
                 if (const i32 head = w.sk->animRuntime.ptr->face.head; head >= 0 && static_cast<usize>(head) < w.sk->boneModelMatrices.size())
                 {
                     FaceState& s = *w.face->state.ptr;
@@ -2163,15 +2160,15 @@ namespace acheron::anim
                         if (scene.registry().tryGet<world::FaceComponent>(e) == w.face) { s.ahead = scene.registry().get<TransformComponent>(e).world.inverse().transformVector(t.world.transformVector(rig.ahead)); break; }
                     s.placed = true;
                 }
-            if (w.aim && !w.same) { w.aim->off = w.sk->animRuntime.ptr->aim.off * (180.0f / kPi); w.aim->inReach = w.sk->animRuntime.ptr->aim.inReach; }  // T26.4
-            if (w.same || !inPlayMode) continue;  // T22.2: a scene that is only looked at stays as it was made
+            if (w.aim && !w.same) { w.aim->off = w.sk->animRuntime.ptr->aim.off * (180.0f / kPi); w.aim->inReach = w.sk->animRuntime.ptr->aim.inReach; }
+            if (w.same || !inPlayMode) continue;  // a scene that is only looked at stays as it was made
             const SkinnedMeshComponent& sk = *w.sk;
-            if (bendStep(scene, assets, w, w.dt, rmApplied)) continue;  // T26.4
+            if (bendStep(scene, assets, w, w.dt, rmApplied)) continue;
             const bool led = sk.useAnimGraph && !sk.givenPose && w.sk->animRuntime.ptr && w.sk->animRuntime.ptr->graphPlayer.graph && w.sk->animRuntime.ptr->graphPlayer.led;
             if (led)
                 if (auto* cc = reg.tryGet<CharacterControllerComponent>(world::characterOf(scene, w.entity))) cc->led = 0.12f + w.pace;
             const f32 yaw = yawFromQuat(sk.rootMotionDeltaRot);
-            if (w.pace > 0.0f)  // T26.12: gone evenly until the next pose
+            if (w.pace > 0.0f)  // gone evenly until the next pose
             {
                 AnimRuntimeState::Between& b = w.sk->animRuntime.ptr->between;
                 b.way  = sk.rootMotionDeltaPos * (w.pace / w.dt) + b.way;
@@ -2193,17 +2190,17 @@ namespace acheron::anim
             b.left = part >= 1.0f ? 0.0f : b.left - frameDt;
         }
 
-        // ---- Bodies that were struck or are down (T23.4) ----
+        // ---- Bodies that were struck or are down ----
         g_posed = all;
         updateSceneRagdolls(scene, assets, advanceTime ? dt : 0.0f, inPlayMode, jobs);
         g_posed = {};
 
-        // ---- Stage 9: Dynamic bones (T23.1, Phase 2 parallel pass) ----
+        // ---- Stage 9: Dynamic bones (Phase 2 parallel pass) ----
         updateSceneDynamicBones(scene, assets, dt, advanceTime, inPlayMode, cameraPos, jobs);
 
-        // ---- Stage 10: Attachments (T21.6) ----
+        // ---- Stage 10: Attachments ----
         world::placeAttachments(scene, assets);
-        if (inPlayMode) applyProperties(scene);  // T22.2
+        if (inPlayMode) applyProperties(scene);
 
         if (crowd) { CrowdStats& s = crowdStats(); s.allPosed += s.posed; s.allShown += s.shown; s.allShared += s.shared; }
         const f64 elapsedMs = std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - tStart).count();

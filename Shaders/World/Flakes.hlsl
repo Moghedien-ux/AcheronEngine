@@ -1,5 +1,5 @@
 // =====================================================================================
-// T26.1 — What weather puts into the air: snow, ash, dust, embers; and the bolts of lightning.
+// What weather puts into the air: snow, ash, dust, embers; and the bolts of lightning.
 //
 // Flakes keep no state. Each one has a place of its own in a box that repeats through the world; the way that wind and
 // weight have taken them so far (added up on the CPU, so a change of either never makes one jump) moves it on. Two boxes

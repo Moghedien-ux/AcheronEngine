@@ -1,4 +1,4 @@
-// T26.11: motion matching. See MotionMatch.h.
+// Motion matching. See MotionMatch.h.
 #include <Acheron/Anim/MotionMatch.h>
 #include <Acheron/Core/Logger.h>
 #include <algorithm>

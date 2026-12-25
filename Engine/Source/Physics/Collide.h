@@ -1,5 +1,5 @@
 #pragma once
-// How two shapes touch (T25.1). Everything here is in float, relative to an anchor near the bodies.
+// How two shapes touch. Everything here is in float, relative to an anchor near the bodies.
 #include <Acheron/Physics/CollisionShapes.h>
 
 namespace acheron::physics
@@ -17,7 +17,7 @@ namespace acheron::physics
         const ConvexHull* hull{ nullptr };
         const CollisionMesh* mesh{ nullptr };
         AABB bounds{};
-        bool fromAbove{ false };                                // T25.7: all of it holds only what comes down on it
+        bool fromAbove{ false };                                // all of it holds only what comes down on it
         [[nodiscard]] bool letsThrough() const noexcept { return fromAbove || (mesh && mesh->fromAbove); }
 
         [[nodiscard]] Vec3 out(const Vec3& local) const noexcept { return axes[0] * local.x + axes[1] * local.y + axes[2] * local.z; }  // a direction

@@ -121,7 +121,7 @@ namespace acheron::world
             return m;
         }
 
-        // T12.3: a stone worn by water. Soft large shape, a few flat faces, fine pits. About 5000 triangles.
+        // A stone worn by water. Soft large shape, a few flat faces, fine pits. About 5000 triangles.
         MeshData makeRiverRock()
         {
             MeshData m = primitives::sphere(64, 40);
@@ -224,7 +224,7 @@ namespace acheron::world
         };
         ids.grassMaterial = mat("Grass Foliage", { 0.22f, 0.48f, 0.14f }, 0.72f, 2u);
         {
-            // T11.4: thin blades that glow when the sun is behind them. The Grass component brings its own colours.
+            // Thin blades that glow when the sun is behind them. The Grass component brings its own colours.
             MaterialAsset ma{};
             ma.name             = "Grass Blades";
             ma.baseColor        = { 0.23f, 0.34f, 0.075f };
@@ -244,7 +244,7 @@ namespace acheron::world
     void updateSceneFoliage(Scene& scene)
     {
         scene.registry().each<FoliageComponent, TransformComponent>([&](ecs::EntityId, FoliageComponent& fc, TransformComponent& tr) {
-            if (fc.painted)  // T25.3
+            if (fc.painted)
             {
                 if (fc.instanceOrigin != tr.worldPosition) { fc.instanceOrigin = tr.worldPosition; ++fc.revision; }
                 fc.generatedHash = 0;
@@ -261,7 +261,7 @@ namespace acheron::world
             const u32 count = (std::min)(fc.instanceCount, kMaxFoliageInstances);
             fc.instanceWorlds.reserve(count);
 
-            const DVec3 center = tr.worldPosition;  // T10.1: instances are stored relative to it
+            const DVec3 center = tr.worldPosition;  // instances are stored relative to it
             fc.instanceOrigin = center;
             const f32 minNormalY = std::cos(std::clamp(fc.maxSlopeDegrees, 0.0f, 89.0f) * kDegToRad);
             u32 rng = fc.seed ? fc.seed : 1337u;

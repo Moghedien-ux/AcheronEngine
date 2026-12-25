@@ -139,7 +139,7 @@ namespace acheron::gfx
 
         ComPtr<IDXGIAdapter3> adapter3;
         (void)m_adapter.As(&adapter3);
-        // T15.5: with little memory, half-empty blocks of 256 MiB would be a large share of it.
+        // With little memory, half-empty blocks of 256 MiB would be a large share of it.
         u64 vramBudget = static_cast<u64>(desc.vramBudgetMB) << 20;
         if (DXGI_QUERY_VIDEO_MEMORY_INFO vi{}; adapter3 && SUCCEEDED(adapter3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &vi)) && vi.Budget > 0)
             vramBudget = vramBudget > 0 ? (std::min<u64>)(vramBudget, vi.Budget) : vi.Budget;
@@ -569,7 +569,7 @@ namespace acheron::gfx
         m_resourceHeap.beginFrame(slot);
         m_profiler->beginFrame(slot);
         m_uploads->reclaim();
-        {   // T17.5: blocking on in-flight uploads is a CPU frame hitch — attribute it
+        {   // blocking on in-flight uploads is a CPU frame hitch — attribute it
             ACH_PROFILE_SCOPE("Upload sync (GPU wait)");
             syncUploads();
         }

@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T24.3 What a game tells: quests, conversations and scenes that play by themselves.
+// What a game tells: quests, conversations and scenes that play by themselves.
 //
 //   Quests         .achquest files over the facts of the game, see Quest.h.
 //   Conversations  `say` and `choice` in a script or graph. They ask here in every frame whether the line is over, so there is
@@ -8,7 +8,6 @@
 //   Cutscenes      .achcut files, see Sequence.h.
 //
 // What the player sees are the interfaces Talk, Cutscene and the lists "quests" and "goals": Content/Interface.
-// Docs/Gameplay/Phase24.md, section T24.3.
 // =====================================================================================
 #include <Acheron/Core/Json.h>
 #include <Acheron/ECS/Entity.h>
@@ -112,7 +111,7 @@ namespace acheron::story
         [[nodiscard]] bool depthOfField(render::DepthOfFieldParams& out) const;
         void applyTime(render::RenderSettings& settings);  // time of day while a scene has one, and back
 
-        [[nodiscard]] bool isTrue(const std::string& condition);  // T25.6: of facts, like those of quests: "enemies > 0"; false while there is no game
+        [[nodiscard]] bool isTrue(const std::string& condition);  // of facts, like those of quests: "enemies > 0"; false while there is no game
 
         bool enabled{ true };      // --no-story: lines pass at once, cutscenes end at once, quests stand still
         bool quiet{ false };       // no line in the log for each stage
@@ -148,7 +147,7 @@ namespace acheron::story
         std::unordered_map<std::string, std::vector<u32>> m_readers;  // fact -> quests that look at it
 
         Talk m_talk;
-        u64 m_voice{ 0 };              // T26.7: the recording of the line; it ends when the player goes on
+        u64 m_voice{ 0 };              // the recording of the line; it ends when the player goes on
         EntityId m_speaker{ ecs::kNullEntity };
         std::unordered_map<std::string, FactExpr> m_conditions;  // of isTrue
         bool m_asked{ false }, m_goOn{ false }, m_shown{ false };

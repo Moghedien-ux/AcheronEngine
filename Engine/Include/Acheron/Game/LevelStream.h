@@ -1,6 +1,5 @@
 #pragma once
-// Pieces of a level that come and go while the game runs (T25.4): the cells of a large world and levels inside of levels.
-// Docs/Gameplay/Phase25.md, section T25.4.
+// Pieces of a level that come and go while the game runs: the cells of a large world and levels inside of levels.
 //   * Files are read and differences are worked out on other threads. Entities are made and taken away on the main thread, for a
 //     few milliseconds in each frame, the nearest piece first. Logic of a piece starts when all of it is there.
 //   * A piece that goes leaves the difference to how it was made, like a level that is left. What has moved into another cell

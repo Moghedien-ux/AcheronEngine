@@ -6,7 +6,7 @@
 #include <array>
 #include <cmath>
 
-// T23.4: the body of a character and what moves it.
+// The body of a character and what moves it.
 
 namespace acheron::anim
 {

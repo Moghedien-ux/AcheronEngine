@@ -1,5 +1,5 @@
 #pragma once
-// T13.6: which morph targets of a mesh are up, and how far. Docs/Graphics/Phase13.md.
+// Which morph targets of a mesh are up, and how far.
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/World/Components.h>
 #include <string_view>

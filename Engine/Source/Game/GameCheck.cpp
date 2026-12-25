@@ -1,4 +1,4 @@
-// Self-test of T21.7: facts, differences, files, and a level that is saved in the middle of everything, loaded and goes on.
+// Self-test of facts, differences, files, and a level that is saved in the middle of everything, loaded and goes on.
 #include <Acheron/Audio/SpatialAudio.h>
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/Core/JobSystem.h>
@@ -244,7 +244,7 @@ on factChanged(name, value) { add(log, name) }
 )";
     }
 
-    // T25.4: a walk through a world of cells with a tower that is a level of its own, away and back, and from a saved game.
+    // A walk through a world of cells with a tower that is a level of its own, away and back, and from a saved game.
     namespace
     {
         std::string checkPieces(content::AssetDatabase& assets, JobSystem& jobs, const std::filesystem::path& folder, u64 clock, std::string& report)
@@ -404,7 +404,7 @@ on factChanged(name, value) { add(log, name) }
         }
     }
 
-    // T24.4: the HUD, the menu with what it changes, and interfaces a script opens.
+    // The HUD, the menu with what it changes, and interfaces a script opens.
     namespace
     {
         std::string checkScreens(content::AssetDatabase& assets, JobSystem& jobs, const std::filesystem::path& folder, u64 shop)
@@ -480,7 +480,7 @@ on factChanged(name, value) { add(log, name) }
             std::optional<render::QualityPreset> preset;
             if (!GameScreens::loadSettings(ui.settingsFile, again, sync, preset)) return "the settings are not kept";
             if (preset != render::QualityPreset::Low || !sync || again.volumetricClouds != clouds || again.fpsLimit != 60.0f || std::abs(again.renderScale - 0.85f) > 1e-4f) return "the settings come back as others";
-            // T25.10: what has to do with the player, not with the picture
+            // What has to do with the player, not with the picture
             choose("set:setting.brightness=120;set:setting.colorVision=2;set:setting.textSize=130;set:setting.volume.Music=40;set:setting.cameraShake=0;set:setting.vibration=30;set:setting.subtitleSize=150");
             if (std::abs(graphics.brightness - 1.2f) > 1e-3f || graphics.colorVision != 2 || std::abs(ui.options.textScale - 1.3f) > 1e-3f || std::abs(ui.options.volumes["Music"] - 0.4f) > 1e-3f || ui.options.shake != 0.0f || std::abs(ui.options.vibration - 0.3f) > 1e-3f || std::abs(ui.options.subtitleScale - 1.5f) > 1e-3f) return "a choice of the player is not taken";
             if (graphics.playerDisplay() == 0 || render::RenderSettings{}.playerDisplay() != 0) return "the finished picture is not changed, or without being asked";
@@ -594,8 +594,8 @@ on sold(count) { if (count == nil) { setFact("temp.asked", 1) } else { setFact("
         if (!clock || !door || !spawner || !duelist || !debris) return "a class of the library is missing";
 
         std::string pieces;
-        if (std::string e = checkPieces(assets, jobs, folder, clock, pieces); !e.empty()) return "Levels in pieces (T25.4): " + e;
-        if (std::string e = checkScreens(assets, jobs, folder, addClass("Shop")); !e.empty()) return "Interfaces of a game (T24.4): " + e;
+        if (std::string e = checkPieces(assets, jobs, folder, clock, pieces); !e.empty()) return "Levels in pieces: " + e;
+        if (std::string e = checkScreens(assets, jobs, folder, addClass("Shop")); !e.empty()) return "Interfaces of a game: " + e;
 
         // ---- one level with everything in motion ----
         World a(assets, jobs, folder);
@@ -611,7 +611,7 @@ on sold(count) { if (count == nil) { setFact("temp.asked", 1) } else { setFact("
         a.scene.transform(crate).position = { 5, 6, 0 };
         a.scene.registry().emplace<ColliderComponent>(crate);
         a.scene.registry().emplace<RigidBodyComponent>(crate);
-        const EntityId gate = a.scene.createEntity("Gate");  // T25.1: a joint remembers where it is held
+        const EntityId gate = a.scene.createEntity("Gate");  // a joint remembers where it is held
         a.scene.transform(gate).position = { -8, 2, 0 };
         a.scene.registry().emplace<ColliderComponent>(gate).halfExtents = { 0.5f, 1.0f, 0.05f };
         a.scene.registry().emplace<RigidBodyComponent>(gate).angularVelocity = { 0, 2.5f, 0 };
@@ -624,7 +624,7 @@ on sold(count) { if (count == nil) { setFact("temp.asked", 1) } else { setFact("
         }
         const u64 carClass = assets.resolve("Content/Classes/Library/Car.achclass", reflect::AssetKind::Class), playerClass = assets.resolve("Content/Classes/Library/Player.achclass", reflect::AssetKind::Class);
         const bool drives = lib.find(carClass) && lib.find(playerClass);
-        if (drives)  // T25.2: a car in a curve, somebody inside
+        if (drives)  // a car in a curve, somebody inside
         {
             VehicleComponent& v = a.scene.registry().get<VehicleComponent>(place(a, carClass, "Car", { 0, 0.02, -32 }));
             v.throttle = 0.4f;

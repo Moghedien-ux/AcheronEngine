@@ -1,6 +1,6 @@
 #pragma once
-// Background file reads shared by the streamers (textures T2, cluster pages T10.5), one result queue per client
-// ("channel"). A thread of its own hands the reads to DirectStorage (T15.2): many are under way at the same time, blocks
+// Background file reads shared by the streamers (textures T2, cluster pages, one result queue per client
+// ("channel"). A thread of its own hands the reads to DirectStorage: many are under way at the same time, blocks
 // of a packed file are unpacked by its workers, and reads up to 256 KiB (tiles, pages) overtake whole mips. Results of
 // one size class arrive in order. Without DirectStorage the thread does the reads itself, one after the other.
 

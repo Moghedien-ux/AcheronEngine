@@ -1,5 +1,5 @@
 #pragma once
-// Input actions (T21.7): the game asks for "Jump", the player decides which key that is. Docs/Gameplay/Phase21.md, section T21.7.
+// Input actions: the game asks for "Jump", the player decides which key that is.
 //   * A button is a list of keys, mouse and pad buttons; a stick is four such lists and, if wanted, a stick of the pad.
 //   * InputState::named, and with it keyDown and keyPressed of the scripts, knows actions and keys alike.
 //   * The project has one map; the player's changes to it are kept apart, so new actions of an update arrive.
@@ -27,7 +27,7 @@ namespace acheron::platform
     inline constexpr std::array<const char*, 4> kStickWays{ "up", "down", "left", "right" };
 
     class InputMap;
-    // T25.8: what somebody at another computer does, action by action: which keys that takes is decided there.
+    // What somebody at another computer does, action by action: which keys that takes is decided there.
     struct GivenActions
     {
         const InputMap* map{ nullptr };
@@ -45,7 +45,7 @@ namespace acheron::platform
         void remove(std::string_view name);
 
         [[nodiscard]] bool held(const InputState& in, std::string_view name, bool justPressed) const noexcept;  // a stick: any direction
-        // T25.8: a key of somebody at another computer: known only when one of the actions has it.
+        // A key of somebody at another computer: known only when one of the actions has it.
         [[nodiscard]] bool heldKey(const GivenActions& given, i32 code, bool justPressed) const noexcept;
         [[nodiscard]] Vec2 value(const InputState& in, std::string_view name) const noexcept;  // of a stick: right and up, at most 1 long
         // What to show the player: "E", "Left Mouse", "X"; of the pad or of keyboard and mouse. Empty: nothing is set.
@@ -75,7 +75,7 @@ namespace acheron::platform
     [[nodiscard]] std::string keyPressedNow(const InputState& in);  // for "press the new key"; empty = none
     [[nodiscard]] std::string checkInputMap();                      // self-test, empty = fine
 
-    // T25.8: presses this and that, to try a game without hands. Not the actions that open menus or save.
+    // Presses this and that, to try a game without hands. Not the actions that open menus or save.
     class AutoPlayer
     {
     public:

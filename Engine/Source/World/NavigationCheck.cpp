@@ -1,4 +1,4 @@
-// T24.1: self-test of the navigation. Small worlds of boxes; time runs in steps of 1/60 s, tiles are built at once
+// self-test of the navigation. Small worlds of boxes; time runs in steps of 1/60 s, tiles are built at once
 // unless a test is about the background.
 
 #include "NavigationImpl.h"
@@ -145,8 +145,8 @@ namespace acheron::world
             // Too many at once: the wall is kept, and the breach is shared.
             const std::vector<HalfPlane> tight{ { 0, 1, 0.0f }, { 1, 0, 1.0f }, { -1, 0, 1.0f } };
             const Vec3 c = chooseVelocity({ 0, 0, -1 }, 2.0f, tight, 1);
-            ACH_LOG_INFO("Navigation", "T24.1 avoidance: {} into the other one, {} safe courses changed, {} without an answer; squeezed {:.2f} {:.2f}", bad, changed, impossible, c.x, c.z);
-            report(bad == 0 && changed == 0 && impossible == 0 && std::abs(c.x) < 0.05f && c.z > -0.01f, "T24.1: avoidance: safe velocities, safe courses kept, walls before crowds");
+            ACH_LOG_INFO("Navigation", "avoidance: {} into the other one, {} safe courses changed, {} without an answer; squeezed {:.2f} {:.2f}", bad, changed, impossible, c.x, c.z);
+            report(bad == 0 && changed == 0 && impossible == 0 && std::abs(c.x) < 0.05f && c.z > -0.01f, "avoidance: safe velocities, safe courses kept, walls before crowds");
         }
 
         // ---- around a wall, tiles built in the background ----
@@ -169,8 +169,8 @@ namespace acheron::world
                 if (!w.of(e).pathReady) std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
             const bool told = std::any_of(w.nav.events().begin(), w.nav.events().end(), [&](const Event& ev) { return ev.agent == e && ev.kind == Event::Kind::Arrived; });
-            ACH_LOG_INFO("Navigation", "T24.1 wall: nearest {:.2f} m, tiles {:.1f} ms average, {:.1f} ms most", nearest, w.nav.stats().tileBuildMsAvg, w.nav.stats().tileBuildMsMax);
-            report(arrived && told && nearest > 0.25f && flatDistance(w.at(e), { 12, 0, 0 }) < 0.3f, "T24.1: an agent walks around a wall and says that it has arrived");
+            ACH_LOG_INFO("Navigation", "wall: nearest {:.2f} m, tiles {:.1f} ms average, {:.1f} ms most", nearest, w.nav.stats().tileBuildMsAvg, w.nav.stats().tileBuildMsMax);
+            report(arrived && told && nearest > 0.25f && flatDistance(w.at(e), { 12, 0, 0 }) < 0.3f, "an agent walks around a wall and says that it has arrived");
         }
 
         // ---- over and under a bridge; a slope that is too steep; stairs ----
@@ -191,7 +191,7 @@ namespace acheron::world
             w.box({ -10.55f, 1.08f, 14 }, { 2, 1.08f, 2 });
             const EntityId steep = w.box({ 12, 1.0f, 12 }, { 4, 0.25f, 2 });
             w.s.transform(steep).rotation = Quat::fromEulerDegrees({ 0, 0, 60 });
-            if (made != ColliderShape::Box)  // T25.1: the same boxes as hulls and as triangles
+            if (made != ColliderShape::Box)  // the same boxes as hulls and as triangles
                 w.s.registry().each<ColliderComponent, TransformComponent>([&](EntityId, ColliderComponent& c, TransformComponent& t) { c.shape = made; c.mesh.id = cube.id; t.scale = c.halfExtents * 2.0f; });
             w.s.setMeshes([&cube](u64) { return &cube; });
             (void)w.agent({ 0, 0, 0 });
@@ -203,8 +203,8 @@ namespace acheron::world
             (void)w.nav.findPathNow({ -19, 0, 14 }, { -10, 2.16, 14 }, up, p3);
             const bool levels = !p1 && !p2 && over.back().y > 5.0 && under.back().y < 0.2 && lengthOf({ -8, 0, 0 }, under) < 16.5f;
             const PolyRef onSteep = w.nav.impl()->mesh.polyAt({ 12, 1.5, 12 }, 0.6f, 0.6f);
-            ACH_LOG_INFO("Navigation", "T24.1 levels: over {} under {} stairs {} (partial {}, {:.2f} m), steep {}", over.size(), under.size(), up.size(), p3, up.empty() ? 0.0 : up.back().y, onSteep != 0);
-            report(ready && levels && !p3 && up.back().y > 2.0 && !onSteep, made == ColliderShape::Box ? "T24.1: over and under a bridge, up stairs, not up a wall of 60 degrees" : made == ColliderShape::Hull ? "T25.1: the same with hulls" : "T25.1: the same with triangles");
+            ACH_LOG_INFO("Navigation", "levels: over {} under {} stairs {} (partial {}, {:.2f} m), steep {}", over.size(), under.size(), up.size(), p3, up.empty() ? 0.0 : up.back().y, onSteep != 0);
+            report(ready && levels && !p3 && up.back().y > 2.0 && !onSteep, made == ColliderShape::Box ? "over and under a bridge, up stairs, not up a wall of 60 degrees" : made == ColliderShape::Hull ? "the same with hulls" : "the same with triangles");
         }
 
         // ---- clearance: also behind a tile border, from thin and turned walls ----
@@ -248,8 +248,8 @@ namespace acheron::world
                 (void)g.nav.findPathNow({ -5, 0, 0 }, { 5, 0, 0 }, q, cut);
                 through += !cut;
             }
-            ACH_LOG_INFO("Navigation", "T24.1 clearance: the ground ends {:.2f} m from walls at least, leak {}, {} of 10 gaps of 1 m open", nearest, leak, through);
-            report(ready && nearest > 0.19f && nearest < 0.6f && !leak && through == 10, "T24.1: the ground keeps away from walls, also thin ones and behind a tile border; a gap of 1 m is open");
+            ACH_LOG_INFO("Navigation", "clearance: the ground ends {:.2f} m from walls at least, leak {}, {} of 10 gaps of 1 m open", nearest, leak, through);
+            report(ready && nearest > 0.19f && nearest < 0.6f && !leak && through == 10, "the ground keeps away from walls, also thin ones and behind a tile border; a gap of 1 m is open");
         }
 
         // ---- a door and a crate: on the move they are walked around, at rest they are ground ----
@@ -289,8 +289,8 @@ namespace acheron::world
             const u32 rolling = w.nav.stats().tilesBuiltTotal - before;
             for (u32 i = 0; i < 60; ++i) w.step();
             const PolyRef under = w.nav.impl()->mesh.polyAt({ 14, 0, -7 }, 0.2f, 0.2f), was = w.nav.impl()->mesh.polyAt({ 20, 0, -7 }, 0.2f, 0.2f);
-            ACH_LOG_INFO("Navigation", "T24.1 door: {:.1f} m open, {:.1f} m shut; hall with a crate {:.1f} m; tiles built while it rolls {}, ground under it {}, where it was {}", open, shut, free, rolling, under != 0, was != 0);
-            report(open < 48.0f && shut > open + 6.0f && shut < 90.0f && free < 20.5f && rolling <= 4 && !under && was, "T24.1: a door that closes makes a detour, a crate does not close a hall, a body at rest is ground");
+            ACH_LOG_INFO("Navigation", "door: {:.1f} m open, {:.1f} m shut; hall with a crate {:.1f} m; tiles built while it rolls {}, ground under it {}, where it was {}", open, shut, free, rolling, under != 0, was != 0);
+            report(open < 48.0f && shut > open + 6.0f && shut < 90.0f && free < 20.5f && rolling <= 4 && !under && was, "a door that closes makes a detour, a crate does not close a hall, a body at rest is ground");
         }
 
         // ---- a moved wall rebuilds its tiles only, and the counters are right ----
@@ -324,9 +324,9 @@ namespace acheron::world
                         oneWay += !back;
                     });
             });
-            ACH_LOG_INFO("Navigation", "T24.1 moved wall: {} + {} + {} tiles built, {} one-way portals", same, across, gone, oneWay);
+            ACH_LOG_INFO("Navigation", "Moved wall: {} + {} + {} tiles built, {} one-way portals", same, across, gone, oneWay);
             report(same == 1 && across == 2 && gone == 1 && oneWay == 0 && tiles == w.nav.stats().tiles && polys == w.nav.stats().polys && links == w.nav.stats().links,
-                   "T24.1: a moved wall rebuilds exactly the tiles it leaves and enters; every portal has two sides; counters are right");
+                   "a moved wall rebuilds exactly the tiles it leaves and enters; every portal has two sides; counters are right");
         }
 
         // ---- no way: as near as it gets, then it says so ----
@@ -341,7 +341,7 @@ namespace acheron::world
             const bool told = std::any_of(w.nav.events().begin(), w.nav.events().end(), [&](const Event& ev) { return ev.agent == e && ev.kind == Event::Kind::Failed; });
             DVec3 near_{};
             const bool some = w.nav.nearestReachable({ 0, 0, 0 }, { 40, 0, 0 }, near_);
-            report(failed && told && w.at(e).x > 4.0 && some && near_.x > 4.2 && near_.x < 5.0, "T24.1: without a way it walks as near as it gets and says that it failed");
+            report(failed && told && w.at(e).x > 4.0 && some && near_.x > 4.2 && near_.x < 5.0, "without a way it walks as near as it gets and says that it failed");
         }
 
         // ---- 1000 random paths: on the ground all the way, never longer than they have to be ----
@@ -397,9 +397,9 @@ namespace acheron::world
             bool c1 = false, c2 = false;
             (void)w.nav.findPathNow(lastA, lastB, one, c1);
             (void)w.nav.findPathNow(lastA, lastB, two, c2);
-            ACH_LOG_INFO("Navigation", "T24.1 paths: {} tested, {} leave the ground, {} without a path, {} more than 5 % longer (worst {:.3f}, average {:.3f}, {:.2f} m most), {:.3f} ms each, {} polygons",
+            ACH_LOG_INFO("Navigation", "paths: {} tested, {} leave the ground, {} without a path, {} more than 5 % longer (worst {:.3f}, average {:.3f}, {:.2f} m most), {:.3f} ms each, {} polygons",
                 tested, offGround, wrong, longer, worst, sum / (std::max)(tested, 1u), most, ms / (std::max)(tested, 1u), w.nav.stats().polys);
-            report(ready && tested == 1000 && offGround == 0 && wrong == 0 && longer == 0 && !one.empty() && one == two, "T24.1: 1000 random paths stay on the ground and are at most 5 % longer than the shortest way");
+            report(ready && tested == 1000 && offGround == 0 && wrong == 0 && longer == 0 && !one.empty() && one == two, "1000 random paths stay on the ground and are at most 5 % longer than the shortest way");
         }
 
         // ---- areas, links ----
@@ -454,8 +454,8 @@ namespace acheron::world
             });
             u32 links = 0;
             for (const Event& ev : w.nav.events()) if (ev.kind == Event::Kind::Link && (ev.link == jump || ev.link == ladder)) ++links;
-            ACH_LOG_INFO("Navigation", "T24.1 areas: {:.1f} m around, {:.1f} m across, closed {}; links: there {} at {:.2f} m, {:.2f} m high over the gap, {:.2f} m most in a frame, {} told", around, across, closed > 1e8f, there, w.at(a).y, highest, leap, links);
-            report(around > 22.0f && across < 20.2f && closed > 1e8f && there && w.at(a).y > 2.9 && highest > 0.8f && leap < 0.3f && links == 2, "T24.1: costly and closed areas; a jump and a ladder are walked, not skipped");
+            ACH_LOG_INFO("Navigation", "areas: {:.1f} m around, {:.1f} m across, closed {}; links: there {} at {:.2f} m, {:.2f} m high over the gap, {:.2f} m most in a frame, {} told", around, across, closed > 1e8f, there, w.at(a).y, highest, leap, links);
+            report(around > 22.0f && across < 20.2f && closed > 1e8f && there && w.at(a).y > 2.9 && highest > 0.8f && leap < 0.3f && links == 2, "costly and closed areas; a jump and a ladder are walked, not skipped");
         }
 
         // ---- two that meet; a crowd that wants to the same place; pushed in a corridor ----
@@ -513,8 +513,8 @@ namespace acheron::world
                     wrongLeft = (std::max)(wrongLeft, static_cast<f32>(std::abs(left - n.pathLeft)));
                 }
             }
-            ACH_LOG_INFO("Navigation", "T24.1 crowds: two meet at {:.2f} m ({:.2f} without avoidance); 16 gather {} within {:.2f} m; corridor: {} times off the ground, path length off by {:.2f} m", with, without, gathered, spread, off, wrongLeft);
-            report(with > 0.75f && without >= 0.0f && without < 0.3f && gathered && spread < 4.0f && off == 0 && wrongLeft < 0.2f, "T24.1: two pass each other, a crowd finds room around one goal, nobody is pushed off the ground");
+            ACH_LOG_INFO("Navigation", "crowds: two meet at {:.2f} m ({:.2f} without avoidance); 16 gather {} within {:.2f} m; corridor: {} times off the ground, path length off by {:.2f} m", with, without, gathered, spread, off, wrongLeft);
+            report(with > 0.75f && without >= 0.0f && without < 0.3f && gathered && spread < 4.0f && off == 0 && wrongLeft < 0.2f, "two pass each other, a crowd finds room around one goal, nobody is pushed off the ground");
         }
 
         // ---- 20 against 20 through a gap of 4 m ----
@@ -541,8 +541,8 @@ namespace acheron::world
                 for (u32 i = 0; i < 40; ++i) through += i < 20 ? w.at(all[i]).x > 1.5 : w.at(all[i]).x < -1.5;
                 return through == 40;
             });
-            ACH_LOG_INFO("Navigation", "T24.1 20 against 20 through a gap of 4 m: {} of 40 after {:.1f} s, closest {:.2f} m", through, seconds, closest);
-            report(through == 40 && closest >= 0.64f, "T24.1: 20 against 20 get through a gap of 4 m without touching");
+            ACH_LOG_INFO("Navigation", "20 against 20 through a gap of 4 m: {} of 40 after {:.1f} s, closest {:.2f} m", through, seconds, closest);
+            report(through == 40 && closest >= 0.64f, "20 against 20 get through a gap of 4 m without touching");
         }
 
         // ---- somebody runs after a goal that moves; walks around a body on the move ----
@@ -572,8 +572,8 @@ namespace acheron::world
                 closest = (std::min)(closest, distanceTo({ static_cast<f32>(b.x), static_cast<f32>(b.z), 0.8f, 0.8f }, p));
                 return w.of(a).state == NavAgentState::Arrived;
             });
-            ACH_LOG_INFO("Navigation", "T24.1 chase: {:.2f} m behind at most, {} requests in 12 s; a box that comes towards it passes at {:.2f} m, there {}", farthest, asked, closest, there);
-            report(farthest < 1.5f && asked < 90 && there && closest > 0.3f, "T24.1: it follows a goal that moves, and steps aside for a body that comes towards it");
+            ACH_LOG_INFO("Navigation", "chase: {:.2f} m behind at most, {} requests in 12 s; a box that comes towards it passes at {:.2f} m, there {}", farthest, asked, closest, there);
+            report(farthest < 1.5f && asked < 90 && there && closest > 0.3f, "it follows a goal that moves, and steps aside for a body that comes towards it");
         }
 
         // ---- set by hand in the editor, a child of something, a goal inside a wall, a tree in the way ----
@@ -600,8 +600,8 @@ namespace acheron::world
                 trunk = (std::min)(trunk, flatDistance(w.at(a), { 0, 0, 0 }));
                 return w.of(a).state == NavAgentState::Arrived && w.of(child).state == NavAgentState::Arrived;
             });
-            ACH_LOG_INFO("Navigation", "T24.1 by hand: there {}, {:.2f} m from the middle of the trunk, ends at {:.2f} {:.2f}, the child at {:.2f} {:.2f}", there, trunk, w.at(a).x, w.at(a).z, w.at(child).x, w.at(child).z);
-            report(there && trunk > 0.75f && trunk < 1.5f && w.at(a).x > 8.4 && w.at(a).x < 9.2 && flatDistance(w.at(child), { -5, 0, 12 }) < 0.3f, "T24.1: a goal set in the editor, a child of something, a goal inside a wall, a tree in the way");
+            ACH_LOG_INFO("Navigation", "By hand: there {}, {:.2f} m from the middle of the trunk, ends at {:.2f} {:.2f}, the child at {:.2f} {:.2f}", there, trunk, w.at(a).x, w.at(a).z, w.at(child).x, w.at(child).z);
+            report(there && trunk > 0.75f && trunk < 1.5f && w.at(a).x > 8.4 && w.at(a).x < 9.2 && flatDistance(w.at(child), { -5, 0, 12 }) < 0.3f, "a goal set in the editor, a child of something, a goal inside a wall, a tree in the way");
         }
 
         // ---- cost: 10,000 colliders and 100 agents ----
@@ -628,9 +628,9 @@ namespace acheron::world
                 sum += s.lastUpdateMs; stream += s.lastStreamMs; path += s.lastPathMs; agents += s.lastAgentMs;
                 most = (std::max)(most, s.lastUpdateMs);
             }
-            ACH_LOG_INFO("Navigation", "T24.1 cost: 10,000 colliders, 100 agents walking: {:.3f} ms per frame ({:.3f} tiles, {:.3f} paths, {:.3f} agents), {:.3f} ms most; {} tiles, {} polygons, {:.1f} ms to build one",
+            ACH_LOG_INFO("Navigation", "cost: 10,000 colliders, 100 agents walking: {:.3f} ms per frame ({:.3f} tiles, {:.3f} paths, {:.3f} agents), {:.3f} ms most; {} tiles, {} polygons, {:.1f} ms to build one",
                 sum / 300, stream / 300, path / 300, agents / 300, most, w.nav.stats().tiles, w.nav.stats().polys, w.nav.stats().tileBuildMsAvg);
-            report(sum / 300 <= 0.5, "T24.1: 10,000 colliders and 100 agents at or under 0.5 ms");
+            report(sum / 300 <= 0.5, "10,000 colliders and 100 agents at or under 0.5 ms");
         }
 
         // ---- a large terrain ----
@@ -674,13 +674,13 @@ namespace acheron::world
                 });
                 rise = static_cast<f32>(w.at(e).y) - h0;
             }
-            ACH_LOG_INFO("Navigation", "T24.1 large terrain: {} tiles before it is there, arrived {}, {:.2f} m higher, {:.2f} m off the ground at most", before, there, rise, off);
-            report(before == 0 && there && rise > 1.5f && off < 0.15f, "T24.1: a large terrain: tiles wait for it, and an agent walks on it");
+            ACH_LOG_INFO("Navigation", "Large terrain: {} tiles before it is there, arrived {}, {:.2f} m higher, {:.2f} m off the ground at most", before, there, rise, off);
+            report(before == 0 && there && rise > 1.5f && off < 0.15f, "a large terrain: tiles wait for it, and an agent walks on it");
             tc.store = nullptr;
             w.nav.reset();
             std::error_code ec;
             std::filesystem::remove(file, ec);
         }
-        checkAir(jobs, report);  // T26.6
+        checkAir(jobs, report);
     }
 } // namespace acheron::world

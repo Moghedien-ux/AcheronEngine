@@ -1,7 +1,7 @@
 #ifndef ACHERON_WORLD_FUR_HLSLI
 #define ACHERON_WORLD_FUR_HLSLI
 // =====================================================================================
-// T13.3 strands of fur and hair. A strand is a place on a triangle and a shape in 20 bytes (Engine/Include/Acheron/World/Fur.h);
+// Strands of fur and hair. A strand is a place on a triangle and a shape in 20 bytes (Engine/Include/Acheron/World/Fur.h);
 // its curve is made here from the triangle as it is posed now, wherever it is needed: culling, line raster, shading, density.
 //
 // Detail is one continuous rule, no levels: strands never get thinner than a share of a pixel. Further away fewer strands
@@ -34,9 +34,9 @@ struct FurView                  // one per furry thing
     float  curl;        float density;           // share of the strands that grow
     float3 prevWind;    float shadow;            // strength of the self-shadow
     uint   prevBase;                             // vertex slots with last frame's positions (~0 = not animated)
-    uint   links, sway, guides;                  // T13.4: SRVs (~0 = not simulated), number of guides
+    uint   links, sway, guides;                  // SRVs (~0 = not simulated), number of guides
 };
-struct FurSway { float3 now1, now2, before1, before2; };   // T13.4: way of a guide's two free points from the pose, in strand lengths
+struct FurSway { float3 now1, now2, before1, before2; };   // way of a guide's two free points from the pose, in strand lengths
 
 FurView LoadFur(uint i)
 {
@@ -197,7 +197,7 @@ FurCurve FurRest(FurView f, FurStrand s, FurRoot r, float len)
     return c;
 }
 
-// T13.4: what the three guides around a strand do, now and last frame.
+// What the three guides around a strand do, now and last frame.
 FurSway FurSwayOf(FurView f, uint strand)
 {
     StructuredBuffer<uint2> links  = ResourceDescriptorHeap[f.links];

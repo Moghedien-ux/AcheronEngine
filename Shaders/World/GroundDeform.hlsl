@@ -1,5 +1,5 @@
 // =====================================================================================
-// T11.6 deformable snow and mud (see GroundDeform.hlsli)
+// Deformable snow and mud (see GroundDeform.hlsli)
 //   DeformTilesCS  which tiles of 16 x 16 texels have anything to do; clears those that scrolled in
 //   DeformCS       one group per such tile: fills up again, presses the stamps in
 //   DeformArgsCS   empty indirect arguments

@@ -1,4 +1,4 @@
-// T26.9: see LivePictures.h.
+// See LivePictures.h.
 #include <Acheron/Render/LivePictures.h>
 
 #include <Acheron/Audio/Clip.h>
@@ -832,7 +832,7 @@ namespace acheron::render
         if (m_stats.views + m_stats.filmPictures + m_stats.thingViews == 0) return {};
         u32 late = m_stats.late;
         for (const auto& [path, s] : m_slots) if (s->reader) late += s->reader->late();
-        return std::format("Live pictures (T26.9): {} screens; {} views of cameras, {} pictures of films ({} late), {} of things in menus | CPU {:.3f} ms a frame",
+        return std::format("Live pictures: {} screens; {} views of cameras, {} pictures of films ({} late), {} of things in menus | CPU {:.3f} ms a frame",
                            m_stats.screens, m_stats.views, m_stats.filmPictures, late, m_stats.thingViews, m_stats.cpuMs / static_cast<f64>((std::max)(m_stats.frames, u64{ 1 })));
     }
 

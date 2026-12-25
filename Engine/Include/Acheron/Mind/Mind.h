@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T24.2 What characters notice, what they decide and how a group shares a fight.
+// What characters notice, what they decide and how a group shares a fight.
 //
 //   Senses   sight, hearing and memory. Messages: noticed, lostSight, forgot, heardNoise.
 //   Plans    a small text file (.achplan) says what to do in which case; its tasks are functions of the entity's script or
@@ -8,7 +8,7 @@
 //            Humphreys, "Exploring HTN Planners through Example", Game AI Pro, 2013).
 //   Groups   minds with the same group tell each other what they see, spread around their enemy and take turns to attack.
 //
-// Nothing here runs without a Senses or Mind component. Format and use: Docs/Gameplay/Phase24.md, section T24.2.
+// Nothing here runs without a Senses or Mind component. Format and use:
 // =====================================================================================
 
 #include <Acheron/ECS/Entity.h>
@@ -192,7 +192,7 @@ namespace acheron::mind
         void debug(const world::Scene& scene, EntityId selected, std::vector<DebugLine>& lines, std::vector<DebugText>& texts) const;
 
         MindSettings settings;
-        PlaceSystem places;                                             // T26.5
+        PlaceSystem places;
         [[nodiscard]] const MindStats& stats() const noexcept { return m_stats; }
 
     private:

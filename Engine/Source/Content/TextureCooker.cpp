@@ -595,7 +595,7 @@ namespace acheron::content
     }
 
     // =================================================================================
-    // Tiled cooking (T10.7): the mip pyramid is built from strips one tile row high. A full strip of a level is
+    // Tiled cooking: the mip pyramid is built from strips one tile row high. A full strip of a level is
     // encoded and halved into the strip of the next level, which goes on the same way once it is full.
     // =================================================================================
     namespace

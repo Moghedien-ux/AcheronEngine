@@ -1,4 +1,4 @@
-// Self-test of T26.7: voices, bones and shapes of faces, eyes, and a conversation whose lines move a face that nobody has animated.
+// Self-test of voices, bones and shapes of faces, eyes, and a conversation whose lines move a face that nobody has animated.
 #include <Acheron/Anim/Face.h>
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/Core/Logger.h>
@@ -306,7 +306,7 @@ on go() {
         if (wrong.empty()) wrong = checkBones();
         if (wrong.empty()) wrong = checkShapes();
         if (wrong.empty()) wrong = checkTalk(assets, said);
-        ACH_LOG_INFO("SelfTest", "T26.7: {}", said);
+        ACH_LOG_INFO("SelfTest", "{}", said);
         return wrong;
     }
 }

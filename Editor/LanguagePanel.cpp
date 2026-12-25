@@ -1,4 +1,4 @@
-// The "Languages" tab (T25.10): every text of the project a player can see, and what it is in another language. Files are
+// The "Languages" tab: every text of the project a player can see, and what it is in another language. Files are
 // Content/Languages/<code>.achtext; a table in and out for translators. Game/Texts.h.
 #include "EditorApp.h"
 #include <Acheron/Audio/Sounds.h>
@@ -133,7 +133,7 @@ namespace acheron::editor
         m_ui.tooltip("For play mode here and for the Interface tab. A player chooses in the menu; at first a game takes the language of Windows.");
         m_ui.spacing();
         m_ui.textDim("Voices");
-        m_ui.tooltip("T26.13: \"Hello.de.wav\" beside \"Hello.wav\" is the same line in German and is played instead of it. Nothing else has to be changed; a line without a recording is heard as it was written.");
+        m_ui.tooltip("\"Hello.de.wav\" beside \"Hello.wav\" is the same line in German and is played instead of it. Nothing else has to be changed; a line without a recording is heard as it was written.");
         for (const auto& [code, l] : e.files) 
         {
             if (!e.recorded.contains(code)) e.recorded[code] = audio::recordedLines(*m_assets, code);

@@ -1,4 +1,4 @@
-// Cuts closed meshes into pieces (T25.9). Each piece is the mesh clipped by the planes around its cell; every cut is closed at once, so
+// Cuts closed meshes into pieces. Each piece is the mesh clipped by the planes around its cell; every cut is closed at once, so
 // the next one meets a closed solid again. Both sides of a cut work with the same plane and the same corners and fit exactly.
 // Cells: Voronoi, "Chunks" with even sites, "Splinters" in a space that is squeezed along the thing; "Bricks" from a lattice.
 #include <Acheron/World/Breaking.h>

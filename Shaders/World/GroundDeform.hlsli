@@ -1,7 +1,7 @@
 #ifndef ACHERON_WORLD_GROUND_DEFORM_HLSLI
 #define ACHERON_WORLD_GROUND_DEFORM_HLSLI
 // =====================================================================================
-// T11.6 deformable snow and mud on the large terrain.
+// Deformable snow and mud on the large terrain.
 //
 // Snow and mud lie on top of the ground: near the camera the terrain's vertices rise by the
 // cover's depth. A map of 2048 x 2048 texels over 64 m around the camera holds how far each
@@ -45,7 +45,7 @@ bool DeformFine(TerrainView t, DeformView v, TerrainSlot s, uint slot, int2 q)
     if (!DeformTouched(v, s.tile * kTerrainQuads + q)) return false;
     Texture2DArray<float> heights = ResourceDescriptorHeap[t.heightSrv];
     const int2 g = s.tile * kTerrainQuads + q;
-    [branch] if ((s.used & 2u) != 0u)  // T26.10: a hole's edge is drawn by the terrain itself
+    [branch] if ((s.used & 2u) != 0u)  // a hole's edge is drawn by the terrain itself
         for (uint c = 0; c < 4; ++c) if (TerrainHoleBand(heights.Load(int4(q + 1 + int2(c & 1u, c >> 1u), slot, 0))) != 0u) return false;
     const float3 p = t.corner + float3(float(g.x) * 0.5, heights.Load(int4(q + 1, slot, 0)), float(g.y) * 0.5);
     return distance(p, g_View.cameraPos.xyz) < v.fineEnd;

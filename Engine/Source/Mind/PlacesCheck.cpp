@@ -1,4 +1,4 @@
-// T26.5: self-test of Mind/Places.h, played without a window: questions, cover, places to use, patrols, formations, populations, and the
+// self-test of Mind/Places.h, played without a window: questions, cover, places to use, patrols, formations, populations, and the
 // Guard and Villager of the library.
 #include <Acheron/Anim/AnimSystem.h>
 #include <Acheron/Content/AssetDatabase.h>
@@ -81,7 +81,7 @@ namespace acheron::mind
                 if (!readPlaceQuery(good, error)) { reads = false; ACH_LOG_WARN("Mind", "'{}': {}", good, error); }
             for (const char* bad : { "", "near", "near self 5 6", "somewhere self 4", "near self; around self 5", "around self", "around self 900", "places sit", "hidden nobody", "near self 4 * x" })
                 if (error.clear(); readPlaceQuery(bad, error) || error.empty()) { reads = false; ACH_LOG_WARN("Mind", "'{}' is taken for a question", bad); }
-            check(reads, "T26.5: questions for a place are read, mistakes are told");
+            check(reads, "questions for a place are read, mistakes are told");
 
             Stage s(assets);
             (void)s.box({ 0, 1.0, 0 }, { 3.0f, 1.0f, 0.25f });     // a wall one can hide behind
@@ -115,8 +115,8 @@ namespace acheron::mind
             const f64 us = std::chrono::duration<f64, std::micro>(std::chrono::steady_clock::now() - t0).count() / 50.0;
             const bool fine = hidden && seen && cover && low && behind && beyond && apart && none && wrong;
             if (!fine) ACH_LOG_WARN("Mind", "places: hidden {} ({:.1f} {:.1f}) seen {} cover {} ({:.1f} {:.1f}) low {} ({:.1f} {:.1f}) behind {} beyond {} apart {} none {} wrong {}", hidden, h.x, h.z, seen, cover, c.x, c.z, low, l.x, l.z, behind, beyond, apart, none, wrong);
-            ACH_LOG_INFO("Mind", "T26.5: a question for cover with a path takes {:.0f} us", us);
-            check(fine, "T26.5: hidden, seen, cover, low cover, behind, apart, and no place at all");
+            ACH_LOG_INFO("Mind", "A question for cover with a path takes {:.0f} us", us);
+            check(fine, "hidden, seen, cover, low cover, behind, apart, and no place at all");
             s.rt.end();
         }
 
@@ -155,8 +155,8 @@ namespace acheron::mind
                 worst[shape] = n ? sum / n : 1e9;
             }
             const bool fine = reached.size() == 4 && std::ranges::all_of(worst, [](const auto& w) { return w.second < 1.2; });
-            ACH_LOG_INFO("Mind", "T26.5: formation around a patrol: from its place on average line {:.2f} m, column {:.2f} m, wedge {:.2f} m, circle {:.2f} m; {:.4f} ms a frame", worst[FormationShape::Line], worst[FormationShape::Column], worst[FormationShape::Wedge], worst[FormationShape::Circle], s.ms / s.frames);
-            check(fine, "T26.5: a patrol around four corners, four behind it in line, column, wedge and circle");
+            ACH_LOG_INFO("Mind", "Formation around a patrol: from its place on average line {:.2f} m, column {:.2f} m, wedge {:.2f} m, circle {:.2f} m; {:.4f} ms a frame", worst[FormationShape::Line], worst[FormationShape::Column], worst[FormationShape::Wedge], worst[FormationShape::Circle], s.ms / s.frames);
+            check(fine, "a patrol around four corners, four behind it in line, column, wedge and circle");
 
             // Back and forth, and once
             patrol.order = PatrolOrder::BackAndForth;
@@ -170,7 +170,7 @@ namespace acheron::mind
             patrol.next = 2;
             const bool once = s.minds.places.patrolPlace(s.scene, leader, true, to) && !s.minds.places.patrolPlace(s.scene, leader, true, to);
             if (order != "01232101" || !once) ACH_LOG_WARN("Mind", "patrol: '{}', once {}", order, once);
-            check(order == "01232101" && once, "T26.5: patrols go back and forth, or once");
+            check(order == "01232101" && once, "patrols go back and forth, or once");
             s.rt.end();
         }
 
@@ -214,7 +214,7 @@ namespace acheron::mind
             s.viewers[0].forward = { 0, 0, -1 };
             run(3.0f);
             const bool all = members().size() == 8;
-            if (members().empty()) { ACH_LOG_WARN("Mind", "population: nobody came"); check(false, "T26.5: a population comes unseen, fills up again, keeps its hours and goes"); s.rt.end(); return; }
+            if (members().empty()) { ACH_LOG_WARN("Mind", "population: nobody came"); check(false, "a population comes unseen, fills up again, keeps its hours and goes"); s.rt.end(); return; }
             { auto& a = s.scene.registry().get<AttributesComponent>(entity(members()[0])); (void)readAttributes(a); (void)changeAttribute(a, "health", -1000.0f); }
             run(1.0f);
             const bool fewer = members().size() == 7;
@@ -231,7 +231,7 @@ namespace acheron::mind
             const bool gone = had.size() == 8 && members().empty() && std::ranges::none_of(had, [&](const std::string& m) { return s.scene.isValid(entity(m)); });
             const bool fine = far1 && unseen && here && all && fewer && again && night && gone;
             if (!fine) ACH_LOG_WARN("Mind", "population: far {} unseen {} here {} all {} fewer {} again {} night {} gone {} (now {})", far1, unseen, here, all, fewer, again, night, gone, members().size());
-            check(fine, "T26.5: a population comes unseen, fills up again, keeps its hours and goes");
+            check(fine, "a population comes unseen, fills up again, keeps its hours and goes");
             s.rt.end();
         }
 
@@ -239,7 +239,7 @@ namespace acheron::mind
         {
             const auto classOf = [&](const char* name) { return assets.resolve(std::string("Content/Classes/Library/") + name + ".achclass", reflect::AssetKind::Class); };
             std::error_code ec;
-            if (!std::filesystem::exists(assets.contentRoot() + "Content/Classes/Library/Guard.achclass", ec)) { ACH_LOG_WARN("Mind", "T26.5: no library classes here"); return; }
+            if (!std::filesystem::exists(assets.contentRoot() + "Content/Classes/Library/Guard.achclass", ec)) { ACH_LOG_WARN("Mind", "No library classes here"); return; }
             auto& lib = assets.classLibrary();
             // ---- guards: a round in formation, then an enemy ----
             {
@@ -249,7 +249,7 @@ namespace acheron::mind
                 for (const DVec3& c : { DVec3{ -14, 0, -10 }, DVec3{ 14, 0, -10 } }) s.scene.transform(s.scene.createEntity("Point", path)).position = c;
                 std::vector<EntityId> men;
                 for (u32 i = 0; i < 3; ++i) men.push_back(lib.spawn(s.scene, classOf("Guard"), { -14.0 - i * 1.5, 0, -11.0 - i }));
-                for (const EntityId m : men) if (!s.scene.isValid(m)) { check(false, "T26.5: guards"); return; }
+                for (const EntityId m : men) if (!s.scene.isValid(m)) { check(false, "guards"); return; }
                 s.scene.registry().get<PatrolComponent>(men[0]).path.uuid = s.scene.uuid(path);
                 for (u32 i = 1; i < 3; ++i) s.scene.registry().get<FormationComponent>(men[i]).leader.uuid = s.scene.uuid(men[0]);
                 const EntityId player = s.walker({ 0, 0, 40 }, "Player");
@@ -292,11 +292,11 @@ namespace acheron::mind
                 const bool fights = did.contains("take cover") && did.contains("go around") && did.contains("strike") && looks > 60 && covered * 100 > looks * 85;
                 std::string list;
                 for (const std::string& t : did) list += t + ", ";
-                ACH_LOG_INFO("Mind", "T26.5: guards: {:.2f} m from their place in formation; in cover behind something {} of {} looks; did {}", n ? off / n : -1.0, covered, looks, list);
+                ACH_LOG_INFO("Mind", "guards: {:.2f} m from their place in formation; in cover behind something {} of {} looks; did {}", n ? off / n : -1.0, covered, looks, list);
                 if (!march) for (const std::string& t : calm) ACH_LOG_WARN("Mind", "calm: '{}'", t);
                 if (!march || !fights) for (const EntityId m : men) { MindSystem::Why w; if (s.minds.why(m, w)) { ACH_LOG_WARN("Mind", "guard: {} {} error '{}'", w.task, w.reason, w.error); for (const auto& [a, b] : w.values) ACH_LOG_WARN("Mind", "   {} = {}", a, b); } }
-                check(march, "T26.5: guards walk their round in formation");
-                check(fights, "T26.5: guards take cover, go around and strike");
+                check(march, "guards walk their round in formation");
+                check(fights, "guards take cover, go around and strike");
                 s.rt.end();
             }
             // ---- villagers: a day of 120 seconds ----
@@ -307,7 +307,7 @@ namespace acheron::mind
                 for (u32 i = 0; i < 4; ++i) { put("work", { -8.0 + 3 * i, 0, -8 }); put("sit", { -8.0 + 3 * i, 0, 8 }); put("sleep", { 10, 0, -6.0 + 3 * i }); }
                 std::vector<EntityId> folk;
                 for (u32 i = 0; i < 3; ++i) folk.push_back(lib.spawn(s.scene, classOf("Villager"), { -2.0 + 2 * i, 0, 0 }));
-                for (const EntityId m : folk) if (!s.scene.isValid(m)) { check(false, "T26.5: villagers"); return; }
+                for (const EntityId m : folk) if (!s.scene.isValid(m)) { check(false, "villagers"); return; }
                 auto& env = s.scene.registry().emplace<EnvironmentComponent>(s.scene.createEntity("Environment"));
                 env.timeOfDay = 6.0f;
                 s.begin();
@@ -330,9 +330,9 @@ namespace acheron::mind
                     }
                 }
                 const bool fine = used["work"] > 30 && used["sit"] > 15 && used["sleep"] > 30 && !shared && !wrong;
-                ACH_LOG_INFO("Mind", "T26.5: a day of three villagers: seen at work {}, on benches {}, asleep {}; {:.4f} ms a frame", used["work"], used["sit"], used["sleep"], s.ms / s.frames);
+                ACH_LOG_INFO("Mind", "A day of three villagers: seen at work {}, on benches {}, asleep {}; {:.4f} ms a frame", used["work"], used["sit"], used["sleep"], s.ms / s.frames);
                 if (!fine) for (const EntityId m : folk) { MindSystem::Why w; if (s.minds.why(m, w)) { ACH_LOG_WARN("Mind", "villager: {} {} error '{}' shared {} wrong {}", w.task, w.reason, w.error, shared, wrong); for (const auto& [a, b] : w.values) ACH_LOG_WARN("Mind", "   {} = {}", a, b); } }
-                check(fine, "T26.5: villagers live a day at work, on benches and in bed, each at a place of its own");
+                check(fine, "villagers live a day at work, on benches and in bed, each at a place of its own");
                 s.rt.end();
             }
         }

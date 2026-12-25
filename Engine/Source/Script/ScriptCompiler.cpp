@@ -209,7 +209,7 @@ namespace acheron::script
                 code().registers = static_cast<u16>(m_f.most + 1);
             }
 
-            // Scripts from before T21.3 make a variable by assigning to a new name.
+            // Scripts from before make a variable by assigning to a new name.
             void madeByAssigning(const Expr& e, bool ofScript)
             {
                 if (e.kind == Expr::Kind::Assign && e.lhs->kind == Expr::Kind::Name && !local(e.lhs->name) && !m_p.variableIndex.contains(e.lhs->name))

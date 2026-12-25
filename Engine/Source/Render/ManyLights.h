@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T9.7 many-light direct lighting. A world-space light grid (LightGrid.hlsl),
+// Internal to the world renderer: many-light direct lighting. A world-space light grid (LightGrid.hlsl),
 // ReSTIR with one shadow ray per pixel (ReStir.hlsl) and its denoiser (DenoiseDual.hlsl).
 #include "WorldViewConstants.h"
 #include <Acheron/Gfx/RenderGraph.h>

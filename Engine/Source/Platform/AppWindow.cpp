@@ -33,7 +33,7 @@ namespace acheron::platform
     AppWindow::AppWindow(const AppWindowDesc& desc)
     {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        // T16.8: Windows 11 may run a program whose window is not in front on slow cores at a low clock: every frame then took 2.5 times as long.
+        // Windows 11 may run a program whose window is not in front on slow cores at a low clock: every frame then took 2.5 times as long.
         PROCESS_POWER_THROTTLING_STATE full{ PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED, 0 };
         SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &full, sizeof(full));
 
@@ -245,7 +245,7 @@ namespace acheron::platform
             if (code < 256 ? (justPressed ? keyPressed : keyDown)[static_cast<usize>(code)]
                 : code < 512 ? (justPressed ? mousePressed : mouseDown)[static_cast<usize>(code - 256)]
                 : (((justPressed ? pad.pressed : pad.down) >> (code - 512)) & 1u) != 0) return true;
-            if (given && actions().heldKey(*given, code, justPressed)) return true;  // T25.8
+            if (given && actions().heldKey(*given, code, justPressed)) return true;
         }
         return false;
     }

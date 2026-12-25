@@ -1,6 +1,6 @@
 #pragma once
-// What designers make of sound files (T25.6): sounds (.achsound), music (.achmusic) and the mixer of the project (.achmix).
-// Volumes are in dB: 0 = as recorded, -6 half of it, -80 nothing. Docs/Gameplay/Phase25.md, section T25.6.
+// What designers make of sound files: sounds (.achsound), music (.achmusic) and the mixer of the project (.achmix).
+// Volumes are in dB: 0 = as recorded, -6 half of it, -80 nothing.
 #include <Acheron/Core/Types.h>
 #include <Acheron/Math/Math.h>
 #include <memory>
@@ -52,7 +52,7 @@ namespace acheron::audio
         f32 pause{ 0.0f };         // seconds before it can be heard again
         f32 priority{ 1.0f };
         f32 fadeIn{ 0.0f }, fadeOut{ 0.1f };
-        std::string said, speaker;  // T25.10: its subtitle; "First sentence. | Second one." are shown one after the other
+        std::string said, speaker;  // its subtitle; "First sentence. | Second one." are shown one after the other
         std::vector<SoundLayer> layers;
         [[nodiscard]] bool loops() const noexcept { for (const SoundLayer& l : layers) if (l.on && l.loops) return true; return false; }
     };
@@ -92,14 +92,14 @@ namespace acheron::audio
         std::vector<Duck> ducks;
         std::vector<Snapshot> snapshots;
         std::string hits;                  // the sound of things that hit something; its word "ground" is what they are made of
-        bool window{ true };               // T26.13: loud sounds push the others down, for the buses that say so (Mixer.h, WindowSetup)
+        bool window{ true };               // loud sounds push the others down, for the buses that say so (Mixer.h, WindowSetup)
         f32 loudest{ -8.0f }, range{ 36.0f }, recover{ 20.0f };
         f32 surroundings{ 0.6f };          // how much reverb the walls around the listener make where no Sound Zone says something
         [[nodiscard]] i32 bus(std::string_view name) const;  // -1: there is none
     };
     [[nodiscard]] const MixDocument& standardMix();  // for projects without a file
 
-    // T26.13: voices by language. "Hello.de.wav" beside "Hello.wav" is the same line in German, and is played instead of it while that
+    // Voices by language. "Hello.de.wav" beside "Hello.wav" is the same line in German, and is played instead of it while that
     // is what the player hears. Everything that names "Hello.wav" stays as it is; a line nobody recorded is heard as it was written.
     void setSpokenLanguage(std::string code);  // "de", "pt-BR"; "de-AT" takes "de", too
     [[nodiscard]] const std::string& spokenLanguage();

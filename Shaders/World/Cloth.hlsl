@@ -1,5 +1,5 @@
 // =====================================================================================
-// T13.5 / T23.2 cloth. One thread group simulates one cloth: its particles (at most 2048) stay in shared memory for all steps, so the
+// / cloth. One thread group simulates one cloth: its particles (at most 2048) stay in shared memory for all steps, so the
 // links of a colour, the tethers, the body capsules and inner-layer constraints follow each other without a dispatch or barrier on the queue.
 //
 //   ClothStepCS       : a group per cloth (<= 2048 particles, 2/thread).
@@ -18,15 +18,15 @@ struct ClothParticle
     uint  tether;
     float tetherLength;
     uint  fanStart, fanCount;
-    float stiffness;        // T23.2: 0..1 per-particle stiffness scale (pre-baked into ClothLink at cage build)
-    float bodyDistance;     // T23.2: m per-particle body margin (< 0 = component default)
+    float stiffness;        // 0..1 per-particle stiffness scale (pre-baked into ClothLink at cage build)
+    float bodyDistance;     // m per-particle body margin (< 0 = component default)
 };
 struct ClothLink
 {
     uint  ends;             // p0 (16b) | (p1 << 16)
     float rest;             // rest < 0: bending link
-    float stiffMul;         // T23.2: precomputed compliance multiplier from endpoint stiffness
-    float bendExtra;        // T23.2: precomputed extra bending compliance (scaled by 1/h^2)
+    float stiffMul;         // precomputed compliance multiplier from endpoint stiffness
+    float bendExtra;        // precomputed extra bending compliance (scaled by 1/h^2)
 };
 struct ClothState { float3 p, v, goal, n; };                             // relative to the render origin of the frame that wrote it
 struct ClothCapsule { float3 a; float radius; float3 b; float pad0; float3 beforeA; float pad1; float3 beforeB; float pad2; };
@@ -378,7 +378,7 @@ void ENTRY_NAME(uint t : SV_GroupThreadID, uint group : SV_GroupID)             
 DEFINE_CLOTH_STEP(ClothStepCS, 1024u, 2u)
 DEFINE_CLOTH_STEP(ClothStep1kCS, 768u, 1u)
 
-// T23.2: Packs simulated inner-layer particles into a compact buffer for outer cloth layers.
+// Packs simulated inner-layer particles into a compact buffer for outer cloth layers.
 // push: [1] jobs SRV  [2] innerOut UAV  [3] job  [4] outOffset
 [numthreads(64, 1, 1)]
 void ClothGatherLayerCS(uint id : SV_DispatchThreadID)
@@ -425,7 +425,7 @@ void ClothWriteCS(uint id : SV_DispatchThreadID)
 
     if (j.proxyBindSrv == kInvalidSrv)
     {
-        // Direct T13.5 path
+        // Direct path
         StructuredBuffer<uint> map = ResourceDescriptorHeap[j.mapSrv];
         const uint m = map[id];
         const ClothState s = states[m & 0x7FFFFFFFu];
@@ -435,7 +435,7 @@ void ClothWriteCS(uint id : SV_DispatchThreadID)
     }
     else
     {
-        // T23.2 barycentric coarse-proxy / thick-shell path
+        // Barycentric coarse-proxy / thick-shell path
         StructuredBuffer<ClothProxyBind> binds = ResourceDescriptorHeap[j.proxyBindSrv];
         const ClothProxyBind b = binds[id];
         blend *= b.weight;

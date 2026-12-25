@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T11.1 large terrain (Shaders/World/Terrain*.hlsl*).
+// Internal to the world renderer: large terrain (Shaders/World/Terrain*.hlsl*).
 //   * keeps the tiles around the cameras in a pool of texture array slices, coarse levels first
 //   * per view: how far each level reaches (never past a missing tile), GPU culling, the visibility-buffer draw
 //   * shadow casters for the virtual shadow map pages and the cascades
@@ -64,7 +64,7 @@ namespace acheron::render::detail
 
         TerrainFrame beginView(u32 viewportId, const DVec3& camera, const DVec3& renderOrigin, f32 focalPx, const Vec4 planes[6], bool cut, f32 dt, u32 deformSrv = kInvalidIndex);
 
-        // T11.2: the ground's virtual texture; null without a terrain or while it is off. Call after update().
+        // The ground's virtual texture; null without a terrain or while it is off. Call after update().
         bool waterBanks{};
         void updateVt(world::Scene& scene, const DVec3& camera, f32 dt, bool enabled, bool blocking, u32 poolPages, bool rivers, bool antiTiling = true);
         [[nodiscard]] TerrainVt* vt() const noexcept { return m_vtOn ? m_vt.get() : nullptr; }
@@ -73,7 +73,7 @@ namespace acheron::render::detail
         // The list of patches a view draws, for every pass of that view.
         struct Patches { gfx::RGBuffer list, args; };
         struct DrawOutputs { gfx::RGTexture vis, depth; gfx::RGBuffer bits; };
-        // phase 0: no occlusion culling, 1: visible last frame, 2: newly visible (needs `hzb`).
+        // No occlusion culling, 1: visible last frame, 2: newly visible (needs `hzb`).
         DrawOutputs addDrawPasses(gfx::RenderGraph& graph, const WorldViewCB& cb, const TerrainFrame& f, std::span<const u8> cull, u32 phase,
                                   gfx::RGTexture vis, gfx::RGTexture depth, gfx::RGTexture hzb, gfx::RGBuffer bits, u32 width, u32 height, bool primary, std::span<const gfx::RGTexture> alsoRead = {});
 
@@ -157,7 +157,7 @@ namespace acheron::render::detail
         std::vector<Camera> m_cameras, m_nextCameras;
         std::unordered_map<u32, ViewState> m_views;
         u64 m_frame{ 0 }, m_changeCursor{ 0 };
-        bool m_holes{ true };  // T26.10: in the picture
+        bool m_holes{ true };  // in the picture
         std::array<RayTile, kRaySide * kRaySide> m_rays;
         std::vector<f32> m_coarse;
         u64 m_coarseKey{ 0 }, m_coarseRevision{ ~0ull };

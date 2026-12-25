@@ -1,5 +1,5 @@
 // =====================================================================================
-// T9.7: builds the world-space light grid (layout: ManyLights.hlsli) by scattering lights into the
+// Builds the world-space light grid (layout: ManyLights.hlsli) by scattering lights into the
 // cells their range touches: count, allocate, fill. Cost follows the number of light-cell overlaps
 // instead of lights x cells, and no cell truncates its list (kLgListCapacity bounds the total).
 // push: [1] grid UAV (uint2 first, count)  [2] cursor UAV (uint per cell, last = allocator)  [3] list UAV

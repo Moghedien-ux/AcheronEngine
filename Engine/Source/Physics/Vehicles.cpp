@@ -1,5 +1,5 @@
-// T25.2: wheels, wings, thrusters and water. They are solved with the rest of the physics in its small steps of 1/240 s, so a stiff
-// suspension, a locked wheel or a rudder in deep water stays calm at any frame rate. Docs/Gameplay/Phase25.md.
+// Wheels, wings, thrusters and water. They are solved with the rest of the physics in its small steps of 1/240 s, so a stiff
+// suspension, a locked wheel or a rudder in deep water stays calm at any frame rate.
 //
 // Tyres: a friction row that would stop the contact point, limited by load and slip (peak near 6 degrees, less when it slides), as in
 // Jolt's and Bullet's raycast vehicles in idea; torque and brake act on the wheel, which passes on what the tyre holds.

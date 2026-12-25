@@ -1,5 +1,5 @@
 // =====================================================================================
-// Spatiotemporal denoiser for half-resolution lighting signals (T9.6; meant for T9.7 / T9.8 too).
+// Spatiotemporal denoiser for half-resolution lighting signals (meant for / too).
 // From SVGF (Schied et al. 2017): temporal accumulation with a per-pixel history length, a
 // luminance variance estimate, and an edge-stopping a-trous wavelet filter guided by it. The
 // first filter level is the next frame's history. History is clamped to the neighbourhood's
@@ -26,7 +26,7 @@ float DnAlphaWeight()
 
 // push: [1] raw signal SRV  [2] guide SRV  [3] motion SRV  [4] previous guide SRV  [5] signal history SRV
 //       [6] stats history SRV  [7] signal UAV  [8] stats UAV  [9] 1 = history valid  [10] clamp width k
-//       [11] 1 = suppress fireflies (T9.7: ray hits lit by one resampled light)
+//       [11] 1 = suppress fireflies (ray hits lit by one resampled light)
 [numthreads(8, 8, 1)]
 void DenoiseTemporalCS(uint3 id : SV_DispatchThreadID)
 {

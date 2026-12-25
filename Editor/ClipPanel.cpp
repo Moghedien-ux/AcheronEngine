@@ -10,7 +10,7 @@
 #include <format>
 #include <functional>
 
-// T22.2: the Animation tab. A clip is edited as a ClipSource (keys on whole frames); every change bakes it into the asset, so whatever plays it
+// The Animation tab. A clip is edited as a ClipSource (keys on whole frames); every change bakes it into the asset, so whatever plays it
 // shows the change at once. The character in the viewport is posed through SkinnedMeshComponent::givenPose while the tab is open.
 
 namespace acheron::editor
@@ -249,7 +249,7 @@ namespace acheron::editor
         if (m_bottomTab != kClipTab || m_playing || !skel || !m_clip.id) { releaseClipPose(); return; }
         const u64 skeletonId = m_scene.registry().get<SkinnedMeshComponent>(m_clip.entity).skeleton.id;
         if (m_clip.limbsOf != skeletonId) { m_clip.limbs = anim::limbsOf(*skel); m_clip.mirror = content::mirrorBones(*skel); m_clip.limbsOf = skeletonId; }
-        if (m_clip.handles) m_clip.controls = anim::controlRig(*skel, m_clip.limbs, m_assets->rig(skeletonId)); else m_clip.controls.clear();  // T22.3
+        if (m_clip.handles) m_clip.controls = anim::controlRig(*skel, m_clip.limbs, m_assets->rig(skeletonId)); else m_clip.controls.clear();
 
         const f32 end = static_cast<f32>(m_clip.source.frames);
         if (m_clip.playing)
@@ -323,7 +323,7 @@ namespace acheron::editor
         }
         const Mat4 to = world * m_scene.transform(m_clip.entity).world.inverse();
         anim::Pose pose = m_clip.start;
-        const anim::RigHandle* handle = clipControl(m_selectedBone);  // T22.3
+        const anim::RigHandle* handle = clipControl(m_selectedBone);
         if (m_gizmoMode == GizmoMode::Rotate)
         {
             if (handle) (void)anim::turnHandle(*skel, m_clip.limbs, *handle, pose, world::rotationOf(to), m_clip.feetStay);
@@ -339,7 +339,7 @@ namespace acheron::editor
         setClipPose(pose, m_clip.start, m_selectedBone);
     }
 
-    // ---- handles and poses (T22.3) --------------------------------------------------------------------------------------------
+    // ---- handles and poses --------------------------------------------------------------------------------------------
     const anim::RigHandle* EditorApp::clipControl(i32 bone) const
     {
         for (const auto& h : m_clip.controls) if (h.bone == bone) return &h;
@@ -1031,7 +1031,7 @@ namespace acheron::editor
             }
             bool limb = false;
             for (i32 k = 0; k < 4; ++k) limb |= anim::limbOf(v.limbs, k).end == m_selectedBone;
-            if (limb)  // T22.3
+            if (limb)
             {
                 const std::string& bone = skel.bones[b].name;
                 bool held = anim::holdAt(v.source, bone, static_cast<f32>(now)) > 0.5f;

@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T26.12: Crowds. A pose is worked out as often as its movement can be seen, poses between
+// Crowds. A pose is worked out as often as its movement can be seen, poses between
 // are blended, those of characters that are only a few pixels tall stay for some frames,
 // and the farthest take the pose of somebody who moves the same way.
 //

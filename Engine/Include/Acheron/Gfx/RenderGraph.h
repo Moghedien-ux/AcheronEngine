@@ -45,7 +45,7 @@ namespace acheron::gfx
         IndexBuffer,
         VertexOrConstant,
         AccelerationStructure,
-        ShadingRate,      // T15.4: hardware shading rate image (R8_UINT, one texel per shading rate tile)
+        ShadingRate,      // hardware shading rate image (R8_UINT, one texel per shading rate tile)
     };
 
     struct RGTextureDesc
@@ -72,7 +72,7 @@ namespace acheron::gfx
         u32 declaredPasses{ 0 };
         u32 culledPasses{ 0 };
         u32 batches{ 0 };
-        u32 commandLists{ 0 };             // T15.1: recorded; long batches have several
+        u32 commandLists{ 0 };             // recorded; long batches have several
         u32 asyncComputePasses{ 0 };
         u32 barriers{ 0 };
         u32 transientResources{ 0 };
@@ -190,7 +190,7 @@ namespace acheron::gfx
         void setAsyncComputeEnabled(bool enabled) noexcept { m_asyncCompute = enabled; }
         [[nodiscard]] bool asyncComputeEnabled() const noexcept { return m_asyncCompute; }
         void setParallelRecording(bool enabled) noexcept { m_parallelRecording = enabled; }
-        // T15.1: long batches are recorded in parts, into command lists of their own (submitted together).
+        // Long batches are recorded in parts, into command lists of their own (submitted together).
         void setSplitRecording(bool enabled) noexcept { m_splitRecording = enabled; }
         // CPU time to record each pass of the last frame, in ms.
         void passRecordTimes(const std::function<void(std::string_view, f32)>& use) const { for (const PassCost& c : m_passCosts) use(c.name, c.ms); }
@@ -264,7 +264,7 @@ namespace acheron::gfx
             std::vector<u32> waitNodes;  // per wait: the resource that caused it (kInvalidIndex = structural)
             u32 firstPart{ 0 }, partCount{ 0 };
             SyncPoint sync{};
-            // T18.2: barrier/wait timing. One GpuProfiler barrier scope per batch; its first
+            // barrier/wait timing. One GpuProfiler barrier scope per batch; its first
             // segment either spans the wait from the previous same-queue batch (begin written at
             // the end of that batch's list) or the prologue barriers, further segments the gaps
             // between passes.
@@ -273,7 +273,7 @@ namespace acheron::gfx
             bool waitFromPrev{ false };         // first segment began at the end of the previous same-queue batch
         };
 
-        // T15.1: a run of passes of one batch, recorded into its own command list.
+        // A run of passes of one batch, recorded into its own command list.
         struct Part
         {
             u32 batch{ 0 };
@@ -291,7 +291,7 @@ namespace acheron::gfx
             ComPtr<ID3D12Heap> heap;
             u64 size{ 0 };
             u32 generation{ 0 };
-            u64 fitsSince{ 0 };  // T15.5: first frame of the current run that needed much less
+            u64 fitsSince{ 0 };  // first frame of the current run that needed much less
         };
 
         struct CachedTexture

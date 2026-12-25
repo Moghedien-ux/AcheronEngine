@@ -1,4 +1,4 @@
-// T21.4: self-test of the logic graphs: what they become, where they fail, watching and stopping them.
+// self-test of the logic graphs: what they become, where they fail, watching and stopping them.
 #include "ScriptAst.h"
 #include "ScriptVm.h"
 #include <Acheron/Content/AssetDatabase.h>
@@ -53,7 +53,7 @@ namespace acheron::script
         {
             LogicGraph again;
             std::string error;
-            check(readGraph(whole, again, error) && writeGraph(again) == whole && again.nextId == g.nextId, "T21.4: a graph survives saving and loading");
+            check(readGraph(whole, again, error) && writeGraph(again) == whole && again.nextId == g.nextId, "a graph survives saving and loading");
         }
         const auto addScript = [&](const std::string& path, const std::string& source) { content::ScriptAsset s{}; s.name = path; s.source = source; (void)assets.addScript(path, std::move(s)); };
         const auto addClass = [&](const std::string& name, const std::string& logic) {
@@ -80,7 +80,7 @@ namespace acheron::script
             run(0.4f);
             const std::string then = value(e, "result");
             if (now != "[big, 192, first, last]" || !then.starts_with("[big, 192, first, last, tick, later, tick, tick") ) ACH_LOG_WARN("Script", "flow: {} | {}", now, then);
-            check(now == "[big, 192, first, last]" && then.starts_with("[big, 192, first, last, tick, later, tick, tick"), "T21.4: branch, meeting, loops, sequence, after and every");
+            check(now == "[big, 192, first, last]" && then.starts_with("[big, 192, first, last, tick, later, tick, tick"), "branch, meeting, loops, sequence, after and every");
             rt.end();
         }
 
@@ -96,7 +96,7 @@ namespace acheron::script
             const EntityId e = lib.spawn(scene, addClass("Behind", "selftest://Behind.achgraph"), {});
             rt.begin(scene, assets);
             run(0.05f);
-            check(value(e, "got") == "8", "T21.4: a result is there behind the branch that made it");
+            check(value(e, "got") == "8", "a result is there behind the branch that made it");
             rt.end();
 
             // ---- mistakes ----
@@ -122,7 +122,7 @@ namespace acheron::script
             std::string error;
             const auto cls = lib.find(addClass("Unknown", "selftest://Unknown.achgraph"));
             ok &= cls && !compileClass(assets, *cls, error) && error.find(std::format("Node {}:", keep)) != std::string::npos;
-            check(ok, "T21.4: mistakes are reported with their node");
+            check(ok, "mistakes are reported with their node");
         }
         {
             // Every function of the engine can be a node; those that act are in the list by their right names.
@@ -135,7 +135,7 @@ namespace acheron::script
                 actions += f.action;
                 pins &= !out.empty() && (out[0].type == PinType::Flow) == f.action;
             }
-            check(pins && actions == 128, "T21.4: every script function is a node");
+            check(pins && actions == 128, "every script function is a node");
         }
 
         // ---- the door as a graph, next to the door as text ----
@@ -170,7 +170,7 @@ namespace acheron::script
             f32 most = 0.0f;
             for (usize i = 0; i < a.size() && same; ++i) { same = std::abs(a[i] - b[i]) < 1e-3f; most = (std::max)(most, a[i]); }
             ACH_LOG_INFO("Script", "200 doors, 3 s: text {:.0f} instructions, {:.2f} ms; graph {:.0f} instructions, {:.2f} ms", ia, ta, ib, tb);
-            check(same && most > 89.9f && a.back() < 0.01f && ib < ia * 1.05, "T21.4: the door as a graph moves like the one as text and needs as many instructions");
+            check(same && most > 89.9f && a.back() < 0.01f && ib < ia * 1.05, "the door as a graph moves like the one as text and needs as many instructions");
 
             // ---- watching and stopping ----
             debug.graphs = true;
@@ -200,7 +200,7 @@ namespace acheron::script
             const auto angle = trace.values.find({ find("expression", "vec3(0, angle, 0)"), "value" });
             const auto ran = trace.nodes.find(find("while", ""));
             if (!stopped || !stepped || !traced) ACH_LOG_WARN("Script", "watching: stopped {}, stepped {}, traced {}", stopped, stepped, traced);
-            check(stopped && stepped && traced && angle != trace.values.end() && angle->second.first.starts_with("(0") && ran != trace.nodes.end() && ran->second > 0.0, "T21.4: breakpoints, single steps and the values on the wires");
+            check(stopped && stepped && traced && angle != trace.values.end() && angle->second.first.starts_with("(0") && ran != trace.nodes.end() && ran->second > 0.0, "breakpoints, single steps and the values on the wires");
             rt.end();
             debug.graphs = false;
             lib.forgetLogic(path);

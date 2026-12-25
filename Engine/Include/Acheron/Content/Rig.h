@@ -1,10 +1,10 @@
 #pragma once
 
-// T23.3: what people add to a skeleton in the editor: places for things to hang on (sockets), bodies for hits and cloth, named groups of
+// What people add to a skeleton in the editor: places for things to hang on (sockets), bodies for hits and cloth, named groups of
 // bones, and corrected skin weights. One text file per skeleton, Content/Rigs/<name>.achrig. The skeleton and its meshes stay as they are;
 // everything here refers to bones by name and to vertices by place, so it survives another export of the model.
 
-#include <Acheron/Content/Phase3Assets.h>
+#include <Acheron/Content/SceneAssets.h>
 #include <Acheron/Core/Json.h>
 #include <Acheron/Math/Math.h>
 #include <optional>
@@ -43,13 +43,13 @@ namespace acheron::content
         std::vector<std::string> bones;
     };
 
-    struct RigChain  // T22.3: a handle that bends the bones above it together (a tail, an ear)
+    struct RigChain  // a handle that bends the bones above it together (a tail, an ear)
     {
         std::string bone;
         u32 length{ 2 };
     };
 
-    struct RigJoint  // T23.4: how far a bone turns against the one above it when the body falls, instead of what its clips say
+    struct RigJoint  // how far a bone turns against the one above it when the body falls, instead of what its clips say
     {
         std::string bone;
         Vec3 range{ -1, -1, -1 };     // degrees to both sides: the way it turns most, the second, the least; below 0 = automatic

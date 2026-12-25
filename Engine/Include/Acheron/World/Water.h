@@ -1,5 +1,5 @@
 #pragma once
-// T25.2: where the water is, for things that float, swim and dive: the sea with its waves, rivers and lakes. The same waves as in the
+// Where the water is, for things that float, swim and dive: the sea with its waves, rivers and lakes. The same waves as in the
 // picture (OceanSystem), from those of them that carry nearly all of the height.
 
 #include <Acheron/World/Scene.h>

@@ -1,6 +1,5 @@
 #pragma once
-// Sound files (T25.6): reading, packing to a quarter of their size, and reading long ones piece by piece while they play.
-// Docs/Gameplay/Phase25.md, section T25.6.
+// Sound files: reading, packing to a quarter of their size, and reading long ones piece by piece while they play.
 #include <Acheron/Core/Types.h>
 #include <atomic>
 #include <filesystem>
@@ -57,7 +56,7 @@ namespace acheron::audio
     inline constexpr f32 kStreamSeconds = 12.0f;  // longer ones are not kept in memory
     // `path` seen from the content root. The first time a long or a packed file is seen it goes to the cache of cooked data.
     u64 loadSoundClip(content::AssetDatabase& assets, const std::string& path, std::string* error = nullptr);
-    // T26.9: the same without the database, for another thread; then AssetDatabase::addAudioClip. The sound of a film is read like this too.
+    // The same without the database, for another thread; then AssetDatabase::addAudioClip. The sound of a film is read like this too.
     [[nodiscard]] bool readSoundClip(const std::string& contentRoot, const std::string& path, content::AudioClipAsset& out, std::string& error);
 
     [[nodiscard]] std::string checkClips();  // self-test, empty = passed

@@ -1,5 +1,5 @@
 #pragma once
-// When a program ends by a fault (T25.10): a folder with what is needed to find it, on this computer only. Nothing is sent.
+// When a program ends by a fault: a folder with what is needed to find it, on this computer only. Nothing is sent.
 //   <folder>/2026-12-24 13.05.12/report.txt   what happened, where, on which machine, the last lines of the log
 //                               /memory.dmp   the stacks of all threads, for Visual Studio
 #include <Acheron/Core/Types.h>

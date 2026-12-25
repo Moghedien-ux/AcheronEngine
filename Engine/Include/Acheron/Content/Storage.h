@@ -1,5 +1,5 @@
 #pragma once
-// How cooked content lies on disk and gets into memory (T15.2).
+// How cooked content lies on disk and gets into memory.
 //
 // A block file is any file cut into 64 KiB blocks that are compressed one by one (GDeflate), with a table of where each
 // block starts. Offsets everywhere in the engine stay offsets of the uncompressed file: only the functions here and

@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T16.3 — Reusable trauma-based deterministic camera shake (Squirrel Eiserloh, GDC 2016:
+// Reusable trauma-based deterministic camera shake (Squirrel Eiserloh, GDC 2016:
 // "Math for Game Programmers: Juicing Your Cameras With Math").
 //
 // Trauma lives in [0, 1] and decays linearly over time; shake intensity is trauma^2
@@ -31,7 +31,7 @@ namespace acheron::world
     // Resets trauma and offsets on all CameraShakeComponents in `scene`.
     void resetSceneCameraShakes(Scene& scene) noexcept;
 
-    void setCameraShakeStrength(f32 strength) noexcept;  // T25.10: the player's, 0..1, for all of them
+    void setCameraShakeStrength(f32 strength) noexcept;  // the player's, 0..1, for all of them
 
     // Applies the component's current rotational and translational shake to a camera basis.
     void applyCameraShake(const CameraShakeComponent& shake, DVec3& position, Vec3& forward, Vec3& up) noexcept;

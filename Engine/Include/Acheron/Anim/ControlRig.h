@@ -1,10 +1,9 @@
 #pragma once
 // =====================================================================================
-// T22.3 — control rig: a few handles that move a whole body. Hands and feet take their limb along,
+// Control rig: a few handles that move a whole body. Hands and feet take their limb along,
 // chest and head bend the bones below them together, elbows and knees swing around their limb. It is made
 // from the shape of the skeleton; an owner adds handles for tails, ears or wings (RigAsset::chains).
 // The keys of held hands and feet are in ClipEdit.h; in a game, HandleGoalComponent moves the same handles.
-// Docs/Gameplay/Phase22.md (section T22.3).
 // =====================================================================================
 
 #include <Acheron/Anim/ClipEdit.h>

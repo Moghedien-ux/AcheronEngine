@@ -1,5 +1,5 @@
 #pragma once
-// T26.2: looks by place, by hour and by the story. A Look Zone changes values of the Environment for whoever looks from inside it, one
+// Looks by place, by hour and by the story. A Look Zone changes values of the Environment for whoever looks from inside it, one
 // per line: "gradeSaturation * 0.8", "exposure + 0.5", "fogAlbedo = (0.8, 0.9, 1)", "clouds = false", "sunIntensity * 0.5". The names
 // are those of the scene files, or as the inspector shows them. Zones lie in each other: the one with the higher priority is on top.
 #include <Acheron/World/Components.h>

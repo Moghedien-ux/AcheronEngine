@@ -1,4 +1,4 @@
-// T26.4 (see BodyPlacement.h). Two-bone legs are solved exactly, longer ones with FABRIK (Aristidou and Lasenby 2011) from the pose they are
+// (see BodyPlacement.h). Two-bone legs are solved exactly, longer ones with FABRIK (Aristidou and Lasenby 2011) from the pose they are
 // in, so that every joint keeps bending its way. The rest is geometry.
 #include <Acheron/Anim/BodyPlacement.h>
 #include <Acheron/Content/AssetDatabase.h>

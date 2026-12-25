@@ -1,7 +1,6 @@
 #pragma once
-// Effects (T25.5): particle effects as assets (.achfx). An effect has layers, a layer has blocks in five stages: Spawn, Start, Move,
+// Effects: particle effects as assets (.achfx). An effect has layers, a layer has blocks in five stages: Spawn, Start, Move,
 // Look, Events. Every layer becomes one compute shader. The numbers lie in a buffer, so only another set of blocks compiles anew.
-// Docs/Gameplay/Phase25.md.
 #include <Acheron/Core/Json.h>
 #include <Acheron/Math/Math.h>
 #include <Acheron/World/Components.h>
@@ -86,7 +85,7 @@ namespace acheron::vfx
         bool loops{ true };
         f32 prewarm{ 0.0f };        // s that have passed when it appears
         f32 range{ 0.0f };          // m from the camera; 0: everywhere
-        // T26.13: what gamepads feel when a round begins (World/Vibration.h)
+        // What gamepads feel when a round begins (World/Vibration.h)
         f32 feltLow{ 0.0f }, feltHigh{ 0.0f }, feltSeconds{ 0.35f }, feltRadius{ 20.0f };
         std::vector<Parameter> parameters;
         std::vector<Layer> layers;
@@ -159,7 +158,7 @@ namespace acheron::vfx
     // An entity that plays the effect once and goes. Of an effect that loops it stays.
     ecs::EntityId playEffect(world::Scene& scene, u64 effect, const DVec3& at, const Quat& turn = Quat::identity(), ecs::EntityId parent = ecs::kNullEntity, f32 scale = 1.0f);
 
-    // The four effects of Content/Effects as they are made (T25.5): fire, smoke, sparks, a magic hit.
+    // The four effects of Content/Effects as they are made: fire, smoke, sparks, a magic hit.
     [[nodiscard]] Effect sampleEffect(std::string_view name);
     [[nodiscard]] Layer everyBlock();  // for the self-test: values of every kind
     [[nodiscard]] std::string checkEffects(content::AssetDatabase& assets);

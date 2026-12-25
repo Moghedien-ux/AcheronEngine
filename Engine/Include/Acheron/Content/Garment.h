@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T23.2: Clothing tool — turn part (or all) of any skinned mesh into GPU cloth
+// Clothing tool — turn part (or all) of any skinned mesh into GPU cloth
 // without modifying the source asset.
 //
 // A GarmentRecipe (Content/Garments/<name>.achgarment) stores selection rules
@@ -10,7 +10,6 @@
 // reproduces the exact same garment and paint.
 //
 // Brush painting reuses content::WeightSurface and content::brushWeights from Rig.h.
-// Docs/Gameplay/Phase23.md.
 // =====================================================================================
 
 #include <Acheron/Content/AssetDatabase.h>

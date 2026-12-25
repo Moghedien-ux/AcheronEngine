@@ -50,7 +50,7 @@ namespace acheron::gfx
             u64 currentUsageBytes{ 0 };  // process-wide local VRAM usage reported by DXGI
         };
 
-        // T15.5: bytes per resource name (names shared by several resources are summed).
+        // Bytes per resource name (names shared by several resources are summed).
         struct Owner
         {
             std::string name;

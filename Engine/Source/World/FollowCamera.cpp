@@ -31,7 +31,7 @@ namespace acheron::world
             c.seen = look;
 
             const platform::InputState* hand = input;
-            if (input && input->players)  // T25.7: of the one who sits in it
+            if (input && input->players)  // of the one who sits in it
                 scene.registry().each<CharacterControllerComponent>([&](EntityId who, const CharacterControllerComponent& cc) { if (cc.seated && scene.isAncestor(parent, who)) hand = input->of(cc.player); });
             if (used && c.mouse && hand)
             {

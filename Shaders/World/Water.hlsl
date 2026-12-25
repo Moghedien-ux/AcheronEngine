@@ -68,7 +68,7 @@ float3 FocusLines(float2 p, float t, float blur)
     return intensity*(0.4+1.6*exp2(-4*(a*a+b*b)));
 }
 
-// T12.4: the surface seen from below. Within 49 degrees of straight up the whole sky is squeezed into Snell's window; outside
+// The surface seen from below. Within 49 degrees of straight up the whole sky is squeezed into Snell's window; outside
 // it the surface is a mirror of the water. Underwater.hlsl adds the water between it and the eye.
 float3 WaterFromBelow(float3 p, float3 v, float3 n, float2 pixel, float3 light, float3 direct, float3 extinction, float foam,
                       Texture2D<float> bottom, Texture2D<float4> scene)

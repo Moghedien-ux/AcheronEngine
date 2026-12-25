@@ -1,5 +1,5 @@
 #pragma once
-// What is sent of an entity (T25.8): every field of its components, with the time it last changed.
+// What is sent of an entity: every field of its components, with the time it last changed.
 #include <Acheron/Net/Link.h>
 #include <Acheron/Reflect/Reflect.h>
 #include <Acheron/World/Scene.h>

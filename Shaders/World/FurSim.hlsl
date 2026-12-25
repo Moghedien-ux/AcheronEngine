@@ -1,5 +1,5 @@
 // =====================================================================================
-// T13.4 fur in motion: one strand of every 64 is a guide and is simulated, the others bend like the guides around them.
+// Fur in motion: one strand of every 64 is a guide and is simulated, the others bend like the guides around them.
 //
 // A guide has the shape of every strand, a curve with three control points. Its root moves with the skin, the other two are
 // particles. Each is pulled to where the pose wants it, lags behind when the body moves, gives way to the wind, keeps its

@@ -16,7 +16,7 @@ struct VSOut
     float4 prevClip : PREVCLIP;
     nointerpolation uint material : MATERIAL;
     nointerpolation uint entity   : ENTITY;
-    nointerpolation uint instFlags : INSTFLAGS;  // T8.4 decal masking
+    nointerpolation uint instFlags : INSTFLAGS;  // decal masking
 };
 
 VSOut ForwardVS(uint vertexId : SV_VertexID)
@@ -43,7 +43,7 @@ VSOut ForwardVS(uint vertexId : SV_VertexID)
     return o;
 }
 
-// Depth-only variant for the forward depth prepass (T17.1): position only, same jittered view.
+// Depth-only variant for the forward depth prepass: position only, same jittered view.
 float4 ForwardDepthVS(uint vertexId : SV_VertexID) : SV_Position
 {
     StructuredBuffer<Instance> instances = ResourceDescriptorHeap[g_View.instanceSrv];
@@ -54,7 +54,7 @@ float4 ForwardDepthVS(uint vertexId : SV_VertexID) : SV_Position
     return mul(float4(TransformVertex(inst, v), 1.0), g_View.viewProj);
 }
 
-// T16.7: the prepass of a scene with cut-out materials, and the test of its shading pass (CUTOUTS).
+// The prepass of a scene with cut-out materials, and the test of its shading pass (CUTOUTS).
 struct DepthCutVertex
 {
     float4 position : SV_Position;
@@ -107,7 +107,7 @@ float2 MotionVector(float4 curClip, float4 prevClip)
 PSOut ForwardPS(VSOut i, bool frontFace : SV_IsFrontFace, uint primitive : SV_PrimitiveID)
 {
     float3 normalDdx = 0.0, normalDdy = 0.0;
-    if ((g_View.meshletFlags & kMeshletFlagSpecularAa) != 0u)  // T17.2: before any discard
+    if ((g_View.meshletFlags & kMeshletFlagSpecularAa) != 0u)  // before any discard
     {
         normalDdx = ddx(i.normal);
         normalDdy = ddy(i.normal);
@@ -116,7 +116,7 @@ PSOut ForwardPS(VSOut i, bool frontFace : SV_IsFrontFace, uint primitive : SV_Pr
     CutForward(i.material, frontFace, i.uv, ddx(i.uv), ddy(i.uv));
 #endif
 #ifdef CUSTOM_MATERIAL_GRAPH
-    // MaterialGraph permutation (T17.1): this PSO evaluates ONE graph, but the forward
+    // MaterialGraph permutation: this PSO evaluates ONE graph, but the forward
     // bin list holds every graph material, so keep only the pixels of this graph's bin.
     // push [1] = material -> bin SRV, [2] = this graph's bin.
     StructuredBuffer<uint> graphBinOf = ResourceDescriptorHeap[PushU(1)];
@@ -137,7 +137,7 @@ PSOut ForwardPS(VSOut i, bool frontFace : SV_IsFrontFace, uint primitive : SV_Pr
     s.lod       = 0;
     s.frontFace = frontFace;
     {
-        const float3 fn = cross(ddx(i.worldPos), ddy(i.worldPos));  // T9.2: triangle normal from screen derivatives
+        const float3 fn = cross(ddx(i.worldPos), ddy(i.worldPos));  // triangle normal from screen derivatives
         s.faceNormal = dot(fn, fn) > 1e-20 ? normalize(fn) : normalize(i.normal);
         if (dot(s.faceNormal, g_View.cameraPos.xyz - i.worldPos) < 0.0) s.faceNormal = -s.faceNormal;
     }
@@ -149,7 +149,7 @@ PSOut ForwardPS(VSOut i, bool frontFace : SV_IsFrontFace, uint primitive : SV_Pr
     s.terrainSplat = 0.0;
     s.footprint = 0.0;
     s.terrainDdx = s.terrainDdy = 0.0;
-    s.normalDdx = normalDdx;  // T17.2: geometric specular AA
+    s.normalDdx = normalDdx;  // geometric specular AA
     s.normalDdy = normalDdy;
 
     PSOut o;
@@ -168,7 +168,7 @@ PSOut ForwardPS(VSOut i, bool frontFace : SV_IsFrontFace, uint primitive : SV_Pr
     return o;
 }
 
-// ---- T11.1: large terrain (Terrain.hlsli) ---------------------------------------------------
+// ---- Large terrain (Terrain.hlsli) ---------------------------------------------------
 struct TerrainVSOut
 {
     float4 position : SV_Position;
@@ -190,7 +190,7 @@ TerrainVSOut TerrainForwardVS(uint vertexId : SV_VertexID, uint instanceId : SV_
     o.position = mul(float4(o.worldPos, 1.0), g_View.viewProj);
     o.level    = slots[slot].level;
     const int2 at = TerrainPatchOrigin(item & 1023u);
-    [branch] if (TerrainGone(t, slots[slot], slot, at + c[0], at + c[1], at + c[2])) o.position = float4(2.0, 2.0, 2.0, 1.0);  // T26.10
+    [branch] if (TerrainGone(t, slots[slot], slot, at + c[0], at + c[1], at + c[2])) o.position = float4(2.0, 2.0, 2.0, 1.0);
     return o;
 }
 
@@ -224,7 +224,7 @@ PSOut TerrainForwardPS(TerrainVSOut i, uint primitive : SV_PrimitiveID)
     s.footprint = sqrt(max(length(dx) * length(dy), 1e-8));
     s.terrainDdx = dx.xz;
     s.terrainDdy = dy.xz;
-    s.normalDdx = s.normalDdy = 0.0;  // T17.2: the terrain normal comes from the heightfield, not from vertex interpolation
+    s.normalDdx = s.normalDdy = 0.0;  // the terrain normal comes from the heightfield, not from vertex interpolation
 
     PSOut o;
 #ifdef FORWARD_SSS

@@ -1,4 +1,4 @@
-// T15.4: which tiles may be shaded at quarter rate (CoarseShading.hlsl, Meshlet.hlsl).
+// Which tiles may be shaded at quarter rate (CoarseShading.hlsl, Meshlet.hlsl).
 #ifndef COARSE_SHADING_HLSLI
 #define COARSE_SHADING_HLSLI
 #include "WorldShared.hlsli"

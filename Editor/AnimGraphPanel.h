@@ -1,5 +1,5 @@
 #pragma once
-// What the Animation Graph tab (T22.4) shows and remembers. Implementation: AnimGraphPanel.cpp.
+// What the Animation Graph tab shows and remembers. Implementation: AnimGraphPanel.cpp.
 
 #include "GraphCanvas.h"
 #include <Acheron/Anim/AnimGraphAsset.h>

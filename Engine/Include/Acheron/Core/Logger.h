@@ -32,7 +32,7 @@ namespace acheron
     {
     public:
         static Logger& instance();
-        static void share(Logger* host);  // T21.3: a game module writes into the log of the program
+        static void share(Logger* host);  // a game module writes into the log of the program
 
         void setMinLevel(LogLevel level) noexcept { m_minLevel = level; }
         [[nodiscard]] LogLevel getMinLevel() const noexcept { return m_minLevel; }

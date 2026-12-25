@@ -1,5 +1,5 @@
 // =====================================================================================
-// T9.6 short-range diffuse GI: what the DDGI probes (2.5 m apart at best) cannot resolve.
+// short-range diffuse GI: what the DDGI probes (2.5 m apart at best) cannot resolve.
 //   GiPrepareCS  half-res guide (normal, depth), last frame's lit colour reprojected per
 //                pixel, and the motion the denoiser uses
 //   GiTraceCS    per half-res pixel one view-space slice with a 32-sector visibility bitmask
@@ -22,7 +22,7 @@ bool GiMovedPosition(uint2 vis, float2 pixel, out float3 prevWorld, out bool rig
 {
     prevWorld = 0.0;
     rigid = false;
-    if (vis.x == 0u || (vis.y >> 31) != 0u) return false;  // sky, T10.6 impostor
+    if (vis.x == 0u || (vis.y >> 31) != 0u) return false;  // sky, impostor
     StructuredBuffer<Instance> instances = ResourceDescriptorHeap[g_View.instanceSrv];
     const Instance inst = instances[vis.x - 1u];
     const bool same = all(inst.world[0] == inst.prevWorld[0]) && all(inst.world[1] == inst.prevWorld[1]) && all(inst.world[2] == inst.prevWorld[2]);
@@ -105,7 +105,7 @@ void GiPrepareCS(uint3 id : SV_DispatchThreadID)
         radiance = prevColor.SampleLevel(g_LinearClamp, prevUv, 0).rgb;
         radiance = any(isnan(radiance)) || any(isinf(radiance)) ? 0.0 : radiance;
         radiance *= min(1.0, 10.0 / max(GiLuma(radiance), 1e-4));  // fireflies: emissive pixels, specular glints
-        if ((g_View.lightGridSrv != kInvalidIndex || (g_View.manyLightFlags & 4u) != 0u) && v.x != 0u && (v.y >> 31) == 0u)  // T9.7: these emitters are sampled as lights
+        if ((g_View.lightGridSrv != kInvalidIndex || (g_View.manyLightFlags & 4u) != 0u) && v.x != 0u && (v.y >> 31) == 0u)  // these emitters are sampled as lights
         {
             StructuredBuffer<Instance> instances = ResourceDescriptorHeap[g_View.instanceSrv];
             if (SampledEmitter(instances[v.x - 1u].flags)) radiance = 0.0;

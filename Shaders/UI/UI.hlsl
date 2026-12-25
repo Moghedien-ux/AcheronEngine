@@ -1,6 +1,6 @@
 // AcheronUI renderer. push: [1] vertex SRV, [2] inverse target width (float), [3] inverse target height (float), [4] PlayerDisplay
 // A vertex's texture: kInvalidIndex = none; with bit 31 a glyph atlas (coverage), with bit 30 filtered; else a picture, with bit 30
-// one with mip maps, with bit 29 one of square pixels (T25.7), with bit 28 one whose texture gives light instead of display values (T26.9).
+// one with mip maps, with bit 29 one of square pixels, with bit 28 one whose texture gives light instead of display values.
 #include "../Gfx/GfxBindless.hlsli"
 #include "../Gfx/PlayerDisplay.hlsli"
 

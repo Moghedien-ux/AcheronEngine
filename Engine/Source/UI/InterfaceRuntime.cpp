@@ -1,4 +1,4 @@
-// Shows an interface (T24.4): bindings, layout, focus, events, animations and drawing. The file itself is Interface.cpp.
+// Shows an interface: bindings, layout, focus, events, animations and drawing. The file itself is Interface.cpp.
 //
 // The widget tree becomes one array of nodes, parents before children, with everything decided that does not change. Per
 // frame only what a binding reports as different is worked out again; the layout only when a visible size changed.
@@ -146,7 +146,7 @@ namespace acheron::achui
                         if (text[i] == ' ') space = i;
                         const usize at = i;
                         const u32 c = ui::nextCodepoint(text, i);
-                        // T25.10: Chinese and Japanese are written without spaces; a line does not begin with their full stops
+                        // Chinese and Japanese are written without spaces; a line does not begin with their full stops
                         if (at > from && ((c >= 0x3040 && c < 0xA000) || (c >= 0xF900 && c < 0xFB00) || (c >= 0xFF10 && c < 0xFF61 && c != 0xFF1A && c != 0xFF1B && c != 0xFF1F && c != 0xFF5D))) space = at;
                         w += f.font->glyph(c).advance * f.scale;
                         if (w > width && text[at] != ' ' && at > from) break;
@@ -191,7 +191,7 @@ namespace acheron::achui
             ecs::EntityId found = ecs::kNullEntity;
             const auto same = [](char a, char b) { return std::tolower(static_cast<u8>(a)) == std::tolower(static_cast<u8>(b)); };
             constexpr std::string_view kPlayer = "player";
-            if (scene.localPlayer() >= 0 && std::equal(kPlayer.begin(), kPlayer.end(), name.begin(), name.end(), same))  // T25.8: the one at this computer
+            if (scene.localPlayer() >= 0 && std::equal(kPlayer.begin(), kPlayer.end(), name.begin(), name.end(), same))  // the one at this computer
             {
                 scene.registry().each<world::CharacterControllerComponent>([&](ecs::EntityId e, const world::CharacterControllerComponent& cc) { if (cc.enablePlayerInput && cc.player == scene.localPlayer()) found = e; });
                 if (scene.isValid(found) || scene.localPlayer() > 0) return found;  // not that of the server
@@ -307,8 +307,8 @@ namespace acheron::achui
             bool checked{ false }, settled{ false };
             f32 number{ 0 }, shown{ 0 }, late{ 0 }, wait{ 0 }, scroll{ 0 };
             i32 choice{ 0 };
-            f32 turn{ 0 }, tilt{ 0 };  // T26.9: of a thing: by itself and by the player
-            Vec2 mapMove{};            // T26.15: m, from what the map follows
+            f32 turn{ 0 }, tilt{ 0 };  // of a thing: by itself and by the player
+            Vec2 mapMove{};            // m, from what the map follows
             f32 mapZoom{ 1 };
         };
 
@@ -329,10 +329,10 @@ namespace acheron::achui
             std::string format, suffix;
             u64 texture{ 0 };
             std::array<f32, 4> nine{};
-            std::string thing, material, thingPath;  // T26.9; thing: also the picture a binding asked for
+            std::string thing, material, thingPath;  // thing: also the picture a binding asked for
             f32 turn{ 0 }, tilt{ 10 }, zoom{ 1 }, light{ 1 }, turnSpeed{ 0 };
             bool drags{ true };
-            // T26.15: a map
+            // A map
             struct Mark { ecs::EntityId of{ ecs::kNullEntity }; Vec2 at{}; bool rim{ false }; };
             std::string follow, kinds;
             f32 metres{ 0 }, nearest{ 40 };
@@ -567,7 +567,7 @@ namespace acheron::achui
             return &n.sample;
         }
 
-        std::string letters;       // T25.10: that the fonts have to have
+        std::string letters;       // that the fonts have to have
         u32 language{ 0 };         // game::texts().revision() of what is shown
         // In the language of the player.
         [[nodiscard]] std::string shown(std::string_view text)
@@ -1338,7 +1338,7 @@ namespace acheron::achui
             at.y += n.height;
             const Camera* sees = &host->camera;
             const auto tall_ = [](const Camera& k) { return std::tan(std::clamp(k.fovY, 0.05f, 3.0f) * 0.5f); };
-            if (!host->more.empty())  // T25.7: the nearest one in whose picture it is
+            if (!host->more.empty())  // the nearest one in whose picture it is
             {
                 f32 best = 1e30f;
                 const auto look = [&](const Camera& k) {
@@ -1555,7 +1555,7 @@ namespace acheron::achui
             else if (n.kind == Kind::Choice) choose(node, way);
         }
 
-        // ---- the map (T26.15) ------------------------------------------------------------
+        // ---- the map ------------------------------------------------------------
         [[nodiscard]] Vec2 mapPoint(const Node& n, f64 x, f64 z) const
         {
             const f32 k = n.rect.w / (std::max)(n.across, 1e-3f), s = std::sin(n.mapAngle), c = std::cos(n.mapAngle);
@@ -1853,7 +1853,7 @@ namespace acheron::achui
         }
 
         // ---- focus -----------------------------------------------------------------------
-        [[nodiscard]] static bool canHold(const Node& n) { return isFocusable(n.kind) || (n.kind == Kind::Map && n.drags); }  // T26.15: a map only when the player may move it
+        [[nodiscard]] static bool canHold(const Node& n) { return isFocusable(n.kind) || (n.kind == Kind::Map && n.drags); }  // a map only when the player may move it
         [[nodiscard]] bool canFocus(u32 i) const
         {
             const Node& n = nodes[i];
@@ -2028,7 +2028,7 @@ namespace acheron::achui
             const Vec2 p{ in.mouseX, in.mouseY };
             u32 over = kNone, scroll = kNone, thing = kNone;
             hit(p, over, scroll, &thing);
-            const u32 map = over != kNone && nodes[over].kind == Kind::Map ? over : kNone;  // T26.15
+            const u32 map = over != kNone && nodes[over].kind == Kind::Map ? over : kNone;
             if (over != hovered)
             {
                 const u32 was = hovered;
@@ -2038,7 +2038,7 @@ namespace acheron::achui
             }
             const Vec2 before = mouse.x > -1e8f ? mouse : p;
             const bool movedMouse = std::abs(p.x - mouse.x) + std::abs(p.y - mouse.y) > 0.5f && mouse.x > -1e8f;
-            // T26.9: a thing is turned by the mouse, or by the right stick
+            // A thing is turned by the mouse, or by the right stick
             if (in.mousePressed[0]) { turned = thing; mapDragged = 0; }
             if (pressed != kNone && nodes[pressed].kind == Kind::Map && in.mouseDown[0] && !in.mousePressed[0]) { mapDragged += (p - before).length(); if (mapDragged > px(6)) moveMap(nodes[pressed], p - before); }
             if (map != kNone && in.wheel != 0) zoomMap(nodes[map], std::pow(1.25f, in.wheel), inside(nodes[map], p));
@@ -2285,7 +2285,7 @@ namespace acheron::achui
             drawGlyphs(dl, f, { r.x + (align == Node::Align::Middle ? (r.w - w) * 0.5f : (align == Node::Align::End ? r.w - w : 0.0f)), r.y }, s, color);
         }
 
-        // T26.9: nothing until its first picture is there.
+        // Nothing until its first picture is there.
         void drawThing(ui::DrawList& dl, const Node& n, const ui::Rect& r, u32 tint)
         {
             if (n.thing.empty() || !host || !host->assets) return;
@@ -2463,7 +2463,7 @@ namespace acheron::achui
         im.clock += dt;
         im.seenInput = input ? input : (im.host ? im.host->input : nullptr);
         for (const Impl::Node& n : im.nodes) if (n.kind == Kind::List && n.rowsSeen != im.rowsOf(n)->rows.size()) im.remake = true;
-        if (const u32 now = game::texts().revision(); std::exchange(im.language, now) != now) im.remake = true;  // T25.10
+        if (const u32 now = game::texts().revision(); std::exchange(im.language, now) != now) im.remake = true;
         if (const f32 now = im.textScale(); std::exchange(im.textScaleSeen, now) != now) im.remake = true;
         if (im.remake) { im.makeNodes(); im.stats.widgets = static_cast<u32>(im.nodes.size()); }
         if (std::exchange(im.tellOpened, false)) im.fire(0, "opened");
@@ -2478,7 +2478,7 @@ namespace acheron::achui
             if (im.dirty) { im.layout(); im.settle(0); }  // scrolled: seen in the same frame
         }
         else if (!input) im.hovered = im.pressed = im.dragged = im.turned = kNone;
-        for (Impl::Node& n : im.nodes) if (n.kind == Kind::Map && n.shown) im.lookAtMap(n);  // T26.15
+        for (Impl::Node& n : im.nodes) if (n.kind == Kind::Map && n.shown) im.lookAtMap(n);
         for (u32 i = 0; i < im.nodes.size(); ++i)
             if (Impl::Node& n = im.nodes[i]; n.kind == Kind::Thing && i != im.turned && n.turnSpeed != 0) n.live.turn = std::fmod(n.live.turn + n.turnSpeed * dt, 360.0f);
         if (im.phase == Impl::Phase::Closing && std::none_of(im.playing.begin(), im.playing.end(), [](const Impl::Playing& p) { return p.name == "close" && p.t <= p.track->time; })) im.phase = Impl::Phase::Over;

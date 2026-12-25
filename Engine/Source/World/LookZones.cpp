@@ -1,4 +1,4 @@
-// T26.2: looks by place, by hour and by the story.
+// Looks by place, by hour and by the story.
 #include <Acheron/Core/Logger.h>
 #include <Acheron/World/LookZones.h>
 #include <Acheron/World/Scene.h>
@@ -302,7 +302,7 @@ namespace acheron::world
             EnvironmentComponent env;
             const auto t0 = std::chrono::steady_clock::now();
             for (u32 i = 0; i < 200; ++i) { env = {}; view.update(many, {}, 12, 0.016f, false); view.apply(env, s, false); view.apply(env, s, true); }
-            ACH_LOG_INFO("SelfTest", "T26.2: 200 look zones, two of them active: {:.1f} us per view", std::chrono::duration<f64, std::micro>(std::chrono::steady_clock::now() - t0).count() / 200.0);
+            ACH_LOG_INFO("SelfTest", "200 look zones, two of them active: {:.1f} us per view", std::chrono::duration<f64, std::micro>(std::chrono::steady_clock::now() - t0).count() / 200.0);
         }
         scene.destroyEntity(scene.findByName("Wide"));
         if (e = look(z, { -5, 0, 0 }, 12, 0.1f, true, s); z.active() != 0) return "a deleted zone goes on";

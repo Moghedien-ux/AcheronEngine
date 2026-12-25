@@ -20,7 +20,7 @@ namespace acheron
 
     // Worker threads for two kinds of work:
     //   enqueue      a task of its own (file IO, shader compiles): any length, in order, result in a future.
-    //   parallelFor  a loop of the caller (T15.1): threads take chunks of it until none is left. The caller takes chunks
+    //   parallelFor  a loop of the caller: threads take chunks of it until none is left. The caller takes chunks
     //                too and waits only for chunks that are running, never for a worker to come free, so a frame doesn't
     //                stall behind long tasks. Free workers look for loops before tasks, the newest loop first. A loop
     //                allocates nothing and may run inside another one.

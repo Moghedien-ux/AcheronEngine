@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T24.1 Navigation: walkable ground as polygons in tiles, built in the background from
+// Navigation: walkable ground as polygons in tiles, built in the background from
 // terrain, colliders and trees; paths over it (A*, then pulled tight); agents that walk
 // them and keep out of each other's way; jumps, ladders and doors.
 //
@@ -64,7 +64,7 @@ namespace acheron::world
         f32 linkTime{ 0.0f }, linkSeconds{ 0.0f }, linkWait{ 0.0f };
     };
 
-    // T26.6: with this a NavAgent flies or swims instead of walking. Without a CharacterController and without gravity.
+    // With this a NavAgent flies or swims instead of walking. Without a CharacterController and without gravity.
     enum class FlyerMedium : i32 { Air = 0, Water = 1 };
     struct FlyerComponent
     {
@@ -117,11 +117,11 @@ namespace acheron::world
         u32 startsPerFrame{ 4 };         // tiles handed to the jobs per frame (gathering is on the main thread)
         u32 installsPerFrame{ 4 };       // finished tiles taken per frame
         u32 pathNodesPerFrame{ 1500 };   // polygons all searches of a frame look at; counted, not timed: the same every run
-        u32 airNodesPerFrame{ 2500 };    // T26.6: cubes all searches of a frame through air and water look at
+        u32 airNodesPerFrame{ 2500 };    // cubes all searches of a frame through air and water look at
         bool avoidance{ true };
     };
 
-    struct NavEdge  // T26.5: where the walkable ground ends, at a wall or a drop
+    struct NavEdge  // where the walkable ground ends, at a wall or a drop
     {
         DVec3 at{};                      // on the ground
         Vec3 out{};                      // over the edge
@@ -134,7 +134,7 @@ namespace acheron::world
         u32 paths{ 0 }, pathPartialTotal{ 0 }, pathFailedTotal{ 0 }, pathRepairedTotal{ 0 };
         f64 lastUpdateMs{ 0.0 }, lastStreamMs{ 0.0 }, lastPathMs{ 0.0 }, lastAgentMs{ 0.0 };
         f64 tileBuildMsAvg{ 0.0 }, tileBuildMsMax{ 0.0 };
-        u32 flyers{ 0 }, flying{ 0 }, airTiles{ 0 }, airBuiltTotal{ 0 };                       // T26.6
+        u32 flyers{ 0 }, flying{ 0 }, airTiles{ 0 }, airBuiltTotal{ 0 };
         f64 lastAirMs{ 0.0 }, lastAirStreamMs{ 0.0 }, lastAirPathMs{ 0.0 }, airBuildMsAvg{ 0.0 };
     };
 
@@ -163,7 +163,7 @@ namespace acheron::world
 
         bool moveTo(Scene& scene, EntityId entity, const DVec3& goal);
         void stopMoving(Scene& scene, EntityId entity);
-        // T26.6: a flyer flies there and sits down. It takes off with the next moveTo().
+        // A flyer flies there and sits down. It takes off with the next moveTo().
         bool landAt(Scene& scene, EntityId entity, const DVec3& ground);
         [[nodiscard]] bool airFree(const DVec3& at, f32 radius, bool water) const;  // known, and room for this radius
         // The place nearest to `where` that can be reached from `from`, worked out at once. False: `from` is not on the mesh.
@@ -171,7 +171,7 @@ namespace acheron::world
         // A path worked out at once (tools and tests). False: `start` is not on the mesh.
         bool findPathNow(const DVec3& start, const DVec3& goal, std::vector<DVec3>& out, bool& partial);
 
-        // T26.5: the walkable ground nearest to a place, `aside` metres away at most. And its edges around one, every `step` metres.
+        // The walkable ground nearest to a place, `aside` metres away at most. And its edges around one, every `step` metres.
         bool onGround(const DVec3& where, f32 aside, f32 up, f32 down, DVec3& out) const;
         void edges(const DVec3& center, f32 radius, f32 step, std::vector<NavEdge>& out) const;
 

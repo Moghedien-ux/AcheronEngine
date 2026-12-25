@@ -9,7 +9,7 @@
 
 namespace acheron::render
 {
-    // T15.3: five steps between "runs anywhere" and "offline quality". Every row of the table in QualityPresets.cpp is one
+    // Five steps between "runs anywhere" and "offline quality". Every row of the table in QualityPresets.cpp is one
     // setting with its five values; a new feature with a price adds its row there. High is the engine's default look at 67 %
     // render scale, so a setting that isn't in the table keeps what it had.
     enum class QualityPreset : u32

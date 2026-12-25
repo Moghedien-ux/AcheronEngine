@@ -104,7 +104,7 @@ float3 SampleTransmittance(float r, float mu)
 }
 
 // Sunlight at a height: the table knows no direction below the horizon (it gives the last, deep red value there), so the shadow of the
-// planet is put in here, as soft as the sun is wide (T20.2).
+// planet is put in here, as soft as the sun is wide.
 float3 SampleSunTransmittance(float r, float mu)
 {
     const float rb = AtmoBottom();
@@ -231,10 +231,10 @@ float AerialSliceDistance(float slice)
 }
 
 // Sky background for a view direction: sky-view LUT + sun disk (limb darkened).
-// T20.2: light of the night sky itself (airglow, stars too faint to see): a little brighter towards the horizon.
+// Light of the night sky itself (airglow, stars too faint to see): a little brighter towards the horizon.
 float3 NightGlow(float3 dir) { return dir.y >= 0.0 ? g_View.nightSky.rgb * (1.0 + 1.2 * pow(1.0 - saturate(dir.y), 4.0)) : g_View.nightSky.rgb * g_View.atmoGround.rgb; }
 
-// T26.1: northern lights. Thin curtains stand between 100 and 260 km above the ground, bright at their lower edge, with fine rays. A
+// Northern lights. Thin curtains stand between 100 and 260 km above the ground, bright at their lower edge, with fine rays. A
 // curtain is where a slowly moving field is 0. The view ray crosses it between two of a few steps; how much of it lies in between is
 // known exactly for a straight field, so that the curtains are thin and smooth without small steps.
 float AuroraHash(int2 c)
@@ -320,12 +320,12 @@ float3 SkyBackground(float3 dir, float jitter)
             const float limb = 1.0 - 0.6 * (1.0 - sqrt(mu2));  // simple limb darkening
             const float edge = smoothstep(1.15, 1.0, x);
             const float3 disk = g_View.sunIlluminance.rgb / solidAngle * SampleTransmittance(viewHeight, dir.y) * limb * edge;
-            const float through = 1.0 - g_View.greyLight.w;  // T26.1: nor is it seen through clouds that take its colour
+            const float through = 1.0 - g_View.greyLight.w;  // nor is it seen through clouds that take its colour
             L += min(disk, 24000.0.xxx) * (through * through * through * through);
         }
     }
 
-    // T7.1 moon disk: a sphere lit by the sun direction (phase), plus faint earthshine
+    // Moon disk: a sphere lit by the sun direction (phase), plus faint earthshine
     if (!hitsGround && g_View.moonDirection.w > 0.0 && radius > 0.0)
     {
         const float3 md = g_View.moonDirection.xyz;
@@ -347,7 +347,7 @@ float3 SkyBackground(float3 dir, float jitter)
 
     if (!hitsGround && g_View.aurora.w > 0.0) L += NorthernLights(dir, jitter) * SampleTransmittance(viewHeight, dir.y);
 
-    // T7.1 night sky: one hashed star per cell of a cube-face grid, twinkling, faded in as the sun sets
+    // Night sky: one hashed star per cell of a cube-face grid, twinkling, faded in as the sun sets
     if (!hitsGround && (g_View.atmoFlags & kAtmoStars) != 0u)
     {
         const float night = saturate((-g_View.trueSun.y - 0.02) / 0.15);

@@ -1,7 +1,7 @@
 // Residency of streamed textures (TextureStreamer): which mip may be sampled where.
 //
 // Per slot, streamResidencySrv holds the finest resident mip, -1 while nothing is resident, or -2 - i for the i-th
-// texture that streams 64 KiB tiles (T10.7). Its record in streamTileSrv is 8 words: first word of its cells in the
+// texture that streams 64 KiB tiles. Its record in streamTileSrv is 8 words: first word of its cells in the
 // feedback buffer, first word of its clamps in this buffer, cells in x and y, first mip of the tail (always
 // resident), width, height, 0. A cell is a tile of mip 0; its clamp (one byte) is the finest mip resident there.
 #ifndef ACH_TEXTURE_STREAMING_HLSLI
@@ -109,7 +109,7 @@ float StreamCoarseClamp(uint slot)
     return r > -1.5 ? r : (float)LoadStreamTiles(r).tail;
 }
 
-// ---- T16.7: cut-out materials (leaves, grass cards, torn sails) ----------------------------
+// ---- cut-out materials (leaves, grass cards, torn sails) ----------------------------
 static const uint kMaterialCutout = 8u;  // Material.flags bit3: holes where the alpha of the base colour is below a half; two-sided
 
 // Averaging thins the alpha of a leaf out with every mip; the gain gives the far ones their area back.

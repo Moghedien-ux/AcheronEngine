@@ -1,7 +1,7 @@
 #ifndef ACHERON_WORLD_FUR_COAT_HLSLI
 #define ACHERON_WORLD_FUR_COAT_HLSLI
 // =====================================================================================
-// T13.8: fur without strands, for characters further away than the ones with strands, and for rays. The skinning pass lifts
+// Fur without strands, for characters further away than the ones with strands, and for rays. The skinning pass lifts
 // the skin by the height of the fur (Skinning.hlsl), so shadows, rays and outlines need nothing else. Colour, direction and
 // length come from the fur style, baked per vertex (world::furCoat). The light is that of the strands (FurShading.hlsli).
 //

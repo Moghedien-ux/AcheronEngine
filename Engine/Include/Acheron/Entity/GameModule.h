@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// Game code in C++ (T21.3): everything in the folder Game/ becomes GameModule.dll. The editor loads a copy of it, notices when
+// Game code in C++: everything in the folder Game/ becomes GameModule.dll. The editor loads a copy of it, notices when
 // it was built again, loads the new one and exchanges the logic of the running entities; hidden reflected fields are their
 // state and stay. A packaged game loads the GameModule.dll next to it.
 //

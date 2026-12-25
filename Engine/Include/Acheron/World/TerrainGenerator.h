@@ -1,5 +1,5 @@
 #pragma once
-// T11.1: makes a large terrain on the GPU (Shaders/World/TerrainGen.hlsl) and writes it as a tile pyramid.
+// Makes a large terrain on the GPU (Shaders/World/TerrainGen.hlsl) and writes it as a tile pyramid.
 
 #include <Acheron/Core/Types.h>
 #include <Acheron/Gfx/GfxDevice.h>
@@ -18,7 +18,7 @@ namespace acheron::world
         f32 erosion{ 1.0f };        // 0 = none
         f32 detail{ 1.0f };         // relief finer than the erosion grid
         f32 snowLine{ 1000.0f };    // m
-        // T16.8: heights from a picture (white = maxHeight, its border = the world's border) in place of the noise; the last stage of
+        // Heights from a picture (white = maxHeight, its border = the world's border) in place of the noise; the last stage of
         // the erosion and the fine relief still work on it. layerMap: red rock, green dirt, blue snow, the rest grass; alpha = its share.
         std::string heightmap, layerMap;  // files
         u64 mapHash{ 0 };                 // of their contents

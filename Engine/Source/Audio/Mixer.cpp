@@ -47,7 +47,7 @@ namespace acheron::audio
         f32 level{ 0.0f };               // that was mixed last
         f32 last[2][kMixChannels]{};
         f32 lastSend{ 0.0f };
-        f32 body{ 0.0f }, push{ 1.0f };  // T26.13: how loud its samples are; what the loudness window makes of it
+        f32 body{ 0.0f }, push{ 1.0f };  // how loud its samples are; what the loudness window makes of it
         Vec2 filter[2]{};
         // for headphones: the far ear hears later and duller
         std::array<f32, 64> past{};
@@ -304,7 +304,7 @@ namespace acheron::audio
         return alive;
     }
 
-    // T26.13. Speakers have a small range, the world a large one: a window as wide as that of the speakers moves up with the loudest sound (the
+    // Speakers have a small range, the world a large one: a window as wide as that of the speakers moves up with the loudest sound (the
     // idea of "high dynamic range audio", Anders Clerwall and others for Battlefield, GDC 2009). How loud a voice is: its samples
     // times its volumes, without what the player chose for everything.
     void Mixer::windowed()
@@ -691,7 +691,7 @@ namespace acheron::audio
             for (const f32 v : run(loud, 2.0f)) peak = (std::max)(peak, std::abs(v));
             if (peak > 0.9701f || peak < 0.9f) return std::format("the limiter lets {:.3f} through", peak);
         }
-        {   // T26.13: a loud sound pushes the quiet ones away, comes out as loud as it may, and then they come back
+        {   // a loud sound pushes the quiet ones away, comes out as loud as it may, and then they come back
             Mixer m;
             MixCommands c;
             c.buses  = std::vector<BusSetup>{ {}, { 0, 1.0f, kOpen, false, true }, { 0, 1.0f } };

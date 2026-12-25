@@ -1,5 +1,5 @@
 // =====================================================================================
-// T10.4: software rasterizer for micro-triangles (visibility buffer).
+// Software rasterizer for micro-triangles (visibility buffer).
 //
 // MeshletAS (Meshlet.hlsl) sends the clusters whose triangles project to about 2 px or less
 // here instead of to the mesh shader: a list of (instance, meshlet) entries per occlusion

@@ -103,7 +103,7 @@ namespace acheron::script
             return c.host.assets->resolve(name.find('/') != std::string::npos ? name : "Content/Effects/" + name + std::string(vfx::kEffectExtension), reflect::AssetKind::Effect);
         }
 
-        // T25.6: a sound, music, or a plain file; by name or path.
+        // A sound, music, or a plain file; by name or path.
         u64 soundOf(C& c, usize i)
         {
             if (i < c.args.size() && c.args[i].kind() == ValueKind::Asset) return c.args[i].assetId();
@@ -113,7 +113,6 @@ namespace acheron::script
             return c.host.assets->resolve(name.find('/') != std::string::npos ? name : "Content/Audio/" + name + std::string(audio::kSoundExtension), reflect::AssetKind::Sound);
         }
 
-        // T26.1
         u64 weatherOf(C& c, usize i)
         {
             if (i < c.args.size() && c.args[i].kind() == ValueKind::Asset) return c.args[i].assetId();
@@ -179,7 +178,7 @@ namespace acheron::script
 
         u64 clipOf(C& c, usize i) { return c.args[i].kind() == ValueKind::Asset ? c.args[i].assetId() : c.host.assets->resolve(c.text(i), reflect::AssetKind::AnimClip); }
 
-        // T25.7: with several players, what the one does whose character this is or belongs to. Anything else sees all of them.
+        // With several players, what the one does whose character this is or belongs to. Anything else sees all of them.
         const CharacterControllerComponent* playerOf(C& c)
         {
             for (EntityId e = c.self; c.host.scene->isValid(e); e = c.host.scene->parentOf(e)) if (const auto* cc = get<CharacterControllerComponent>(c, e)) return cc;
@@ -206,7 +205,7 @@ namespace acheron::script
             return ahead * way.y + right * way.x;
         }
 
-        // T21.7. Scripts of old Script components have neither.
+        // Scripts of old Script components have neither.
         entity::EntityRuntime* runtimeOf(C& c)
         {
             if (!c.host.runtime) c.error = "only the script of a class can do this";
@@ -397,12 +396,11 @@ namespace acheron::script
                 (void)physics::SimPhysics::push(*c.host.scene, c.self, c.vec(0), &at); }, "addImpulse(v, point): Ns, on its middle or on a point of the world" },
             { "setVelocity", 1, 1, true, [](C& c) { if (auto* rb = get<RigidBodyComponent>(c, c.self)) { rb->linearVelocity = c.vec(0); rb->sleeping = false; } }, "setVelocity(v)" },
             { "getVelocity", 0, 0, true, [](C& c) { const auto* rb = get<RigidBodyComponent>(c, c.self); c.result = Value(rb ? rb->linearVelocity : Vec3{}); }, "getVelocity()" },
-            // T25.1
             { "setSpin", 1, 1, true, [](C& c) { if (auto* rb = get<RigidBodyComponent>(c, c.self)) { rb->angularVelocity = c.vec(0) * kDegToRad; rb->sleeping = false; } }, "setSpin(v): degrees per second around x, y, z" },
             { "getSpin", 0, 0, true, [](C& c) { const auto* rb = get<RigidBodyComponent>(c, c.self); c.result = Value(rb ? rb->angularVelocity * (1.0f / kDegToRad) : Vec3{}); }, "getSpin(): degrees per second" },
             { "getMass", 0, 0, true, [](C& c) { number(c, physics::SimPhysics::mass(*c.host.scene, c.self)); }, "getMass(): kg" },
             { "explode", 3, 4, true, [](C& c) { number(c, physics::SimPhysics::explode(*c.host.scene, pointOf(c, 0), c.real(1), c.real(2), c.real(3, 0.3f), c.self)); }, "explode(point, radius, impulse, upward): pushes everything around away, Ns; how many" },
-            { "breakAt", 2, 4, true, [](C& c) {  // T25.9
+            { "breakAt", 2, 4, true, [](C& c) {
                 const Value* push = c.args.size() > 3 ? &c.args[3] : nullptr;
                 number(c, world::breakAt(*c.host.scene, { pointOf(c, 0), c.real(1), c.real(2, 0.0f), push ? pointOf(c, 3).toFloat() : Vec3{}, 0.0f })); },
                 "breakAt(point, damage, radius, push): damages everything Breakable around a point; radius 0: as far as the damage goes; push: how fast the pieces go, m/s; how many" },
@@ -437,7 +435,6 @@ namespace acheron::script
                 if (auto* j = get<JointComponent>(c, c.self)) { j->target = c.real(0); if (c.args.size() > 1) j->spring = c.real(1); } }, "setJointTarget(value, hertz): where its spring rests, degrees or metres" },
             { "jointPosition", 0, 0, true, [](C& c) { const auto* j = get<JointComponent>(c, c.self); number(c, j ? j->position : 0.0f); }, "jointPosition(): degrees of a hinge, metres of a slider" },
             { "breakJoint", 0, 0, true, [](C& c) { if (auto* j = get<JointComponent>(c, c.self)) j->broken = true; }, "breakJoint(): its joint lets go" },
-            // T25.2
             { "drive", 1, 4, true, [](C& c) {
                 if (auto* v = get<VehicleComponent>(c, c.self)) { v->throttle = c.real(0); v->steer = c.real(1); v->brake = c.real(2); v->handBrake = c.real(3); } }, "drive(throttle, steer, brake, handBrake): levers of a vehicle, -1 to 1; they stay" },
             { "setLever", 2, 2, true, [](C& c) {
@@ -477,7 +474,6 @@ namespace acheron::script
                 const auto& w = c.host.scene->physicsWorld();
                 if (!w || !w->water.any()) return;
                 if (const WaterPoint p = w->water.sample(pointOf(c, 0)); p.wet) c.result = Value(p.level); }, "waterAt(point): how high the water stands there, nil = no water" },
-            // T25.3
             { "splineLength", 1, 1, false, [](C& c) { number(c, splineOf(*c.host.scene, entityOf(c, 0)).length); }, "splineLength(spline): metres" },
             { "splinePoint", 2, 2, false, [](C& c) {
                 DVec3 at; Vec3 way, up;
@@ -491,7 +487,7 @@ namespace acheron::script
                 if (s.parts() == 0) return;
                 const TransformComponent& t = c.host.scene->transform(e);
                 number(c, s.nearest(t.world.withTranslation({}).inverse().transformVector((pointOf(c, 1) - t.worldPosition).toFloat()))); }, "splineNearest(spline, point or entity): metres along it to the closest place" },
-            // ---- levels inside of levels (T25.4) ----
+            // ---- levels inside of levels ----
             { "loadLevelPart", 1, 1, false, [](C& c) { if (auto* p = c.host.scene->registry().tryGet<LevelPartComponent>(entityOf(c, 0))) p->wanted = true; }, "loadLevelPart(part): loads a Level Part that is set to Logic; it gets the message partLoaded(part)" },
             { "unloadLevelPart", 1, 1, false, [](C& c) { if (auto* p = c.host.scene->registry().tryGet<LevelPartComponent>(entityOf(c, 0))) p->wanted = false; }, "unloadLevelPart(part): it keeps how it was left" },
             { "levelPartLoaded", 1, 1, false, [](C& c) { const auto* p = c.host.scene->registry().tryGet<LevelPartComponent>(entityOf(c, 0)); c.result = Value(p && p->here); }, "levelPartLoaded(part)" },
@@ -523,12 +519,12 @@ namespace acheron::script
                 if (auto* cc = get<CharacterControllerComponent>(c, c.self)) { cc->velocity = {}; cc->aiMove = {}; cc->ground = ecs::kNullEntity; }
                 if (auto* rb = get<RigidBodyComponent>(c, c.self)) { rb->linearVelocity = {}; rb->angularVelocity = {}; rb->sleeping = false; } }, "teleport(point or entity): and stands still" },
 
-            // ---- navigation (T24.1) ----
+            // ---- navigation ----
             { "moveTo", 1, 3, true, [](C& c) {
                 const DVec3 goal = c.args.size() >= 3 ? DVec3(c.number(0), c.number(1), c.number(2)) : DVec3(c.vec(0));
                 if (auto* nav = activeNavigation(*c.host.scene)) nav->moveTo(*c.host.scene, c.self, goal); }, "moveTo(point or x, y, z): the agent walks there; onArrived or onPathFailed tells how it ended" },
             { "stopMoving", 0, 0, true, [](C& c) { if (auto* nav = activeNavigation(*c.host.scene)) nav->stopMoving(*c.host.scene, c.self); }, "stopMoving(): the agent stands still" },
-            { "land", 0, 1, true, [](C& c) {  // T26.6
+            { "land", 0, 1, true, [](C& c) {
                 auto* nav = activeNavigation(*c.host.scene);
                 if (!nav || !get<FlyerComponent>(c, c.self)) return;
                 const DVec3 above = c.args.empty() ? worldPosition(c, c.self) : pointOf(c, 0);
@@ -555,7 +551,7 @@ namespace acheron::script
                 const auto* a = get<NavAgentComponent>(c, c.self);
                 c.result = Value(a ? a->pathLeft : 0.0f); }, "pathDistance(): metres left along the path" },
 
-            // ---- senses and minds (T24.2) ----
+            // ---- senses and minds ----
             { "enemy", 0, 0, true, [](C& c) {
                 const auto* s = get<SensesComponent>(c, c.self);
                 if (s && c.host.scene->isValid(s->enemy)) c.result = Value(s->enemy); }, "enemy(): whom its senses have noticed, or nil" },
@@ -594,7 +590,7 @@ namespace acheron::script
                 auto* r = runtimeOf(c);
                 c.result = Value(r && r->minds ? r->minds->task(c.self) : std::string{}); }, "currentTask(): what its plan does now, or \"\"" },
 
-            // ---- places (T26.5) ----
+            // ---- places ----
             { "bestPlace", 1, 4, true, [](C& c) {
                 auto* r = runtimeOf(c);
                 if (!r || !r->minds) return;
@@ -649,7 +645,7 @@ namespace acheron::script
             { "player", 0, 1, false, [](C& c) {
                 const i32 wanted = c.args.empty() ? -1 : static_cast<i32>(c.real(0)) - 1;
                 EntityId found = ecs::kNullEntity;
-                const i32 here = c.host.scene->localPlayer();  // T25.8: without a number the one at this computer
+                const i32 here = c.host.scene->localPlayer();  // without a number the one at this computer
                 c.host.scene->registry().each<CharacterControllerComponent>([&](EntityId e, const CharacterControllerComponent& cc) { if (cc.enablePlayerInput && (wanted < 0 ? found == ecs::kNullEntity || cc.player == here : cc.player == wanted && found == ecs::kNullEntity)) found = e; });
                 if (found != ecs::kNullEntity) c.result = Value(found); }, "player(number): the character the player steers, or nil; number: which of up to 4, without: the first there is" },
             { "playerNumber", 0, 1, false, [](C& c) {
@@ -660,7 +656,7 @@ namespace acheron::script
                 c.host.scene->registry().each<CharacterControllerComponent>([&](EntityId, const CharacterControllerComponent& cc) { n += cc.enablePlayerInput; });
                 c.result = Value(static_cast<f64>(n)); }, "playerCount()" },
 
-            // ---- a game on several computers (T25.8) ----
+            // ---- a game on several computers ----
             { "isServer", 0, 0, false, [](C& c) { c.result = Value(!c.host.runtime || !c.host.runtime->net || c.host.runtime->net->isServer()); }, "isServer(): this computer decides; also when somebody plays alone" },
             { "isMine", 0, 0, true, [](C& c) {
                 const i32 here = c.host.scene->localPlayer();
@@ -677,7 +673,7 @@ namespace acheron::script
             { "networkError", 0, 0, false, [](C& c) { if (auto* g = gameOf(c)) c.result = Value(g->networkError()); }, "networkError(): why joining failed or the game ended" },
             { "addOns", 0, 0, false, [](C& c) { if (auto* g = gameOf(c)) c.result = rowsOf(g->addOns()); }, "addOns(): the add-ons that are there, a list of [name, first level] for loadLevel()" },
 
-            // ---- 2D (T25.7) ----
+            // ---- 2D ----
             { "playSprite", 1, 2, true, [](C& c) {
                 bool any = false;
                 eachBelow(c, [&](EntityId e) {
@@ -728,7 +724,7 @@ namespace acheron::script
                 EntityId found = ecs::kNullEntity;
                 c.host.scene->registry().each<EnvironmentComponent>([&](EntityId e, const EnvironmentComponent&) { if (found == ecs::kNullEntity) found = e; });
                 if (found != ecs::kNullEntity) c.result = Value(found); }, "environment(): sky, fog and weather of the scene, or nil" },
-            { "setWeather", 1, 2, false, [](C& c) {  // T26.1
+            { "setWeather", 1, 2, false, [](C& c) {
                 static constexpr const char* kStates[]{ "Clear", "Cloudy", "Overcast", "Rain", "Storm" };
                 EnvironmentComponent* env = nullptr;
                 c.host.scene->registry().each<EnvironmentComponent>([&](EntityId, EnvironmentComponent& e) { env = &e; });
@@ -810,7 +806,7 @@ namespace acheron::script
                 world::vibrate(*c.host.scene, v); }, "vibrate(low, high, seconds, radius): gamepads: the heavy and the light motor, 0 to 1. With a radius (m) those near this entity feel it, weaker with the way; without, the player that this is, or everybody" },
             { "setTimeScale", 0, 1, false, [](C& c) { c.host.scene->setTimeScale(c.real(0, 1.0f)); }, "setTimeScale(x): 1 = normal" },
 
-            // ---- the game (T21.7): facts, saves, levels. What changes the level happens after this frame. ----
+            // ---- the game: facts, saves, levels. What changes the level happens after this frame. ----
             { "setFact", 2, 2, false, [](C& c) { if (auto* r = runtimeOf(c)) r->facts.set(c.text(0), factOf(c, 1)); }, "setFact(name, value): what the game remembers, in every level and in saves; names that begin with \"temp.\" are not saved" },
             { "addFact", 1, 2, false, [](C& c) { if (auto* r = runtimeOf(c)) number(c, r->facts.add(c.text(0), c.number(1, 1.0))); }, "addFact(name, by): counts; the new value" },
             { "fact", 1, 2, false, [](C& c) {
@@ -829,7 +825,7 @@ namespace acheron::script
             { "currentLevel", 0, 0, false, [](C& c) { if (auto* g = gameOf(c)) c.result = Value(g->level()); }, "currentLevel(): its path" },
             { "quitGame", 0, 0, false, [](C& c) { if (auto* g = gameOf(c)) g->requestQuit(); }, "quitGame(): after this frame, when a save on its way is written" },
 
-            // ---- interfaces (T24.4): files of Content/Interface, made in the Interface tab ----
+            // ---- interfaces: files of Content/Interface, made in the Interface tab ----
             { "translated", 1, 1, false, [](C& c) { c.result = Value(game::tr(c.text(0))); }, "translated(text): in the language of the player; what widgets show is translated without it" },
             { "language", 0, 0, false, [](C& c) { c.result = Value(game::texts().code()); }, "language(): of the player, like \"en\"" },
             { "setLanguage", 1, 1, false, [](C& c) { if (auto* g = gameOf(c)) g->setLanguage(c.text(0)); }, "setLanguage(code): \"de\", if there is a file for it in Content/Languages" },
@@ -861,7 +857,7 @@ namespace acheron::script
                 }
                 g->setScreenList(c.text(0), std::move(rows)); }, "setUiList(list, names, rows): what the list widgets of this name show; a row reads row.name" },
 
-            // ---- stories (T24.3): quests, conversations, cutscenes ----
+            // ---- stories: quests, conversations, cutscenes ----
             { "beginQuest", 1, 1, false, [](C& c) { if (auto* s = storyOf(c)) c.result = Value(s->beginQuest(c.text(0))); }, "beginQuest(name): Content/Stories/name.achquest; false when it has begun already" },
             { "setQuest", 2, 2, false, [](C& c) { if (auto* s = storyOf(c)) c.result = Value(s->setQuest(c.text(0), c.text(1))); }, "setQuest(name, stage): goes on there; also \"done\" and \"failed\"" },
             { "questStage", 1, 1, false, [](C& c) {
@@ -890,12 +886,12 @@ namespace acheron::script
                 const i32 a = s->answerOf(c.self, c.args[0], c.args[1].isNil() ? std::string() : c.text(1), answers, { open.data(), answers.size() });
                 if (a != story::StorySystem::kNoAnswerYet) number(c, a); }, "answerOf(speaker, question, answers, open): what 'choice' waits for: nil, then the number of the answer; -1 = none is open" },
 
-            // ---- dynamic bones (T23.1): of the entity and all its parts ----
+            // ---- dynamic bones: of the entity and all its parts ----
             { "setDynamicBoneStrength", 2, 2, true, [](C& c) { eachBelow(c, [&](EntityId e) { if (auto* d = get<DynamicBonesComponent>(c, e)) (void)anim::setDynamicBoneGroupStrength(*d, c.text(0), c.real(1)); }); }, "setDynamicBoneStrength(group, strength): 0 = as animated, 1 = free" },
             { "getDynamicBoneStrength", 1, 1, true, [](C& c) { f64 v = 0.0; eachBelow(c, [&](EntityId e) { if (const auto* d = get<DynamicBonesComponent>(c, e)) v = (std::max)(v, static_cast<f64>(anim::getDynamicBoneGroupStrength(*d, c.text(0)))); }); number(c, v); }, "getDynamicBoneStrength(group)" },
             { "setDynamicBoneWind", 2, 2, true, [](C& c) { eachBelow(c, [&](EntityId e) { if (auto* d = get<DynamicBonesComponent>(c, e)) (void)anim::setDynamicBoneGroupWind(*d, c.text(0), c.real(1)); }); }, "setDynamicBoneWind(group, scale): 1 = the wind as it is" },
             { "getDynamicBoneWind", 1, 1, true, [](C& c) { f64 v = 0.0; eachBelow(c, [&](EntityId e) { if (const auto* d = get<DynamicBonesComponent>(c, e)) v = (std::max)(v, static_cast<f64>(anim::getDynamicBoneGroupWind(*d, c.text(0)))); }); number(c, v); }, "getDynamicBoneWind(group)" },
-            // ---- fighting (T21.6) ----
+            // ---- fighting ----
             { "playAction", 1, 5, true, [](C& c) {
                 world::PlayOptions o;
                 const std::string bone = c.text(2);
@@ -915,7 +911,7 @@ namespace acheron::script
                 (void)playLayer(*c.host.scene, *c.host.assets, who, clipOf(c, 0), o); }, "setStance(clip, from bone, fade): how it holds itself below all actions; nil = none" },
             { "stopAction", 0, 1, true, [](C& c) { stopLayer(*c.host.scene, characterOf(*c.host.scene, c.self), AnimLayer::Action, c.real(0, 0.18f)); }, "stopAction(fade out)" },
             { "actionTime", 0, 0, true, [](C& c) { const AnimLayer* l = playingLayer(*c.host.scene, characterOf(*c.host.scene, c.self), AnimLayer::Action); number(c, l ? l->time : -1.0); }, "actionTime(): seconds into the action, -1 = none plays" },
-            // ---- animation runtime one-shots & curves (T22.1) ----
+            // ---- animation runtime one-shots & curves ----
             { "playOneShot", 1, 5, true, [](C& c) {
                 anim::OneShotOptions o;
                 const std::string mask = c.args.size() > 1 && !c.args[1].isNil() ? c.text(1) : std::string{};
@@ -928,7 +924,7 @@ namespace acheron::script
             { "isOneShotPlaying", 0, 0, true, [](C& c) { c.result = Value(anim::isOneShotPlaying(*c.host.scene, c.self)); }, "isOneShotPlaying(): true while a one-shot action is playing" },
             { "oneShotPart", 0, 0, true, [](C& c) { c.result = Value(anim::oneShotPart(*c.host.scene, c.self)); }, "oneShotPart(): bone mask or part name of the active one-shot, empty if none" },
             { "animCurve", 1, 2, true, [](C& c) { number(c, anim::getAnimCurveValue(*c.host.scene, c.self, c.text(0), c.real(1, 0.0f))); }, "animCurve(name, fallback): current sampled value of a named animation float curve" },
-            // ---- animation graph parameters & state (T22.4) ----
+            // ---- animation graph parameters & state ----
             { "animParam", 1, 1, true, [](C& c) {
                 number(c, static_cast<f64>(anim::findEntityAnimParam(*c.host.scene, *c.host.assets, c.self, c.text(0)))); }, "animParam(name): resolves a parameter name once into an integer handle (-1 if not found) for fast setAnimParam/getAnimParam" },
             { "setAnimParam", 2, 2, true, [](C& c) {
@@ -1006,7 +1002,7 @@ namespace acheron::script
                     s->lookAtEnabled = weight > 0.0f;
                     s->lookAtWeight  = weight;
                     s->lookAtTarget  = c.host.scene->transform(e).world.inverse().transformPoint(pointOf(c, 0).toFloat()); }); }, "lookAt(point, weight): eyes and head" },
-            // ---- T26.7 ----
+            // ---- ----
             { "speak", 1, 2, true, [](C& c) {
                 if (!c.host.audio) return;
                 audio::SoundCall s;
@@ -1026,7 +1022,7 @@ namespace acheron::script
                 if (!f) return;
                 const EntityId at = c.args.empty() || c.args[0].kind() != ValueKind::Entity ? ecs::kNullEntity : c.args[0].toEntity();
                 f->at.uuid = c.host.scene->isValid(at) ? c.host.scene->uuid(at) : 0; }, "watch(entity, who): the Face looks at it from now on; without an entity it looks where it likes" },
-            // ---- T26.4 ----
+            // ---- ----
             { "aimAt", 1, 2, true, [](C& c) {
                 Scene& s = *c.host.scene;
                 const EntityId who = characterOf(s, c.self);
@@ -1057,7 +1053,7 @@ namespace acheron::script
             { "setEmitterPlaying", 1, 2, false, [](C& c) { const bool on = c.args.size() < 2 || c.args[1].truthy();
                 if (auto* p = get<ParticleEmitterComponent>(c, entityOf(c, 0))) p->playing = on;
                 if (auto* p = get<EffectComponent>(c, entityOf(c, 0))) p->playing = on; }, "setEmitterPlaying(entity, on): of an emitter or effect" },
-            // ---- effects (T25.5) ----
+            // ---- effects ----
             { "playEffect", 2, 4, false, [](C& c) {
                 const u64 id = effectOf(c, 0);
                 if (!id) { c.error = std::format("there is no effect '{}'", c.text(0)); return; }

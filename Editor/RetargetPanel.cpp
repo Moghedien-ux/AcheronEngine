@@ -1,6 +1,6 @@
 // =====================================================================================
-// T22.5 — Editor Retargeting Panel (Asset Inspector section "Retarget"),
-// CLI `--retarget <file.gltf> <target skeleton path>`, and `--retarget-demo`.
+// Editor Retargeting Panel (Asset Inspector section "Retarget"),
+// CLI `--retarget <file.gltf> <target skeleton path>`.
 // Kept in its own translation unit to minimize edits to shared editor files.
 // =====================================================================================
 #include "EditorApp.h"
@@ -406,12 +406,12 @@ namespace acheron::editor
         }
 
         content::ImportedScene imp{};
-        if (gltfPath == "demo")
+        if (gltfPath == "sample")
         {
             const std::filesystem::path tmpGltf = std::filesystem::temp_directory_path() / "acheron_t22_5_cli_source.gltf";
-            if (!anim::writeDemoRetargetSourceGltf(tmpGltf.string()))
+            if (!anim::writeSampleRetargetSourceGltf(tmpGltf.string()))
             {
-                ACH_LOG_ERROR("Retarget", "RETARGET_ERROR: failed to synthesize demo glTF");
+                ACH_LOG_ERROR("Retarget", "RETARGET_ERROR: failed to synthesize sample glTF");
                 return;
             }
             imp = m_assets->importGltf(tmpGltf.string());
@@ -509,129 +509,5 @@ namespace acheron::editor
     }
 
     // =================================================================================
-    // Visual Demo: --retarget-demo (Hero walking with retargeted clip from another glTF)
     // =================================================================================
-    void EditorApp::createRetargetDemoScene()
-    {
-        m_scene.clear();
-        m_selected = ecs::kNullEntity;
-        auto& assets = *m_assets;
-
-        const EntityId env = m_scene.createEntity("Environment");
-        auto& ec = m_scene.registry().emplace<EnvironmentComponent>(env);
-        ec.ambientIntensity = 0.55f;
-        ec.fogDensity       = 0.0f;
-        ec.volumetricFog    = false;
-        ec.volumetricClouds = false;
-
-        const EntityId sun = createLight(LightType::Directional);
-        m_scene.name(sun) = "Sun";
-        m_scene.transform(sun).position = { 0.0f, 10.0f, 0.0f };
-        m_scene.transform(sun).rotation = Quat::fromEulerDegrees({ 34.0f, 120.0f, 0.0f });
-        m_scene.registry().get<LightComponent>(sun).color     = { 1.0f, 0.95f, 0.88f };
-        m_scene.registry().get<LightComponent>(sun).intensity = 3.4f;
-
-        // Checkered studio floor at y = 0 + crisp distance ruler bars along +Z so planted foot placement is unmistakable!
-        content::MaterialAsset floorMat{};
-        floorMat.name             = "Retarget Floor";
-        floorMat.baseColor        = { 0.72f, 0.72f, 0.74f };
-        floorMat.roughness        = 0.75f;
-        floorMat.uvScale          = 20.0f;
-        floorMat.baseColorTexture.id = assets.checkerTexture;
-        const u64 floorMatId = assets.addMaterial("generated://retarget-demo/floor", floorMat);
-
-        const EntityId floor = createPrimitive("Studio Floor", assets.plane, floorMatId);
-        m_scene.transform(floor).position = { 0.0f, 0.0f, 0.0f };
-        m_scene.transform(floor).scale    = { 40.0f, 1.0f, 40.0f };
-
-        content::MaterialAsset wallMat{};
-        wallMat.name      = "Retarget Backdrop";
-        wallMat.baseColor = { 0.14f, 0.15f, 0.17f };
-        wallMat.roughness = 0.9f;
-        const u64 wallMatId = assets.addMaterial("generated://retarget-demo/backdrop", wallMat);
-        const EntityId backdrop = createPrimitive("Backdrop", assets.cube, wallMatId);
-        m_scene.transform(backdrop).position = { -3.5f, 3.0f, 0.5f };
-        m_scene.transform(backdrop).scale    = { 0.2f, 6.0f, 18.0f };
-
-        // High-contrast ruler tick bars flush with the floor every 0.5 m along Z!
-        content::MaterialAsset tickMat{};
-        tickMat.name      = "Floor Tick";
-        tickMat.baseColor = { 0.92f, 0.52f, 0.12f };
-        tickMat.roughness = 0.5f;
-        const u64 tickMatId = assets.addMaterial("generated://retarget-demo/tick", tickMat);
-        for (i32 k = -4; k <= 10; ++k)
-        {
-            const f32 z = static_cast<f32>(k) * 0.5f;
-            const EntityId bar = createPrimitive(std::format("FloorTick_{}", k), assets.cube, tickMatId);
-            m_scene.transform(bar).position = { 0.0f, 0.002f, z };
-            m_scene.transform(bar).scale    = { 1.4f, 0.004f, 0.025f };
-        }
-
-        // Generate synthetic glTF (Mixamo 1.5x tall, T-pose, Z-up + cm scale, 2 spines), import & retarget onto Hero!
-        const std::filesystem::path tmpGltf = std::filesystem::temp_directory_path() / "acheron_t22_5_demo_source.gltf";
-        u64 retargetClipId = 0;
-        if (anim::writeDemoRetargetSourceGltf(tmpGltf.string()))
-        {
-            const content::ImportedScene imp = assets.importGltf(tmpGltf.string());
-            std::error_code ecRm;
-            std::filesystem::remove(tmpGltf, ecRm);
-            const u64 creatureSkelId = content::AssetDatabase::idFromPath(world::kCreatureSkeleton);
-            if (!assets.skeleton(creatureSkelId)) (void)world::loadBuiltinCreature(assets, creatureSkelId);
-            const content::SkeletonAsset* heroSkel = assets.skeleton(creatureSkelId);
-
-            if (imp.ok && !imp.skeletons.empty() && !imp.animClips.empty() && heroSkel)
-            {
-                const content::SkeletonAsset* srcSkel = assets.skeleton(imp.skeletons.front());
-                const content::AnimClipAsset* srcClip = assets.animClip(imp.animClips.front());
-                if (srcSkel && srcClip)
-                {
-                    const anim::BoneMap srcMap = anim::suggestBoneMap(*srcSkel);
-                    const anim::BoneMap dstMap = anim::suggestBoneMap(*heroSkel);
-                    anim::RetargetOptions opt{};
-                    opt.footIk            = true;
-                    opt.lockPlantedFeet   = true;
-                    opt.clampFeetToGround = true;
-                    opt.compressOutput    = true;
-                    opt.outputClipName    = "Hero_RetargetedMixamoWalk";
-                    content::AnimClipAsset outClip{};
-                    anim::RetargetReport rep{};
-                    if (anim::retargetClip(*srcSkel, srcMap, *srcClip, *heroSkel, dstMap, opt, outClip, &rep) && rep.ok)
-                    {
-                        ACH_LOG_INFO("RetargetDemo",
-                            "Retargeted MixamoTallWalk (1.5x T-pose Z-up) -> Hero: scale={:.3f}, slide {:.2f}->{:.2f} cm/step, pen {:.2f}->{:.2f} mm",
-                            rep.scaleRatio,
-                            rep.beforeCorrection.meanSlideMetersPerStep * 100.0f, rep.afterCorrection.meanSlideMetersPerStep * 100.0f,
-                            rep.beforeCorrection.maxPenetrationMeters * 1000.0f, rep.afterCorrection.maxPenetrationMeters * 1000.0f);
-                        retargetClipId = assets.addAnimClip("demo://retarget/hero_walk", std::move(outClip));
-                    }
-                }
-            }
-        }
-
-        // Spawn the Hero (creature, no cape so arms & legs silhouette cleanly from the side) at z = -0.5 facing +Z!
-        const EntityId hero = world::spawnCreature(m_scene, assets, { 0.0f, 0.0f, -0.5f }, 0.0f, false, false);
-        if (auto* n = m_scene.registry().tryGet<NameComponent>(hero)) n->name = "Hero (Retargeted Walk)";
-        if (retargetClipId)
-        {
-            for (EntityId c : skinnedEntitiesOf(m_scene, hero))
-            {
-                auto& sk = m_scene.registry().get<SkinnedMeshComponent>(c);
-                sk.clip.id      = retargetClipId;
-                sk.useAnimGraph = false;
-                sk.playing      = true;
-                sk.animTime     = 0.0f;
-            }
-        }
-        m_scene.updateTransforms();
-
-        // Side-view camera perpendicular to the walk direction (+Z goes left->right in the image).
-        for (ViewportPane& vp : m_viewports)
-        {
-            vp.camera.position = { 2.65, 0.88, -0.05 };
-            vp.camera.yaw      = -kHalfPi;
-            vp.camera.pitch    = -0.05f;
-            vp.cameraCut       = true;
-        }
-        if (m_options.playFrames == 0) m_options.playFrames = 1000000;
-    }
 }

@@ -3,7 +3,7 @@
 // noise & vortex forces, previous-frame depth-buffer collisions, GPU event append queues,
 // alive compaction, live GPU bounds reduction, GPU top-N particle light selection,
 // order-independent froxel fog splatting, and ExecuteIndirect lit/soft-depth billboard,
-// flipbook (motion-vector blended), ribbon/trail, and mesh rendering (T14.1 + T14.2).
+// flipbook (motion-vector blended), ribbon/trail, and mesh rendering.
 // =====================================================================================
 #include "ParticleLighting.hlsli"
 
@@ -16,16 +16,16 @@ static const uint kPartFlagLit          = 1u;     // emitter receives scene ligh
 static const uint kPartFlagAdditive     = 2u;     // additive emissive blend (fire / sparks)
 static const uint kPartFlagFogCoupled   = 4u;     // participates in froxel volumetric fog coupling
 static const uint kPartFlagLitFeatureOn = 8u;     // RenderSettings::litParticles master switch
-static const uint kPartFlagSpray        = 16u;    // T12.3 waterfall spray geometry (streak + mist puff)
-static const uint kPartFlagFeaturesOn   = 32u;    // T14.2 RenderSettings::particleFeatures master switch
-static const uint kPartFlagCollision    = 64u;    // T14.2 GPU depth-buffer collisions
-static const uint kPartFlagVortex       = 128u;   // T14.2 vortex force active
-static const uint kPartFlagFlipbook     = 256u;   // T14.2 flipbook atlas active
-static const uint kPartFlagRibbonTrail  = 512u;   // T14.2 per-particle trail active
-static const uint kPartFlagRibbonFixed  = 1024u;  // T14.2 ribbon sample sideVec is explicit half-blade vector
-static const uint kPartFlagMesh         = 2048u;  // T14.2 mesh particle (DrawIndexedIndirect)
-static const uint kPartFlagEmitLights   = 4096u;  // T14.2 emitter contributes to GPU particle lights
-static const uint kPartFlagEffect       = 8192u;  // T25.5 layer of an effect: its own program moved it and wrote its looks
+static const uint kPartFlagSpray        = 16u;    // waterfall spray geometry (streak + mist puff)
+static const uint kPartFlagFeaturesOn   = 32u;    // RenderSettings::particleFeatures master switch
+static const uint kPartFlagCollision    = 64u;    // GPU depth-buffer collisions
+static const uint kPartFlagVortex       = 128u;   // vortex force active
+static const uint kPartFlagFlipbook     = 256u;   // flipbook atlas active
+static const uint kPartFlagRibbonTrail  = 512u;   // per-particle trail active
+static const uint kPartFlagRibbonFixed  = 1024u;  // ribbon sample sideVec is explicit half-blade vector
+static const uint kPartFlagMesh         = 2048u;  // mesh particle (DrawIndexedIndirect)
+static const uint kPartFlagEmitLights   = 4096u;  // emitter contributes to GPU particle lights
+static const uint kPartFlagEffect       = 8192u;  // layer of an effect: its own program moved it and wrote its looks
 
 // Particle froxel accumulation grid (80x45x32 over the same frustum as the fog grid, 32 B / cell = 3.52 MiB).
 // Layout per cell (8 uints, fixed-point unsigned atomics -> order-independent sum):
@@ -54,7 +54,7 @@ struct GpuParticle  // 48 bytes
     uint   pad;  // ParticleTrail: low 16 = ring head, high 16 = sample count
 };
 
-struct ParticleLook  // T25.5: how a particle is drawn now
+struct ParticleLook  // how a particle is drawn now
 {
     float3 color;
     float  alpha;
@@ -107,7 +107,7 @@ struct ParticleCB  // 464 bytes (must match ParticleSystem.cpp)
     uint     particleFogUav;
     uint     emitterIndex;
     uint     emitterBoundsUav;
-    // T14.2 fields (224 bytes)
+    // Fields (224 bytes)
     float4   collisionParams;  // x = bounce, y = friction, z = killChance, w = thickness
     float4   vortexAxisStr;    // xyz = normalized axis, w = vortexStrength
     float4   vortexParams;     // x = pull, y = radius, z = falloff, w = curlFrequency
@@ -131,7 +131,6 @@ struct ParticleCB  // 464 bytes (must match ParticleSystem.cpp)
     uint     meshBaseVertex;
     uint     lightCandUav;
     uint     lightCandCountUav;
-    // T25.5
     uint     valuesSrv;        // numbers of an effect layer
     uint     lookBuf;          // UAV in the simulation, SRV when drawing: uint4 per particle
     float    trailSeconds;
@@ -201,7 +200,7 @@ float3 CurlNoiseAnalytic(float3 p, float t)
     return float3(a.y - b.z, a.z - b.x, a.x - b.y);
 }
 
-// T14.2: divergence-free 3D curl noise from our procedurally generated tiled 32^3 volume.
+// divergence-free 3D curl noise from our procedurally generated tiled 32^3 volume.
 float3 SampleCurlNoise(float3 worldPos, float t)
 {
     if ((g_Part.flags & kPartFlagFeaturesOn) != 0u && g_Part.curlTexSrv != kInvalidIndex)
@@ -273,7 +272,7 @@ float4 ParticleForegroundFog(float2 uv, float3 worldPos, float viewZ)
 }
 
 // Unified particle lighting: reuses SunShadow (VSM/CSM), CloudShadow, TerrainShadow,
-// clustered lights with LocalShadow (T9.1 local VSM) + AreaLight, and DiffuseAmbient (DDGI + sky).
+// clustered lights with LocalShadow (local VSM) + AreaLight, and DiffuseAmbient (DDGI + sky).
 void EvaluateParticleLighting(float3 worldPos, float3 n, float3 viewDir, float2 screenPx, float viewZ,
                               out float3 sunIrr, out float3 localAmb)
 {
@@ -323,7 +322,7 @@ float3 RandomConeDir(inout uint rng)
 }
 
 #ifdef ACHERON_EFFECT
-// ---- T25.5: what the program of an effect layer is made with ----------------------------
+// ---- What the program of an effect layer is made with ----------------------------
 struct FxEntity
 {
     float3 at, right, up, forward, speed, moved;
@@ -594,7 +593,7 @@ void ParticleSimCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint 
         RWByteAddressBuffer args              = ResourceDescriptorHeap[g_Part.drawArgsUav];
 
         GpuParticle p = parts[id.x];
-        p.position -= g_Part.originShift.xyz;  // T10.1
+        p.position -= g_Part.originShift.xyz;
         const float dt = g_Part.simParams.x;
         const bool featuresOn = (g_Part.flags & kPartFlagFeaturesOn) != 0u;
         const bool isTrail    = featuresOn && ((g_Part.flags & kPartFlagRibbonTrail) != 0u) && g_Part.ribbonBufUav != kInvalidIndex;
@@ -660,7 +659,7 @@ void ParticleSimCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint 
                     }
                     else
                     {
-                        // T14.2: spawn from incoming GPU event append queue!
+                        // Spawn from incoming GPU event append queue!
                         const uint evIdx = ticket - g_Part.emitBudget;
                         ByteAddressBuffer evIn = ResourceDescriptorHeap[g_Part.readEventSrv];
                         const uint off = 16u + evIdx * 32u;
@@ -716,7 +715,7 @@ void ParticleSimCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint 
                 const float3 curl = SampleCurlNoise(p.position + g_Part.curlOrigin.xyz, g_Part.speedParams.z) * g_Part.simParams.y;
                 float3 accel = g_Part.gravityDrag.xyz + curl;
 
-                // T14.2: Vortex force (tangential swirl + inward radial pull with smooth falloff)
+                // Vortex force (tangential swirl + inward radial pull with smooth falloff)
                 if (featuresOn && (g_Part.flags & kPartFlagVortex) != 0u)
                 {
                     const float3 rel = p.position - g_Part.emitterPos.xyz;
@@ -735,7 +734,7 @@ void ParticleSimCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint 
                 p.position += p.velocity * dt;
 #endif
 
-                // T14.2: GPU depth-buffer collisions against previous frame's reversed-Z depth
+                // GPU depth-buffer collisions against previous frame's reversed-Z depth
                 if (featuresOn && (g_Part.flags & kPartFlagCollision) != 0u && g_Part.prevDepthSrv != kInvalidIndex)
                 {
                     const float4 clip = mul(float4(p.position, 1.0), g_View.prevViewProj);
@@ -819,7 +818,7 @@ void ParticleSimCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint 
                     }
                 }
 
-                // T14.2: update per-particle trail ring buffer
+                // Update per-particle trail ring buffer
                 if (isTrail && p.age < p.maxLife)
                 {
                     RWStructuredBuffer<RibbonSample> trails = ResourceDescriptorHeap[g_Part.ribbonBufUav];
@@ -850,7 +849,7 @@ void ParticleSimCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint 
                         const float3 delta = p.position - prevS.pos;
                         const float dist = length(delta);
                         const float3 tangent = dist > 1e-4 ? (delta / dist) : (length(p.velocity) > 1e-4 ? normalize(p.velocity) : prevS.sideVec);
-                        // T25.5: a trail of an effect lasts for a time, however slow it is: its samples are spread over it.
+                        // A trail of an effect lasts for a time, however slow it is: its samples are spread over it.
                         const bool effect = (g_Part.flags & kPartFlagEffect) != 0u;
                         const bool another = effect ? count < 2u || trails[baseIdx + (head + kTrailSamples - 1u) % kTrailSamples].age >= g_Part.trailSeconds / float(kTrailSamples - 2u) : dist >= 0.045;
                         if (another)
@@ -878,7 +877,7 @@ void ParticleSimCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint 
                 }
             }
 
-            // T14.2: GPU event emission (1=OnDeath, 2=OnCollision, 3=OverLifetime)
+            // GPU event emission (1=OnDeath, 2=OnCollision, 3=OverLifetime)
             if (featuresOn && g_Part.writeEventUav != kInvalidIndex && g_Part.eventTrigger != 0u)
             {
                 bool trigger = false;
@@ -944,7 +943,7 @@ void ParticleSimCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint 
     }
 }
 
-// ---- T14.2: GPU Particle Lights (Gather + Copy + Top-N Bitonic Select with Rank Fade) --
+// ---- GPU Particle Lights (Gather + Copy + Top-N Bitonic Select with Rank Fade) --
 // push: [1] candCount UAV
 [numthreads(1, 1, 1)]
 void ParticleLightClearCS()
@@ -1084,7 +1083,7 @@ void ParticleLightSelectCS(uint gi : SV_GroupIndex)
     }
 }
 
-// ---- T14.1: Order-independent particle froxel fog accumulation -------------------------
+// ---- Order-independent particle froxel fog accumulation -------------------------
 [numthreads(64, 1, 1)]
 void ParticleFogClearCS(uint3 id : SV_DispatchThreadID)
 {
@@ -1260,7 +1259,7 @@ void ParticleFogSplatCS(uint3 id : SV_DispatchThreadID)
     SplatParticleToFog(p.position, look.size, look.alpha, look.color, (g_Part.flags & kPartFlagAdditive) != 0u);
 }
 
-// T14.2: splat ribbon samples into the unified T14.1 froxel fog buffer.
+// Splat ribbon samples into the unified froxel fog buffer.
 [numthreads(64, 1, 1)]
 void RibbonFogSplatCS(uint3 id : SV_DispatchThreadID)
 {
@@ -1287,9 +1286,9 @@ struct ParticleVSOut
     float2 uv           : TEXCOORD0;
     float4 color        : COLOR0;          // rgb = albedo (lit) or emissive (unlit), a = alpha * fade * share
     float  viewZ        : VIEWZ;
-    float3 sunLight     : TEXCOORD1;       // T14.1: shadowed sun irradiance (per-vertex)
-    float3 localAmb     : TEXCOORD2;       // T14.1: clustered local lights + DDGI/sky ambient (per-vertex)
-    float4 fogData      : TEXCOORD3;       // T14.1: rgb = foreground fog inscatter, a = transmittance
+    float3 sunLight     : TEXCOORD1;       // shadowed sun irradiance (per-vertex)
+    float3 localAmb     : TEXCOORD2;       // clustered local lights + DDGI/sky ambient (per-vertex)
+    float4 fogData      : TEXCOORD3;       // rgb = foreground fog inscatter, a = transmittance
     float3 worldPos     : TEXCOORD4;
     float4 animData     : TEXCOORD5;       // x = rotAngle, y = lifeT, z = age, w = ribbonEdgeFade
 };
@@ -1313,7 +1312,7 @@ ParticleVSOut ParticleVS(uint vertexId : SV_VertexID, uint instanceId : SV_Insta
     const float3 camRight = float3(g_View.view[0][0], g_View.view[1][0], g_View.view[2][0]);
     const float3 camUp    = float3(g_View.view[0][1], g_View.view[1][1], g_View.view[2][1]);
     const float3 camFwd   = g_View.cameraForward.xyz;
-    // T25.5: a sprite of an effect turns as a whole
+    // A sprite of an effect turns as a whole
     float3 quadX = camRight, quadY = camUp;
     const bool turned = (g_Part.flags & kPartFlagEffect) != 0u && look.stretch <= 0.0;
     if (turned)
@@ -1427,7 +1426,7 @@ float SmokePuffDensity(float2 d, float rotAngle, out float2 normalPerturb)
     return saturate(radial * billow);
 }
 
-// T14.2: Flipbook atlas sampling with motion-vector frame blending (zero tile bleeding).
+// Flipbook atlas sampling with motion-vector frame blending (zero tile bleeding).
 float4 SampleFlipbookMotionBlended(float2 localUv, float lifeT, float age, out float2 normalPerturb)
 {
     const uint cols  = max(g_Part.flipbookDims & 0xFFFFu, 1u);
@@ -1566,7 +1565,7 @@ ParticleOut ParticlePS(ParticleVSOut i)
     return o;
 }
 
-// ---- T14.2: Ribbon & Particle Trail Rendering ------------------------------------------
+// ---- Ribbon & Particle Trail Rendering ------------------------------------------
 static const uint  kRibbonEnd[6]  = { 0, 0, 1, 0, 1, 1 };
 static const float kRibbonSide[6] = { -1, 1, 1, -1, 1, -1 };
 
@@ -1752,7 +1751,7 @@ ParticleOut RibbonPS(ParticleVSOut i)
     return o;
 }
 
-// ---- T14.2: GPU-Indirect Mesh Particles (3D Spin + Unified T14.1 Lighting & Fog) -------
+// ---- GPU-Indirect Mesh Particles (3D Spin + Unified Lighting & Fog) -------
 struct MeshParticleVSOut
 {
     float4 position : SV_Position;
@@ -1878,7 +1877,7 @@ ParticleOut MeshParticlePS(MeshParticleVSOut i)
     return o;
 }
 
-// ---- Weighted blended OIT (T8.3 option) ------------------------------------------------
+// ---- Weighted blended OIT (option) ------------------------------------------------
 struct OitOut
 {
     float4 accum  : SV_Target0;

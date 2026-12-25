@@ -1,6 +1,5 @@
 #pragma once
-// AcheronScript for entity classes (T21.3): a class whose logic is the path of a .achscript file. The language is described in
-// Docs/Gameplay/Phase21.md.
+// AcheronScript for entity classes: a class whose logic is the path of a .achscript file. The language is described in
 #include <Acheron/Core/Json.h>
 #include <Acheron/Entity/EntityRuntime.h>
 #include <Acheron/Script/LogicGraph.h>
@@ -38,7 +37,7 @@ namespace acheron::script
     // False when the entity does not run this graph, or its program is not watched.
     bool graphTrace(const entity::EntityRuntime& runtime, ecs::EntityId e, std::string_view path, GraphTrace& out);
 
-    // T25.8: what a script's call means to the other computers of a game.
+    // What a script's call means to the other computers of a game.
     enum class NetKind : u8
     {
         None,     // nothing, or it changes something that is sent anyway
@@ -60,5 +59,5 @@ namespace acheron::script
     [[nodiscard]] std::string scriptTemplate(const std::string& className);
 
     void checkScripts(content::AssetDatabase& assets, const std::function<void(bool, const char*)>& check);
-    void checkLibrary(content::AssetDatabase& assets, const std::function<void(bool, const char*)>& check);  // T21.5: Content/Classes/Library
+    void checkLibrary(content::AssetDatabase& assets, const std::function<void(bool, const char*)>& check);  // Content/Classes/Library
 }

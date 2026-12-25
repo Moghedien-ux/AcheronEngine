@@ -691,7 +691,7 @@ namespace acheron::physics
     u32 collide(const Shape& a, const Shape& b, f32 margin, Manifold (&out)[kMostManifolds], f32 sink)
     {
         using enum Shape::Kind;
-        if (a.fromAbove || b.fromAbove)  // T25.7
+        if (a.fromAbove || b.fromAbove)
         {
             if (sink < 0.0f) return 0;
             Shape sa = a, sb = b;

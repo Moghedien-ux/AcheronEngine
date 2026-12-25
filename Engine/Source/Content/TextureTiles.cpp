@@ -1,4 +1,4 @@
-// T10.7: per-tile residency of very large textures (the rest of the class is in TextureStreamer.cpp).
+// per-tile residency of very large textures (the rest of the class is in TextureStreamer.cpp).
 #include <Acheron/Content/TextureStreamer.h>
 #include <Acheron/Gfx/CommandList.h>
 #include <Acheron/Core/Logger.h>

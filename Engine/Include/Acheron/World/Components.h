@@ -14,7 +14,7 @@ namespace acheron::anim
 {
     struct Pose;
     struct AnimRuntimeState;
-    struct FaceState;  // T26.7
+    struct FaceState;
     struct AnimRuntimeHandle
     {
         std::unique_ptr<AnimRuntimeState> ptr;
@@ -42,7 +42,7 @@ namespace acheron::anim
     struct RagdollRuntimeHandle
     {
         std::unique_ptr<RagdollRuntime> ptr;
-        bool prepared{ false };  // T16.6: the bodies of its mesh are worked out when it appears (27 ms for a creature), not at the first blow
+        bool prepared{ false };  // the bodies of its mesh are worked out when it appears (27 ms for a creature), not at the first blow
 
         RagdollRuntimeHandle() noexcept;
         ~RagdollRuntimeHandle() noexcept;
@@ -79,11 +79,11 @@ namespace acheron::world
 
     struct TransformComponent
     {
-        DVec3 position{ 0.0, 0.0, 0.0 };  // T10.1: double, relative to the parent
+        DVec3 position{ 0.0, 0.0, 0.0 };  // double, relative to the parent
         Quat rotation{ Quat::identity() };
         Vec3 scale{ 1.0f, 1.0f, 1.0f };
         Mat4 world{};           // derived each frame by Scene::updateTransforms(); float translation (mm far from the origin)
-        DVec3 worldPosition{};  // T10.1: derived, exact world translation (the renderer uses this, not world's)
+        DVec3 worldPosition{};  // derived, exact world translation (the renderer uses this, not world's)
 
         [[nodiscard]] Mat4 local() const noexcept { return Mat4::trs(position.toFloat(), rotation, scale); }  // float translation (Scene re-derives it in double)
     };
@@ -95,18 +95,18 @@ namespace acheron::world
         AssetRef material{};
         bool castShadows{ true };
         bool visible{ true };
-        bool impostor{ false };        // T10.6: far away, an octahedral impostor stands in for the mesh (uniform scale only)
-        f32 impostorDetail{ 1.0f };    // T10.6: scales the swap distance (1 = where an atlas texel covers a render pixel)
-        u64 garmentBody{ 0 };          // T23.2, runtime: remainder body mesh when a garment was split off this entity (0 = unsplit)
-        bool hiddenHere{ false };      // T25.3, runtime: the editor does not draw it
-        u64 shown{ 0 };                // T23.3, runtime: drawn in place of the mesh while clothes cover parts of it; ~0 = nothing
-        u64 materialShown{ 0 };        // T26.9, runtime: in place of the material, on a screen that shows something
-        u64 posedAs{ 0 };              // T26.9, runtime: a copy on a menu's stage has the pose of this entity of the game (EntityId::pack)
+        bool impostor{ false };        // far away, an octahedral impostor stands in for the mesh (uniform scale only)
+        f32 impostorDetail{ 1.0f };    // scales the swap distance (1 = where an atlas texel covers a render pixel)
+        u64 garmentBody{ 0 };          // runtime: remainder body mesh when a garment was split off this entity (0 = unsplit)
+        bool hiddenHere{ false };      // runtime: the editor does not draw it
+        u64 shown{ 0 };                // runtime: drawn in place of the mesh while clothes cover parts of it; ~0 = nothing
+        u64 materialShown{ 0 };        // runtime: in place of the material, on a screen that shows something
+        u64 posedAs{ 0 };              // runtime: a copy on a menu's stage has the pose of this entity of the game (EntityId::pack)
     };
 
     enum class LightType : i32 { Directional = 0, Point = 1, Spot = 2, Rect = 3, Disk = 4 };
 
-    enum class LightLife : i32 { Steady = 0, Flame, Pulse, Faulty, Own };  // T26.8, World/LightPattern.h
+    enum class LightLife : i32 { Steady = 0, Flame, Pulse, Faulty, Own };  // World/LightPattern.h
 
     struct LightComponent
     {
@@ -116,14 +116,14 @@ namespace acheron::world
         f32 range{ 12.0f };
         f32 innerConeDegrees{ 20.0f };
         f32 outerConeDegrees{ 30.0f };
-        // T9.9 rectangle / disk: metres, times the entity's x / y scale; shines along +z. Intensity = candela along the
+        // Rectangle / disk: metres, times the entity's x / y scale; shines along +z. Intensity = candela along the
         // normal, so the size changes the softness, not the light on a distant wall. A mesh on the same entity or a direct
         // child counts as the visible source: its glow is not added again through GI and rough highlights.
         f32 width{ 2.0f };
         f32 height{ 1.0f };
         bool twoSided{ false };
-        bool castShadows{ true };      // directional: CSM/VSM; spot/point: local VSM slot (64 max) when RenderSettings::localLightShadows (T9.1)
-        // T26.8 point and spot lights: a picture they throw, and a lamp as it was measured
+        bool castShadows{ true };      // directional: CSM/VSM; spot/point: local VSM slot (64 max) when RenderSettings::localLightShadows
+        // Point and spot lights: a picture they throw, and a lamp as it was measured
         AssetRef pattern{};            // spot: across its cone, upright as the entity; point: all around it (longitude, latitude)
         bool wholePicture{ false };    // spot: a pyramid with the picture's edges instead of a round cone
         f32 patternScale{ 1.0f };      // times it is repeated
@@ -143,12 +143,12 @@ namespace acheron::world
         f32 fovDegrees{ 60.0f };
         f32 nearPlane{ 0.05f };
         bool primary{ true };
-        i32 priority{ 0 };         // T21.5: above 0 the game is seen through it, the highest wins (World/GameCamera.h)
+        i32 priority{ 0 };         // above 0 the game is seen through it, the highest wins (World/GameCamera.h)
         f32 blendSeconds{ 0.8f };  // to get there and back
-        i32 player{ 0 };           // T25.7: for player 1 .. 4 only; 0 = for all
-        bool flat{ false };        // T25.7: no perspective, as in drawn 2D (a very long lens, far behind where it stands)
+        i32 player{ 0 };           // for player 1 .. 4 only; 0 = for all
+        bool flat{ false };        // no perspective, as in drawn 2D (a very long lens, far behind where it stands)
         f32 flatHeight{ 12.0f };   // m from the lower to the upper edge of the picture
-        // T14.4: physical bokeh depth of field (off by default: zero passes, previous image and cost)
+        // Physical bokeh depth of field (off by default: zero passes, previous image and cost)
         bool dofEnabled{ false };
         f32 dofFocusDistance{ 10.0f };     // metres
         f32 dofFStop{ 2.8f };              // aperture f-number (f/1.0 .. f/22)
@@ -162,7 +162,7 @@ namespace acheron::world
         std::string dofFocusEntity;        // optional entity name: autofocus tracks its distance along view forward
     };
 
-    // ---- T26.9: a picture that lives, on the entity's mesh (Render/LivePictures.h) ----------------
+    // ---- A picture that lives, on the entity's mesh (Render/LivePictures.h) ----------------
     enum class ScreenShows : i32 { Camera = 0, Film, Other };
 
     struct ScreenComponent
@@ -183,7 +183,7 @@ namespace acheron::world
         f32 reach{ 40.0f };                // m: from further away it keeps its last picture
     };
 
-    // ---- Phase 16 (T16.3): reusable trauma-based deterministic camera shake ------------
+    // ---- Reusable trauma-based deterministic camera shake ------------
     struct CameraShakeComponent
     {
         f32 trauma{ 0.0f };                // [0, 1] current shake energy; decays linearly, applied quadratically (trauma^2)
@@ -194,7 +194,7 @@ namespace acheron::world
         f32 maxOffset{ 0.14f };            // max camera-local translation offset at trauma = 1 (metres)
         f32 frequency{ 22.0f };            // smooth noise oscillation speed (Hz)
         u32 seed{ 1337u };                 // deterministic noise seed
-        f32 vibration{ 0.7f };             // T26.13: how much of it gamepads feel
+        f32 vibration{ 0.7f };             // how much of it gamepads feel
         bool enabled{ true };
 
         // Runtime state (not serialized)
@@ -214,10 +214,10 @@ namespace acheron::world
         // Approximate free surface at world XZ, including sea level.
         [[nodiscard]] f32 waveHeight(f64 x, f64 z, f32 seconds) const;
     };
-    // T14.5: 3D LUT color-grading presets and selectable tone-mapping curve.
+    // 3D LUT color-grading presets and selectable tone-mapping curve.
     enum class ColorGradePreset : i32 { Neutral = 0, WarmSunset = 1, ColdStorm = 2, Custom = 3 };
     enum class TonemapCurve : i32 { Aces = 0, Filmic = 1 };
-    // T7.7: dynamic weather states (Clear -> Cloudy -> Overcast -> Rain -> Storm).
+    // Dynamic weather states (Clear -> Cloudy -> Overcast -> Rain -> Storm).
     enum class WeatherState : i32 { Clear = 0, Cloudy = 1, Overcast = 2, Rain = 3, Storm = 4 };
 
     struct EnvironmentComponent
@@ -227,13 +227,13 @@ namespace acheron::world
         Vec3 ground{ 0.26f, 0.23f, 0.20f };
         f32 ambientIntensity{ 0.6f };
         f32 exposureEV{ 0.0f };
-        f32 localShadows{ 0.25f };         // T20.2: how far dark regions come up to the middle, 0..1
+        f32 localShadows{ 0.25f };         // how far dark regions come up to the middle, 0..1
         f32 localHighlights{ 0.2f };       //        and how far bright ones come down
         Vec3 fogColor{ 0.68f, 0.76f, 0.88f };
         f32 fogDensity{ 0.0025f };
         f32 shadowDistance{ 120.0f };
 
-        // ---- Phase 4: physical atmosphere (Hillaire 2020) + volumetric height fog ----
+        // ---- Physical atmosphere (Hillaire 2020) + volumetric height fog ----
         bool physicalSky{ true };          // sky, sky light and aerial perspective from the atmosphere model
         f32 skyLightIntensity{ 1.0f };     // scales sky ambient (used instead of ambientIntensity with the physical sky)
         f32 rayleighScale{ 1.0f };         // air density (bluer / redder skies)
@@ -249,7 +249,7 @@ namespace acheron::world
         f32 fogNoise{ 0.45f };             // animated density variation
         f32 volumetricRange{ 96.0f };      // metres covered by the froxel grid (analytic fog beyond)
 
-        // ---- Phase 5: volumetric cloud layer (needs the physical sky) ----
+        // ---- Volumetric cloud layer (needs the physical sky) ----
         bool volumetricClouds{ true };
         f32 cloudCoverage{ 0.45f };        // share of the weather map that forms clouds (0 clear .. 1 overcast)
         f32 cloudType{ 0.5f };             // 0 stratus, 0.5 cumulus, 1 towering cumulus
@@ -259,23 +259,23 @@ namespace acheron::world
         f32 cloudDetail{ 0.35f };          // edge erosion by the detail noise (0 smooth .. 1 wispy)
         f32 cloudWindSpeed{ 12.0f };       // m/s
         f32 cloudWindHeading{ 30.0f };     // degrees: 0 = towards +x, 90 = towards +z
-        f32 godRayDensity{ 0.004f };       // T20.1: extinction (1/m) of the mist that shows shafts of sunlight, the same at any height; 0 = none
+        f32 godRayDensity{ 0.004f };       // extinction (1/m) of the mist that shows shafts of sunlight, the same at any height; 0 = none
         f32 godRayRange{ 60.0f };          // metres from the camera
         f32 cloudShadowStrength{ 1.0f };   // how much clouds dim the sun on the ground
         f32 cloudAmbient{ 1.0f };          // sky light on the clouds
-        f32 cirrusCoverage{ 0.4f };        // T7.3: share of the sky under the 2D cirrus layer at ~9 km (0 = off)
-        f32 cirrusWind{ 25.0f };           // T7.3: cirrus drift (m/s) along cloudWindHeading
+        f32 cirrusCoverage{ 0.4f };        // share of the sky under the 2D cirrus layer at ~9 km (0 = off)
+        f32 cirrusWind{ 25.0f };           // cirrus drift (m/s) along cloudWindHeading
 
-        // ---- Phase 7: time of day (T7.1). Off = the directional light's own rotation drives the sun ----
+        // ---- Time of day. Off = the directional light's own rotation drives the sun ----
         bool timeOfDayEnabled{ false };    // astronomical sun from the fields below
         f32 timeOfDay{ 14.0f };            // local solar hours, 0..24
         f32 dayLengthMinutes{ 24.0f };     // real minutes per 24 h at play speed 1
         f32 latitude{ 45.0f };             // degrees north
         f32 dayOfYear{ 172.0f };           // 1..365 (172 = June solstice)
-        f32 moonBrightness{ 1.0f };        // T20.2: 1 = as made for the engine's exposure, 0 = no moonlight
-        f32 nightSkyGlow{ 1.0f };          // T20.2: light of the sky without a moon
+        f32 moonBrightness{ 1.0f };        // 1 = as made for the engine's exposure, 0 = no moonlight
+        f32 nightSkyGlow{ 1.0f };          // light of the sky without a moon
 
-        // ---- Phase 14 (T14.5): color grading (32^3 3D LUT), filmic curve, physical exposure & lens ----
+        // ---- Color grading (32^3 3D LUT), filmic curve, physical exposure & lens ----
         // All defaults keep the exact previous ACES image and zero extra passes.
         ColorGradePreset colorGradePreset{ ColorGradePreset::Neutral };
         TonemapCurve tonemapCurve{ TonemapCurve::Aces };
@@ -312,15 +312,15 @@ namespace acheron::world
         f32 vignetteSmoothness{ 0.45f };   // Vignette edge softness
         f32 filmGrainIntensity{ 0.0f };    // Post-TAA film grain (0 = off; deterministic-stable)
 
-        // ---- Phase 7 (T7.7): dynamic weather system (off by default -> authored fields untouched) ----
+        // ---- Dynamic weather system (off by default -> authored fields untouched) ----
         bool weatherEnabled{ false };
         WeatherState weatherState{ WeatherState::Clear };
         f32 weatherTransitionSeconds{ 15.0f };
-        reflect::AssetRef weatherKind;     // T26.1: a kind of the project (.achweather); empty = weatherState
-        f32 weatherVolume{ 1.0f };         // T26.1: of rain, wind and thunder
+        reflect::AssetRef weatherKind;     // a kind of the project (.achweather); empty = weatherState
+        f32 weatherVolume{ 1.0f };         // of rain, wind and thunder
     };
 
-    // T26.1: one kind of weather after the other while the game runs. Belongs to the entity with the Environment, or any other.
+    // One kind of weather after the other while the game runs. Belongs to the entity with the Environment, or any other.
     struct WeatherCycleComponent
     {
         std::vector<reflect::AssetRef> kinds;  // each comes once in every round; one that is there twice comes twice
@@ -328,10 +328,10 @@ namespace acheron::world
         bool enabled{ true };
     };
 
-    // T14.5: applies Neutral, WarmSunset or ColdStorm grading values onto `env` (single source of truth).
+    // Applies Neutral, WarmSunset or ColdStorm grading values onto `env` (single source of truth).
     void applyColorGradePreset(EnvironmentComponent& env, ColorGradePreset preset) noexcept;
 
-    // ---- Phase 7: local fog volume (T7.9), injected into the froxel fog --------------------
+    // ---- Local fog volume, injected into the froxel fog --------------------
     enum class FogVolumeShape : i32 { Box = 0, Sphere = 1 };
 
     struct FogVolumeComponent
@@ -362,10 +362,10 @@ namespace acheron::world
         bool originCaptured{ false };
     };
 
-    // ---- Phase 3: Skeletal Animation (Blend Spaces + State Machine + IK) --------------
+    // ---- Skeletal Animation (Blend Spaces + State Machine + IK) --------------
     enum class IkSolverType : i32 { TwoBone = 0, Fabrik = 1 };
 
-    // T21.6 / T22.1: a clip on top of the pose: a stance, persistent/additive layer, or one-shot action.
+    // / a clip on top of the pose: a stance, persistent/additive layer, or one-shot action.
     struct AnimLayer
     {
         enum Slot : u32 { Stance, Action, Layer, OneShot };
@@ -377,21 +377,21 @@ namespace acheron::world
         f32 before{ -1.0f };      // time in the frame before
         f32 rate{ 1.0f };
         f32 weight{ 0.0f };
-        f32 targetWeight{ 1.0f }; // T22.1: overall weight multiplier (0..1; 1.0 = exact T21.6 behavior)
+        f32 targetWeight{ 1.0f }; // overall weight multiplier (0..1; 1.0 = exact behavior)
         f32 fadeIn{ 0.10f }, fadeOut{ 0.18f };  // seconds
         bool leaving{ false }, stays{ false };  // stays: keeps its last frame
-        u8 blendMode{ 0 };        // T22.1: 0 = Override, 1 = Additive
-        u64 referenceClip{ 0 };   // T22.1: additive reference clip (0 = frame 0 of `clip` or rest pose)
+        u8 blendMode{ 0 };        // 0 = Override, 1 = Additive
+        u64 referenceClip{ 0 };   // additive reference clip (0 = frame 0 of `clip` or rest pose)
         f32 referenceTime{ 0.0f };
         bool referenceFromRest{ false };
-        std::string maskName;     // T22.1: optional named BoneMask (empty = use `bone` branch)
-        // T26.4 (anim::bendMove): between these seconds of the clip its way is bent so that it ends there
+        std::string maskName;     // optional named BoneMask (empty = use `bone` branch)
+        // (anim::bendMove): between these seconds of the clip its way is bent so that it ends there
         bool bent{ false }, bentTurn{ false };
         DVec3 bentAt{};
         f32 bentYaw{ 0.0f }, bentFrom{ 0.0f }, bentTo{ 0.0f };
         bool operator==(const AnimLayer&) const = default;
     };
-    // T21.6: a second hand on something that hangs on another bone (AttachToBoneComponent).
+    // A second hand on something that hangs on another bone (AttachToBoneComponent).
     struct AnimGrip
     {
         i32 hand{ -1 }, holder{ -1 };
@@ -400,7 +400,7 @@ namespace acheron::world
         f32 weight{ 1.0f };
         bool operator==(const AnimGrip&) const = default;
     };
-    // T22.3: a hand, foot or the head that goes to a place (HandleGoalComponent).
+    // A hand, foot or the head that goes to a place (HandleGoalComponent).
     struct AnimGoal
     {
         i32 upper{ -1 }, middle{ -1 }, end{ -1 };  // upper < 0: the head, which looks there
@@ -415,7 +415,7 @@ namespace acheron::world
                    place.z == o.place.z && turn.x == o.turn.x && turn.y == o.turn.y && turn.z == o.turn.z && turn.w == o.turn.w;
         }
     };
-    // T21.6: a blow that turns a bone out of the pose; a spring brings it back.
+    // A blow that turns a bone out of the pose; a spring brings it back.
     struct AnimJolt
     {
         i32 bone{ -1 };
@@ -427,7 +427,7 @@ namespace acheron::world
     {
         AssetRef skeleton{};
         AssetRef clip{};          // optional single-clip override (when useAnimGraph is false)
-        AssetRef animGraph{};     // T22.4: .achanimgraph asset (when useAnimGraph is true)
+        AssetRef animGraph{};     // achanimgraph asset (when useAnimGraph is true)
         bool useAnimGraph{ true };
         f32 speedParam{ 0.5f };   // drives 1D/2D blend spaces (0 = idle, 0.5 = walk, 1.0 = run)
         f32 directionParam{ 0.0f };
@@ -442,14 +442,14 @@ namespace acheron::world
         std::string ikTipBone{ "ForearmR" };
         u32 ikChainLength{ 3 };
         bool showSkeleton{ false };
-        bool lookAtEnabled{ false };           // T13.6: chest, neck, head and eyes turn to a place
+        bool lookAtEnabled{ false };           // chest, neck, head and eyes turn to a place
         Vec3 lookAtTarget{ 0.0f, 1.5f, 2.0f };  // model space
         f32 lookAtWeight{ 1.0f };
-        bool inertialBlend{ true };            // T22.1: Bollo GDC 2018 inertialization on graph state transitions
+        bool inertialBlend{ true };            // Bollo GDC 2018 inertialization on graph state transitions
 
         // Runtime pose / GPU palette (not serialized)
-        std::vector<std::pair<u32, f32>> morphs;  // T13.6: what the clips ask of the mesh's targets
-        std::vector<std::pair<u32, f32>> curves;  // T22.1: sampled named float curves (hash -> value)
+        std::vector<std::pair<u32, f32>> morphs;  // what the clips ask of the mesh's targets
+        std::vector<std::pair<u32, f32>> curves;  // sampled named float curves (hash -> value)
         f32 animTime{ 0.0f };
         u32 currentState{ 0 };
         u32 prevState{ 0 };
@@ -458,34 +458,34 @@ namespace acheron::world
         f32 transitionDuration{ 0.0f };
         bool inTransition{ false };
         std::vector<Mat4> skinMatrices;
-        static constexpr u32 kOnlyPose = 0x80000000u;               // T26.12: in poseRevision: no other pose has this number
-        u32 poseRevision{ 0 };                                      // T26.12: another one when the matrices were written; 0 = nobody counts
-        u8 raysEvery{ 1 };                                          // T26.12: frames between changes of its shape for ray tracing
-        bool poseStays{ false };                                    // T26.12: this pose is shown for several frames
-        ecs::EntityId poseOf{ ecs::kNullEntity };                   // T26.12: the mesh of the same character whose pose this one copies
-        ecs::EntityId poseFrom{ ecs::kNullEntity };                 // T26.12: far away: the mesh of another character that is seen with this one's place (poseShown)
-        f32 lodNearer{ 1.0f };                                      // T26.12: others that show its pose are this much closer
+        static constexpr u32 kOnlyPose = 0x80000000u;               // in poseRevision: no other pose has this number
+        u32 poseRevision{ 0 };                                      // another one when the matrices were written; 0 = nobody counts
+        u8 raysEvery{ 1 };                                          // frames between changes of its shape for ray tracing
+        bool poseStays{ false };                                    // this pose is shown for several frames
+        ecs::EntityId poseOf{ ecs::kNullEntity };                   // the mesh of the same character whose pose this one copies
+        ecs::EntityId poseFrom{ ecs::kNullEntity };                 // far away: the mesh of another character that is seen with this one's place (poseShown)
+        f32 lodNearer{ 1.0f };                                      // others that show its pose are this much closer
         std::vector<Vec3> boneModelPositions;
-        std::vector<Mat4> boneModelMatrices;                        // T16.3: model-space bone transforms for weapon/socket attachment
-        std::shared_ptr<const anim::Pose> givenPose;                // T16.2: somebody else worked out the pose (updateHeroes); replaces clip and graph
-        std::vector<std::pair<std::string, f32>> firedEvents;       // T16.3: AnimEvents crossed during the current frame
+        std::vector<Mat4> boneModelMatrices;                        // model-space bone transforms for weapon/socket attachment
+        std::shared_ptr<const anim::Pose> givenPose;                // somebody else worked out the pose (updateHeroes); replaces clip and graph
+        std::vector<std::pair<std::string, f32>> firedEvents;       // AnimEvents crossed during the current frame
         struct StateEvent { std::string state; std::string layer; bool entered{ true }; };
-        std::vector<StateEvent> stateEvents;                        // T22.4: state enter/exit events fired this frame
-        std::string pendingGraphStateJson;                          // T22.4: saved-game graph state applied on next bind
-        std::vector<std::pair<std::string, f32>> pendingGraphParams;// T22.4: params set before first graph bind
-        std::vector<AnimLayer> layers;                              // T21.6 / T22.1: stances, override/additive layers and one-shot actions
-        std::vector<AnimGrip> grips;                                // T21.6: made anew every frame from AttachToBoneComponent
-        std::vector<AnimGoal> goals;                                // T22.3: made anew every frame from HandleGoalComponent
-        AnimJolt jolt;                                              // T21.6
-        f32 hold{ 0.0f };                                           // T21.6: seconds it stands still (hit stop)
-        Vec3 rootMotionDeltaPos{ 0, 0, 0 };                         // T22.1: root motion extracted this frame (character local)
-        Quat rootMotionDeltaRot{ Quat::identity() };                // T22.1: root motion yaw rotation extracted this frame
+        std::vector<StateEvent> stateEvents;                        // state enter/exit events fired this frame
+        std::string pendingGraphStateJson;                          // saved-game graph state applied on next bind
+        std::vector<std::pair<std::string, f32>> pendingGraphParams;// params set before first graph bind
+        std::vector<AnimLayer> layers;                              // / stances, override/additive layers and one-shot actions
+        std::vector<AnimGrip> grips;                                // made anew every frame from AttachToBoneComponent
+        std::vector<AnimGoal> goals;                                // made anew every frame from HandleGoalComponent
+        AnimJolt jolt;
+        f32 hold{ 0.0f };                                           // seconds it stands still (hit stop)
+        Vec3 rootMotionDeltaPos{ 0, 0, 0 };                         // root motion extracted this frame (character local)
+        Quat rootMotionDeltaRot{ Quat::identity() };                // root motion yaw rotation extracted this frame
         struct Animated { u32 curve{ 0 }; f32 before{ 0.0f }; bool now{ false }; };
-        std::vector<Animated> animated;                             // T22.2: fields of components that a curve moves, and what they were
-        anim::AnimRuntimeHandle animRuntime;                        // T22.1: zero-alloc cursors, inertial state & scratch poses
+        std::vector<Animated> animated;                             // fields of components that a curve moves, and what they were
+        anim::AnimRuntimeHandle animRuntime;                        // zero-alloc cursors, inertial state & scratch poses
     };
 
-    // ---- Phase 23 (T23.1): Dynamic Bones (CPU XPBD secondary motion on skeleton chains) --
+    // ---- Dynamic Bones (CPU XPBD secondary motion on skeleton chains) --
     struct DynamicBonesComponent
     {
         std::string groups;             // serialized DynamicBoneGroup array (JSON); edited via Inspector UI
@@ -499,10 +499,10 @@ namespace acheron::world
 
         // Runtime simulation state (not serialized; resets to null on copy -> no shared mutable state)
         anim::DynamicBonesRuntimeHandle runtime;
-        bool suppressedByCloth{ false };  // T23.2: paused while GPU cloth owns this garment at close range
+        bool suppressedByCloth{ false };  // paused while GPU cloth owns this garment at close range
     };
 
-    // ---- T23.4: a character whose body gives way to blows, falls as things fall, and stands up again (Anim/Ragdoll.h) --
+    // ---- A character whose body gives way to blows, falls as things fall, and stands up again (Anim/Ragdoll.h) --
     struct RagdollComponent
     {
         bool enabled{ true };
@@ -516,7 +516,7 @@ namespace acheron::world
         anim::RagdollRuntimeHandle runtime;
     };
 
-    // ---- T26.4: bodies in the world (Anim/BodyPlacement.h). On a skinned mesh or on the character it belongs to -------
+    // ---- Bodies in the world (Anim/BodyPlacement.h). On a skinned mesh or on the character it belongs to -------
     struct FeetComponent
     {
         bool enabled{ true };
@@ -544,7 +544,7 @@ namespace acheron::world
         bool inReach{ false };
     };
 
-    // T26.7: a face that speaks, blinks and looks about (Anim/Face.h). On a character or on its mesh.
+    // A face that speaks, blinks and looks about (Anim/Face.h). On a character or on its mesh.
     struct FaceHandle  // a copy of a face begins anew
     {
         std::shared_ptr<anim::FaceState> ptr;
@@ -573,7 +573,7 @@ namespace acheron::world
         FaceHandle state;               // runtime
     };
 
-    // ---- Phase 3: Terrain (chunked heightfield + splatmap + sculpting) -----------------
+    // ---- Terrain (chunked heightfield + splatmap + sculpting) -----------------
     enum class TerrainBrushMode : i32
     {
         Raise = 0,
@@ -585,7 +585,7 @@ namespace acheron::world
         PaintRock = 6,
         PaintDirt = 7,
         PaintSnow = 8,
-        Hole = 9,      // T26.10: large terrains only
+        Hole = 9,      // large terrains only
         FillHole = 10,
     };
 
@@ -610,7 +610,7 @@ namespace acheron::world
         f32 brushRadius{ 6.0f };
         f32 brushStrength{ 4.0f };
         bool castShadows{ true };
-        TerrainMegatexture megatexture{ TerrainMegatexture::Off };  // T10.7: baked colour (+ normals at half the size) over the whole terrain
+        TerrainMegatexture megatexture{ TerrainMegatexture::Off };  // baked colour (+ normals at half the size) over the whole terrain
 
         // Runtime heightfield, 4-layer RGBA splatmap & generated chunk meshes
         std::vector<f32> heights;
@@ -625,7 +625,7 @@ namespace acheron::world
         i32 megatextureApplied{ -1 };    // setting the material was last built for
     };
 
-    // ---- T11.1: Large terrain (streamed tile pyramid, 0.5 m samples) -------------------
+    // ---- Large terrain (streamed tile pyramid, 0.5 m samples) -------------------
     enum class LargeTerrainSize : i32 { Km2 = 0, Km4 = 1, Km8 = 2, Km16 = 3 };
 
     struct LargeTerrainComponent
@@ -637,10 +637,10 @@ namespace acheron::world
         f32 erosion{ 1.0f };
         f32 detail{ 1.0f };
         f32 snowLine{ 1000.0f };      // m
-        std::string heightmap{};      // T16.8: files below the project, see TerrainSettings
+        std::string heightmap{};      // files below the project, see TerrainSettings
         std::string layerMap{};
         f32 roughness{ 0.9f };
-        f32 snowDepth{ 0.22f };       // m, T11.6: near the camera snow lies on the ground this deep and keeps footprints
+        f32 snowDepth{ 0.22f };       // m, near the camera snow lies on the ground this deep and keeps footprints
         f32 mudDepth{ 0.06f };        // m, the same for bare earth
         f32 trailLifetime{ 600.0f };  // s until a print is full again (ten times as fast in full snowfall), 0 = never
         bool castShadows{ true };
@@ -659,13 +659,13 @@ namespace acheron::world
         bool editsLoaded{ false };
     };
 
-    // ---- Phase 11 (T11.2): a road on the large terrain ----------------------------------
+    // ---- A road on the large terrain ----------------------------------
     // It runs through this entity's children in order; a child's x scale widens the road there.
     enum class RoadSurface : i32 { Track = 0, Gravel, Cobbles, Asphalt };
     struct RiverComponent
     {
         f32 width{10}, depth{0.8f}, speed{1};
-        Vec3 absorption{ 0.32f, 0.075f, 0.035f };  // T16.8: per metre; the first river colours all water of a scene without an ocean
+        Vec3 absorption{ 0.32f, 0.075f, 0.035f };  // per metre; the first river colours all water of a scene without an ocean
         f32 crestGlow{ 1.0f };
     };
     struct LakeComponent { f32 radius{20}, level{}, depth{2}; };
@@ -681,7 +681,7 @@ namespace acheron::world
         bool enabled{ true };
     };
 
-    // ---- Phase 11 (T11.4): grass on the large terrain -------------------------------------
+    // ---- Grass on the large terrain -------------------------------------
     // Blades grow where the terrain's grass layer is, except on roads and steep ground. The first enabled one counts.
     struct GrassComponent
     {
@@ -699,7 +699,7 @@ namespace acheron::world
         Vec3 baseColor{ 0.055f, 0.095f, 0.025f };
         bool enabled{ true };
     };
-    // T16.8: pictures for the ground of the large terrain in place of the computed ones. Each layer takes the colour, normal, occlusion /
+    // Pictures for the ground of the large terrain in place of the computed ones. Each layer takes the colour, normal, occlusion /
     // roughness and height textures of a material, repeated every 2 m. Empty = computed. The first enabled one counts.
     struct GroundTexturesComponent
     {
@@ -714,7 +714,7 @@ namespace acheron::world
         f32 radius{ 0.6f };                     // m
     };
 
-    // ---- Phase 13 (T13.3): fur or hair as strands on the mesh of the same entity ---
+    // ---- Fur or hair as strands on the mesh of the same entity ---
     struct FurComponent
     {
         i32 strands{ 1000 };                    // thousands
@@ -725,7 +725,7 @@ namespace acheron::world
         f32 gravity{ 0.35f };                   // how far tips hang, in strand lengths
         f32 curl{ 0.16f };                      // how much tips part from each other
         f32 windStrength{ 1.0f };
-        bool simulate{ true };                  // T13.4: swings and gives way to wind and body
+        bool simulate{ true };                  // swings and gives way to wind and body
         f32 stiffness{ 34.0f };                 // 1/s: how fast a strand of 3 cm swings back
         f32 damping{ 0.4f };                    // 1 = comes back without swinging over
         f32 roughness{ 0.32f };                 // 0.15 = wet or silky, 0.5 = dull
@@ -734,7 +734,7 @@ namespace acheron::world
         bool enabled{ true };
     };
 
-    // T13.6: weights of the morph targets of this entity's mesh, on top of what the animation asks for.
+    // Weights of the morph targets of this entity's mesh, on top of what the animation asks for.
     struct MorphComponent
     {
         std::string weights;                    // "Smile 0.5; Blink L 1": set by hand, saved with the scene
@@ -743,7 +743,7 @@ namespace acheron::world
         std::vector<std::pair<u32, f32>> driven;  // by scripts; not saved. Hash of the name (content::morphHash), weight
     };
 
-    // T13.5 / T23.2: single source of truth for cloth & garment default simulation parameters.
+    // / single source of truth for cloth & garment default simulation parameters.
     inline constexpr f32 kClothDefaultPinned            = 0.03f;
     inline constexpr f32 kClothDefaultMaxDistance       = 0.30f;
     inline constexpr f32 kClothDefaultStretchStiffness  = 1.0f;
@@ -762,7 +762,7 @@ namespace acheron::world
     inline constexpr f32 kClothDefaultLodTransition     = 0.40f;   // s
     inline constexpr u32 kClothDefaultProxyMaxParticles = 512u;    // coarse proxy particle budget for high-poly garments (> kClothProxyTriggerParticles)
 
-    // T13.5: the mesh of this entity is cloth. Skinned meshes hang from the pose of their skeleton, others from their own place.
+    // The mesh of this entity is cloth. Skinned meshes hang from the pose of their skeleton, others from their own place.
     struct ClothComponent
     {
         f32 pinned{ kClothDefaultPinned };                     // without paint: this share of the height, from the top, does not hang
@@ -781,7 +781,7 @@ namespace acheron::world
         i32 steps{ kClothDefaultSteps };                       // simulation steps per 1/60 s
         bool enabled{ true };
         bool painting{ false };                                // set by the editor's brush: it keeps the shape of its pose meanwhile
-        // T23.2: clothing tool — recipe, per-vertex stiffness/distance paint, layers, proxy & far LOD fallback
+        // Clothing tool — recipe, per-vertex stiffness/distance paint, layers, proxy & far LOD fallback
         std::string garment;                                   // path to .achgarment recipe (optional; recipe is source of truth when set)
         std::string stiffnessPaint;                            // per-vertex 0..1 stiffness (64 steps, same encoding as paint)
         std::string distancePaint;                             // per-vertex 0..1 body distance mapped to [0, 0.15 m]
@@ -790,7 +790,7 @@ namespace acheron::world
         f32 lodDistance{ kClothDefaultLodDistance };           // m: beyond this, smoothly hand off to dynamic bones or plain animation (0 = always cloth)
         f32 lodTransition{ kClothDefaultLodTransition };       // s: smooth cross-fade duration for LOD & budget transitions
         i32 fallbackMode{ 0 };                                 // 0 = DynamicBones (when present, else plain), 1 = PlainAnimation
-        bool useProxy{ false };                                // simplify large meshes (> proxyMaxParticles) to a coarse simulation proxy (T13.5 cape keeps direct 1843p)
+        bool useProxy{ false };                                // simplify large meshes (> proxyMaxParticles) to a coarse simulation proxy (cape keeps direct 1843p)
         i32 proxyMaxParticles{ static_cast<i32>(kClothDefaultProxyMaxParticles) }; // coarse proxy particle budget (<= 2048)
         bool livePreview{ true };                              // keep simulating while painting in the Clothing tab
 
@@ -808,10 +808,10 @@ namespace acheron::world
         mutable bool cachedValid{ false };
     };
 
-    // ---- Phase 11 (T11.3): one kind of plant or rock that covers the large terrain by rules ---
+    // ---- One kind of plant or rock that covers the large terrain by rules ---
     // Species of one layer never stand inside each other; the first ones listed get their share of the places first.
     enum class BiomeLayer : i32 { Large = 0, Medium, Small };
-    // T11.3: keeps the ground around an entity free of biome species (camps, buildings, ruins).
+    // Keeps the ground around an entity free of biome species (camps, buildings, ruins).
     struct BiomeClearingComponent
     {
         f32 radius{ 12.0f };                    // m
@@ -839,13 +839,13 @@ namespace acheron::world
         f32 impostorDetail{ 1.0f };
         bool castShadows{ true };
         bool enabled{ true };
-        bool inWater{ false };                  // T16.8: may stand in rivers and lakes, as boulders do
-        // T16.8: more parts of the same plant (bark, leaves, twigs), each with its own material; the first one holds the trunk.
+        bool inWater{ false };                  // may stand in rivers and lakes, as boulders do
+        // More parts of the same plant (bark, leaves, twigs), each with its own material; the first one holds the trunk.
         AssetRef mesh2{}, material2{}, mesh3{}, material3{}, mesh4{}, material4{};
-        bool tree{ false };                     // bends in gusts like a tree (T11.5) and not like a blade; trees grown by the engine always do
+        bool tree{ false };                     // bends in gusts like a tree and not like a blade; trees grown by the engine always do
     };
 
-    // ---- Phase 3: Foliage (instanced GPU-culled scatter + wind sway) -------------------
+    // ---- Foliage (instanced GPU-culled scatter + wind sway) -------------------
     struct FoliageComponent
     {
         AssetRef mesh{};
@@ -862,10 +862,10 @@ namespace acheron::world
         f32 cullDistance{ 150.0f };
         u32 seed{ 42 };
         bool castShadows{ true };
-        bool impostor{ false };        // T10.6: octahedral impostors past the swap distance; the instances live on the GPU
-        f32 impostorDetail{ 1.0f };    // T10.6: scales the swap distance (1 = where an atlas texel covers a render pixel)
+        bool impostor{ false };        // octahedral impostors past the swap distance; the instances live on the GPU
+        f32 impostorDetail{ 1.0f };    // scales the swap distance (1 = where an atlas texel covers a render pixel)
 
-        // T25.3: placed with the brush in place of scattered; `places` holds them (Foliage.h)
+        // Placed with the brush in place of scattered; `places` holds them (Foliage.h)
         bool painted{ false };
         std::string places;
         f32 trunkRadius{ 0.0f };       // m at size 1; more than 0: characters and rays do not pass
@@ -873,15 +873,15 @@ namespace acheron::world
         f32 spacing{ 1.5f };           // m, of the brush
         bool hiddenHere{ false };      // runtime: the editor does not draw it
 
-        // Runtime cached instance transforms: translation relative to instanceOrigin (T10.1)
+        // Runtime cached instance transforms: translation relative to instanceOrigin
         std::vector<Mat4> instanceWorlds;
         DVec3 instanceOrigin{};
         u64 generatedHash{ 0 };
-        u32 revision{ 0 };             // T10.6: counts changes of instanceWorlds
+        u32 revision{ 0 };             // counts changes of instanceWorlds
         bool dirty{ true };
     };
 
-    // ---- Phase 3: GPU Particle System --------------------------------------------------
+    // ---- GPU Particle System --------------------------------------------------
     enum class EmitterShape : i32 { Point = 0, Sphere = 1, Box = 2, Cone = 3 };
     enum class ParticleRibbonMode : i32 { None = 0, EmitterStrip = 1, ParticleTrail = 2 };
     enum class ParticleEventTrigger : i32 { None = 0, OnDeath = 1, OnCollision = 2, OverLifetime = 3 };
@@ -908,7 +908,7 @@ namespace acheron::world
         bool playing{ true };
         EmitterShape shape{ EmitterShape::Cone };
         f32 shapeRadius{ 0.35f };
-        // T14.1: lit & volumetric fog-coupled particles
+        // Lit & volumetric fog-coupled particles
         bool lit{ true };             // non-additive particles receive sun (VSM/CSM), clustered lights, DDGI ambient & self-shadow
         f32 phaseG{ 0.45f };          // Henyey-Greenstein forward scattering anisotropy (-0.8..0.9)
         f32 selfShadow{ 0.85f };      // optical-depth self-shadow strength across emitter bounds
@@ -916,7 +916,7 @@ namespace acheron::world
         bool injectFog{ false };      // inject smoke density / fire emission into froxel volumetric fog (sparse sparks show the coarse cells: leave it off)
         f32 fogDensity{ 1.0f };       // volumetric fog density / emission scale (0..4)
         f32 prewarmSeconds{ 0.0f };   // initial analytical pre-warm duration (0 = start empty)
-        // T14.2: ribbons/trails, depth collisions, 3D curl/vortex, particle lights, events, flipbooks, mesh particles
+        // ribbons/trails, depth collisions, 3D curl/vortex, particle lights, events, flipbooks, mesh particles
         ParticleRibbonMode ribbonMode{ ParticleRibbonMode::None };
         f32 ribbonBladeLength{ 0.0f };   // > 0 in EmitterStrip mode: two-point sword-edge ribbon along local +Y
         f32 ribbonUvScale{ 0.5f };       // texture repeats per metre of arc length (zero stretch under speed change)
@@ -955,7 +955,7 @@ namespace acheron::world
         u32 pendingBurst{ 0 };
     };
 
-    // ---- T25.5: plays a particle effect (.achfx) ----
+    // ---- Plays a particle effect (.achfx) ----
     struct EffectComponent
     {
         AssetRef effect{};
@@ -969,7 +969,7 @@ namespace acheron::world
         std::shared_ptr<vfx::EffectState> state;
     };
 
-    // ---- Phase 8 (T8.4): deferred decal (box projector: entity transform = box, projects along local -y) ----
+    // ---- Deferred decal (box projector: entity transform = box, projects along local -y) ----
     enum class DecalBlendMode : i32 { AlphaBlend = 0, Multiply = 1 };
     enum class DecalPattern : i32 { Round = 0, RadialCracks = 1 };
 
@@ -986,32 +986,32 @@ namespace acheron::world
         f32 maxAngleDegrees{ 70.0f };    // angle fade: surfaces steeper than this vs the projection axis get none
         f32 edgeFade{ 0.2f };
         bool affectDynamic{ false };     // false: skips skinned / dynamic rigid-body instances
-        bool bakeIntoTerrain{ true };    // T11.2: a decal that stays still and does not glow becomes part of a large terrain's virtual texture
+        bool bakeIntoTerrain{ true };    // a decal that stays still and does not glow becomes part of a large terrain's virtual texture
         bool enabled{ true };
-        DecalPattern pattern{ DecalPattern::Round }; // T16.3: Round splat or RadialCracks charred scorch + cooling glowing fissures
+        DecalPattern pattern{ DecalPattern::Round }; // Round splat or RadialCracks charred scorch + cooling glowing fissures
     };
 
-    // ---- Phase 3: Physics (Rigid Bodies + Colliders + Character Controller) ------------
+    // ---- Physics (Rigid Bodies + Colliders + Character Controller) ------------
     enum class RigidBodyType : i32 { Static = 0, Dynamic = 1, Kinematic = 2 };
-    enum class ColliderShape : i32 { Box = 0, Sphere = 1, Capsule = 2, Hull = 3, Mesh = 4 };  // T25.1: hull and mesh of a mesh asset
+    enum class ColliderShape : i32 { Box = 0, Sphere = 1, Capsule = 2, Hull = 3, Mesh = 4 };  // hull and mesh of a mesh asset
 
-    // T25.7: what moves only in a plane, as in games seen from the side.
+    // What moves only in a plane, as in games seen from the side.
     enum class MotionPlane : i32 { Free = 0, AcrossX = 1, AcrossZ = 2 };  // AcrossX: x and up, z stays; AcrossZ: z and up, x stays
 
     struct RigidBodyComponent
     {
         RigidBodyType bodyType{ RigidBodyType::Dynamic };
-        f32 mass{ 1.0f };              // T25.1: 0 = from its size and what it is made of
+        f32 mass{ 1.0f };              // 0 = from its size and what it is made of
         f32 linearDamping{ 0.04f };
         f32 angularDamping{ 0.08f };
         f32 restitution{ 0.35f };
         f32 friction{ 0.55f };
         bool useGravity{ true };
         bool freezeRotation{ false };
-        bool floats{ true };           // T25.2: water carries it, as much as it is lighter than water
+        bool floats{ true };           // water carries it, as much as it is lighter than water
         f32 waterDrag{ 1.0f };         // times what a thing of its shape has
         Vec3 massOffset{ 0, 0, 0 };    // the middle of mass, from where its colliders put it; lower: it does not tip over
-        MotionPlane plane{ MotionPlane::Free };  // T25.7
+        MotionPlane plane{ MotionPlane::Free };
 
         // Runtime state
         Vec3 linearVelocity{ 0, 0, 0 };   // of its middle of mass
@@ -1030,14 +1030,14 @@ namespace acheron::world
         f32 height{ 1.8f };
         Vec3 offset{ 0.0f, 0.0f, 0.0f };
         bool isTrigger{ false };
-        // T25.1. A collider below a rigid body that has none of its own belongs to that body.
+        // A collider below a rigid body that has none of its own belongs to that body.
         reflect::AssetRef mesh{};      // of hull and mesh; empty: the mesh this entity is drawn with
         u32 layer{ 0 };                // physics::PhysicsRules
         std::string material{};        // empty: friction and restitution of the body
-        bool fromAbove{ false };       // T25.7: holds only what comes down on it: a platform to jump through
+        bool fromAbove{ false };       // holds only what comes down on it: a platform to jump through
     };
 
-    // T25.1: holds two bodies together. The first is the one this entity belongs to, the second `other` or, if it is empty, the world.
+    // Holds two bodies together. The first is the one this entity belongs to, the second `other` or, if it is empty, the world.
     enum class JointKind : i32 { Fixed = 0, Hinge = 1, Slider = 2, Ball = 3, Distance = 4 };
 
     struct JointComponent
@@ -1068,7 +1068,7 @@ namespace acheron::world
         f32 force{ 0.0f };             // N now
     };
 
-    // T25.1: pushes what is inside the trigger volume of its entity.
+    // Pushes what is inside the trigger volume of its entity.
     enum class ForceZoneKind : i32 { Wind = 0, Pull = 1, Whirl = 2 };
 
     struct ForceZoneComponent
@@ -1078,13 +1078,13 @@ namespace acheron::world
         f32 strength{ 20.0f };         // m/s2 where it is strongest; below 0 the other way
         f32 falloff{ 0.0f };           // 0: the same everywhere, 1: nothing at the rim
         f32 drag{ 0.0f };              // 1/s, slows down what is inside
-        f32 airSpeed{ -1.0f };         // T26.3: m/s for plants, cloth, hair, effects. Below 0: 0.6 of the strength
+        f32 airSpeed{ -1.0f };         // m/s for plants, cloth, hair, effects. Below 0: 0.6 of the strength
         bool everyMass{ true };        // false: strength is a force in N, light things fly farther
         bool characters{ true };
         bool enabled{ true };
     };
 
-    // ---- Phase 25 (T25.2): parts that make a body a vehicle -----------------------------
+    // ---- Parts that make a body a vehicle -----------------------------
     // Any body can have them, on itself or on its children, in any number: a car is a body with four wheels, a boat one with a thruster
     // and a rudder, a glider one with wings. Levers are moved by scripts (`drive`), by C++, or by the player.
     enum class Lever : i32 { None = 0, Throttle, Brake, HandBrake, Steer, Pitch, Roll };
@@ -1212,13 +1212,13 @@ namespace acheron::world
         f32 sprintMultiplier{ 1.75f };
         f32 jumpSpeed{ 6.5f };
         f32 gravity{ -19.6f };
-        f32 walkSpeed{ 0.0f };         // T16.2: with Ctrl held; 0 = no walking
+        f32 walkSpeed{ 0.0f };         // with Ctrl held; 0 = no walking
         f32 acceleration{ 18.0f };     // 1/s: how fast it reaches the wished speed
         f32 turnSpeedDegrees{ 0.0f };  // per second; 0 = turns at once
         bool enablePlayerInput{ true };
-        bool swims{ true };            // T25.2: in water up to its chest it swims; off: it walks on the bottom
+        bool swims{ true };            // in water up to its chest it swims; off: it walks on the bottom
         f32 swimSpeed{ 0.5f };         // share of its speed
-        i32 player{ 0 };               // T25.7: whose keys or pad it listens to, 0 .. 3
+        i32 player{ 0 };               // whose keys or pad it listens to, 0 .. 3
         MotionPlane plane{ MotionPlane::Free };
 
         // Runtime state
@@ -1235,30 +1235,30 @@ namespace acheron::world
         // Movement asked for by code (m/s, world space); keys win while they are pressed.
         Vec3 aiMove{ 0, 0, 0 };
         bool aiJump{ false };
-        // T21.5: what it stands on (nothing for terrain and moving bodies), and where on it
+        // What it stands on (nothing for terrain and moving bodies), and where on it
         EntityId ground{ ecs::kNullEntity };
         Vec3 groundOffset{};
         Quat groundRotation{};
-        // T21.6: asked for by code
+        // Asked for by code
         f32 hold{ 0.0f };              // seconds it stands still (hit stop)
         Vec3 dash{ 0, 0, 0 };          // a way in metres that it covers within dashSeconds, fast at first; wins over keys
         f32 dashSeconds{ 0.0f }, dashLeft{ 0.0f };
         bool facing{ false };          // it looks along faceYaw and walks sideways and backwards
         f32 faceYaw{ 0.0f };
         bool rooted{ false };          // it does not walk or jump, whatever keys and code ask for
-        f32 down{ 0.0f };              // T23.4: seconds; somebody else moves it, nothing bumps into its capsule
-        f32 carried{ 0.0f };           // T26.4: seconds; a bent move (anim::bendMove) moves it, neither weight nor walls do
-        // T22.1: root motion accumulated by AnimSystem, consumed in SimPhysics::stepCharacters
+        f32 down{ 0.0f };              // seconds; somebody else moves it, nothing bumps into its capsule
+        f32 carried{ 0.0f };           // seconds; a bent move (anim::bendMove) moves it, neither weight nor walls do
+        // Root motion accumulated by AnimSystem, consumed in SimPhysics::stepCharacters
         Vec3 rootMotionMove{ 0, 0, 0 };
         f32 rootMotionYaw{ 0.0f };
-        // T26.11: where it is wanted, for clips that follow or lead it
+        // Where it is wanted, for clips that follow or lead it
         Vec3 wish{ 0, 0, 0 };          // m/s, world space, by keys or code
         f32 wishTurn{ 0.0f };          // rad to where it should look
         f32 wishLeft{ 0.0f };          // seconds this still holds; 0 = nobody steps this controller
         f32 led{ 0.0f };               // seconds; clips move and turn it, its own speed over the ground is only told
     };
 
-    // T25.8: the network moves this entity, or a part of it. Made while a game on several computers runs, never saved.
+    // The network moves this entity, or a part of it. Made while a game on several computers runs, never saved.
     struct NetworkComponent
     {
         enum class Role : u8
@@ -1273,7 +1273,7 @@ namespace acheron::world
         DVec3 liesAt{};
     };
 
-    // T25.7: the camera of a player, on the entity with its Character Controller. One picture for each player that has one; two and more
+    // The camera of a player, on the entity with its Character Controller. One picture for each player that has one; two and more
     // share the screen. Game/Players.h.
     enum class CameraRigKind : i32 { ThirdPerson = 0, FirstPerson = 1, TopDown = 2, SideView = 3 };
 
@@ -1303,7 +1303,7 @@ namespace acheron::world
         struct Run { bool placed{ false }; DVec3 at{}; Vec3 ahead{}; f32 yaw{ 0 }, pitch{ 0 }, zoom{ 1 }, near_{ 1 }; } run;
     };
 
-    // T25.7: a picture that stands in the world, cut out along what is opaque in it. World/Sprites.h.
+    // A picture that stands in the world, cut out along what is opaque in it. World/Sprites.h.
     enum class SpriteFacing : i32 { Fixed = 0, Camera = 1, Upright = 2 };
 
     struct SpriteComponent
@@ -1335,7 +1335,7 @@ namespace acheron::world
         u64 solidMesh{ 0 };            // runtime
     };
 
-    // T21.6: hangs an entity on a bone of the character it belongs to: a weapon in the hand, a lamp on the belt.
+    // Hangs an entity on a bone of the character it belongs to: a weapon in the hand, a lamp on the belt.
     struct AttachToBoneComponent
     {
         std::string bone{ "HandR" };
@@ -1348,7 +1348,7 @@ namespace acheron::world
         f32 gripWeight{ 1.0f };
     };
 
-    // T22.3: a hand, a foot or the head of a character goes to where this entity is: a lever, a ladder rung, the second grip of a staff.
+    // A hand, a foot or the head of a character goes to where this entity is: a lever, a ladder rung, the second grip of a staff.
     struct HandleGoalComponent
     {
         std::string handle{ "HandL" };  // the bone: a hand, a foot, or the head, which looks at it
@@ -1361,7 +1361,7 @@ namespace acheron::world
         bool told{ false };
     };
 
-    // T23.3: clothes or armour on a character. The body they cover is not drawn.
+    // Clothes or armour on a character. The body they cover is not drawn.
     struct EquipmentComponent
     {
         bool hideCovered{ true };
@@ -1369,7 +1369,7 @@ namespace acheron::world
         std::string hides;             // a bone group of the rig that is hidden as a whole, like the hand in a gauntlet
     };
 
-    // T21.6: what hits: a capsule that follows its entity and is swept from frame to frame while its window is open.
+    // What hits: a capsule that follows its entity and is swept from frame to frame while its window is open.
     struct HitVolumeComponent
     {
         Vec3 from{ 0, 0, 0 }, to{ 0, 1, 0 };
@@ -1387,14 +1387,14 @@ namespace acheron::world
         } run;
     };
 
-    // T21.6: next to a skinned mesh: hits find its limbs, as capsules made from the skin weights. Without it a character is one capsule.
+    // Next to a skinned mesh: hits find its limbs, as capsules made from the skin weights. Without it a character is one capsule.
     struct HurtBodyComponent
     {
         bool enabled{ true };
         f32 inflate{ 0.02f };          // m
     };
 
-    // T21.6: named values with an upper end and a way back, and what changes them for a while (World/Combat.h).
+    // Named values with an upper end and a way back, and what changes them for a while (World/Combat.h).
     struct AttributesComponent
     {
         std::string list{ "health 100" };  // "health 100; stamina 60 +20 after 0.8": name, most, per second, seconds of rest before that
@@ -1409,12 +1409,12 @@ namespace acheron::world
         } run;
     };
 
-    // T16.2: turns the movement of a CharacterController into the pose of the creature below it (World/Hero.h).
+    // Turns the movement of a CharacterController into the pose of the creature below it (World/Hero.h).
     struct HeroComponent
     {
         bool footIk{ true };       // feet find the ground, hips give way
         f32 lean{ 1.0f };          // how much the body leans into speed and turns
-        f32 demoHeading{ 0.0f };   // degrees; where the --hero-demo route starts out to
+        f32 routeHeading{ 0.0f };   // degrees; where its route starts out to
 
         struct Foot
         {
@@ -1439,18 +1439,18 @@ namespace acheron::world
             Vec3 look{ 0, 0, 1 };
             Foot feet[2];          // right, left
             std::shared_ptr<anim::Pose> pose;
-            f32 way{ 0.0f }, back{ 0.0f };       // T21.6: radians from where it looks to where it goes; 1 = backwards
-            EntityId lock{ ecs::kNullEntity };   // T21.6: its camera keeps this in view
-            // T22.4: cached parameter handles into the hero's AnimGraphPlayer (zero string lookup per frame)
+            f32 way{ 0.0f }, back{ 0.0f };       // radians from where it looks to where it goes; 1 = backwards
+            EntityId lock{ ecs::kNullEntity };   // its camera keeps this in view
+            // Cached parameter handles into the hero's AnimGraphPlayer (zero string lookup per frame)
             struct ParamSlot { u64 graphId{ 0 }; u32 rev{ 0 }; u32 idx{ kInvalidIndex }; };
             std::array<ParamSlot, 8> paramSlots{};
         } run;
     };
 
-    // ---- Phase 3: Spatial Audio (XAudio2 + X3DAudio) -----------------------------------
+    // ---- Spatial Audio (XAudio2 + X3DAudio) -----------------------------------
     struct AudioSourceComponent
     {
-        AssetRef sound{};      // T25.6: a sound says by itself how it is heard; without one the clip is played as the fields below say
+        AssetRef sound{};      // a sound says by itself how it is heard; without one the clip is played as the fields below say
         AssetRef clip{};
         f32 volume{ 0.8f };
         f32 pitch{ 1.0f };
@@ -1466,11 +1466,11 @@ namespace acheron::world
         bool playing{ false };
         f32 currentOcclusion{ 0.0f };
         f32 currentGain{ 0.0f };
-        std::vector<std::pair<std::string, f32>> numbers;        // T25.6: for the curves of the sound
+        std::vector<std::pair<std::string, f32>> numbers;        // for the curves of the sound
         std::vector<std::pair<std::string, std::string>> words;  // for its cases; asked when it starts
     };
 
-    // ---- Phase 25 (T25.6): places that sound, and steps ---------------------------------
+    // ---- Places that sound, and steps ---------------------------------
     enum class ZoneShape : u32 { Box, Sphere, Everywhere };
     enum class ZoneReverb : u32 { Keep, Dry, SmallRoom, Room, Hall, Church, Cave, Forest, Pipe, Own };
     struct SoundZoneComponent
@@ -1490,7 +1490,7 @@ namespace acheron::world
         std::string snapshot;       // of the mixer, while the listener is inside
     };
 
-    // T26.2: the look of a place, an hour or a moment of the story. See World/LookZones.h.
+    // The look of a place, an hour or a moment of the story. See World/LookZones.h.
     struct LookZoneComponent
     {
         ZoneShape shape{ ZoneShape::Box };
@@ -1509,7 +1509,7 @@ namespace acheron::world
         bool holds{ false };        // `when`, written by the story
     };
 
-    // T26.15: a picture of the level from above and what of it the players have seen. World/WorldMap.h; drawn by the Map widget.
+    // A picture of the level from above and what of it the players have seen. World/WorldMap.h; drawn by the Map widget.
     struct WorldMapComponent
     {
         AssetRef picture{};         // north (+z) up, over all of `size`; the Studio takes it
@@ -1526,7 +1526,7 @@ namespace acheron::world
         u32 columns{ 0 }, rows{ 0 }, seenCount{ 0 };
     };
 
-    // T26.15: something a map shows.
+    // Something a map shows.
     struct MapMarkComponent
     {
         std::string label;          // empty: only the sign
@@ -1553,7 +1553,7 @@ namespace acheron::world
         f32 masterVolume{ 1.0f };
     };
 
-    // ---- Phase 3: Scripting Runtime (AcheronScript) ------------------------------------
+    // ---- Scripting Runtime (AcheronScript) ------------------------------------
     struct ScriptComponent
     {
         AssetRef script{};
@@ -1568,7 +1568,7 @@ namespace acheron::world
         u64 compiledHash{ 0 };
     };
 
-    // ---- T25.3: what levels are built of (World/Building.h) ------------------------------
+    // ---- What levels are built of (World/Building.h) ------------------------------
     // A smooth curve through the children that have a Spline Point, in their order.
     struct SplineComponent
     {
@@ -1636,7 +1636,7 @@ namespace acheron::world
         f32 width{ 1.0f }, height{ 2.1f };  // m; its origin is the middle of the lower edge
     };
 
-    // T25.9: Acheron/World/Breaking.h.
+    // Acheron/World/Breaking.h.
     enum class BreakPattern : i32 { Chunks = 0, Splinters = 1, Bricks = 2 };
     enum class BreakHold : i32 { Below = 0, BelowAndSides = 1, Around = 2, Above = 3 };
     struct BreakableComponent
@@ -1679,7 +1679,7 @@ namespace acheron::world
         bool group{ false };           // a click on what is below takes this entity first
     };
 
-    // ---- Phase 3: Prefabs --------------------------------------------------------------
+    // ---- Prefabs --------------------------------------------------------------
     struct PrefabComponent
     {
         AssetRef prefab{};
@@ -1687,7 +1687,7 @@ namespace acheron::world
         bool isRoot{ false };
     };
 
-    // ---- Phase 3: World Partition & Streaming ------------------------------------------
+    // ---- World Partition & Streaming ------------------------------------------
     struct StreamingSourceComponent
     {
         f32 loadRadius{ 0.0f };  // 0: as far as the World Cells or the Level Part say
@@ -1699,7 +1699,7 @@ namespace acheron::world
         bool alwaysLoaded{ false };
     };
 
-    // T25.4: the running game keeps only what is near (World/Levels.h, Game/LevelStream.h).
+    // The running game keeps only what is near (World/Levels.h, Game/LevelStream.h).
     struct WorldCellsComponent
     {
         f32 cellSize{ 64.0f };

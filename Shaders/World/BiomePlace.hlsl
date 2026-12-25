@@ -1,5 +1,5 @@
 // =====================================================================================
-// T11.3 procedural placement on the large terrain: one dispatch per layer for a 512 m tile.
+// Procedural placement on the large terrain: one dispatch per layer for a 512 m tile.
 //
 // Density-based placement with ordered patterns (van Muijden, "GPU-Based Run-Time Procedural Placement in Horizon Zero
 // Dawn", GDC 2017): a tileable blue-noise stamp of 256 points repeats over the world, every point with a threshold. The
@@ -20,7 +20,7 @@ struct BiomeSpecies         // 80 bytes
     float  density, minScale, maxScale, cosMaxSlope;
     float  minHeight, maxHeight, minMoisture, maxMoisture;
     float  clusterSize, clustering, clearance;  // clearance: m kept free next to roads and clearings
-    uint   inWater;         // T16.8: 1 = may stand in rivers and lakes
+    uint   inWater;         // 1 = may stand in rivers and lakes
     uint   layer, id, salt, pad2;
 };
 
@@ -39,7 +39,7 @@ struct BiomeBlocker         // 32 bytes: a piece of road or a clearing (a == b),
 {
     float2 a, b;
     float  halfA, halfB;
-    float  water;           // T16.8: 1 = a piece of river or a lake
+    float  water;           // 1 = a piece of river or a lake
     float  pad;
 };
 

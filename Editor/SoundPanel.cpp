@@ -1,5 +1,4 @@
-// The "Sound" tab (T25.6): sounds made of files, music made of states, and the mixer. What is changed is heard at once.
-// Docs/Gameplay/Phase25.md, section T25.6.
+// The "Sound" tab: sounds made of files, music made of states, and the mixer. What is changed is heard at once.
 #include "EditorApp.h"
 #include "GraphCanvas.h"
 #include <Acheron/Audio/Clip.h>
@@ -392,7 +391,7 @@ namespace acheron::editor
         changed = m_ui.dragFloat("Fade In (s)", d.fadeIn, 0.01f, 0, 60, "{:.2f}") || changed;
         changed = m_ui.dragFloat("Fade Out (s)", d.fadeOut, 0.01f, 0, 60, "{:.2f}") || changed;
         m_ui.tooltip("When it is stopped.");
-        changed = m_ui.inputText("Subtitle", d.said) || changed;  // T25.10
+        changed = m_ui.inputText("Subtitle", d.said) || changed;
         m_ui.tooltip("What is said, or [a door creaks]. \"One. | Two.\" are shown one after the other.");
         if (!d.said.empty()) changed = m_ui.inputText("Speaker", d.speaker) || changed;
         m_ui.endPanel();
@@ -603,7 +602,7 @@ namespace acheron::editor
         changed = m_ui.dragFloat("Surroundings", d.surroundings, 0.01f, 0, 2, "{:.2f}") || changed;
         m_ui.tooltip("Reverb that the walls around the listener make, where no Sound Zone says something else. 0: none.");
         changed = m_ui.checkbox("Make Room", d.window) || changed;
-        m_ui.tooltip("T26.13: the loudest sound comes out no louder than this, and the others go down with it, so that an explosion is loud although speakers have an end. Give loud sounds more than 0 dB. Which buses take part is said in their strips (--no-loudness-window).");
+        m_ui.tooltip("The loudest sound comes out no louder than this, and the others go down with it, so that an explosion is loud although speakers have an end. Give loud sounds more than 0 dB. Which buses take part is said in their strips (--no-loudness-window).");
         if (d.window)
         {
             changed = m_ui.dragFloat("Loudest (dB)", d.loudest, 0.1f, -40, 0, "{:.1f}") || changed;
@@ -754,154 +753,4 @@ namespace acheron::editor
         return changed;
     }
 
-    // ---- samples ----------------------------------------------------------------------------------------------------------
-    // Small files made by arithmetic, so that the tools can be tried without anybody's recordings: Content/Audio/Examples.
-    bool makeExampleSounds(const std::string& root)
-    {
-        constexpr u32 kRate = 24000;
-        const std::filesystem::path folder = std::filesystem::path(root) / kFolder / "Examples";
-        std::error_code ec;
-        std::filesystem::create_directories(folder, ec);
-        u32 seed = 7;
-        const auto noise = [&] { seed = seed * 1664525u + 1013904223u; return static_cast<f32>(seed >> 16) / 32768.0f - 1.0f; };
-        bool ok = true;
-        const auto put = [&](const std::string& name, f32 seconds, const auto& at, f32 peak = 0.7f) {
-            std::vector<f32> x(static_cast<usize>(seconds * kRate));
-            f32 most = 1e-4f;
-            for (usize i = 0; i < x.size(); ++i) { x[i] = at(static_cast<f32>(i) / kRate); most = (std::max)(most, std::abs(x[i])); }
-            std::vector<i16> s(x.size());
-            for (usize i = 0; i < x.size(); ++i) s[i] = static_cast<i16>(x[i] / most * peak * 32767.0f);
-            ok = writeWav(folder / (name + ".wav"), s, 1, kRate) && ok; };
-        const auto tone = [](f32 hz, f32 t) { return std::sin(2.0f * std::numbers::pi_v<f32> * hz * t); };
-        for (u32 k = 1; k <= 3; ++k)
-        {
-            const f32 v = 1.0f + 0.07f * static_cast<f32>(k);
-            f32 a = 0, b = 0;
-            put(std::format("StepWood{}", k), 0.22f, [&](f32 t) { a += (noise() - a) * 0.25f; return a * std::exp(-t * 90) + (tone(172 * v, t) + 0.5f * tone(311 * v, t)) * std::exp(-t * 38) * 0.6f; });
-            put(std::format("StepStone{}", k), 0.16f, [&](f32 t) { const f32 n = noise(); a += (n - a) * 0.6f; b += (n - b) * 0.08f; return (a - b) * (std::exp(-t * 130) + 0.35f * std::exp(-std::abs(t - 0.045f) * 160)) + tone(95 * v, t) * std::exp(-t * 60) * 0.35f; }, 0.6f);
-            put(std::format("StepGrass{}", k), 0.26f, [&](f32 t) { const f32 n = noise(); a += (n - a) * 0.45f; b += (a - b) * 0.10f; return (a - b) * std::sin((std::min)(t / 0.22f, 1.0f) * std::numbers::pi_v<f32>) * (0.6f + 0.4f * noise()); }, 0.35f);
-            put(std::format("StepWater{}", k), 0.34f, [&](f32 t) { const f32 n = noise(); a += (n - a) * 0.3f; const f32 drop = tone((420 + 900 * t) * v, t) * std::exp(-std::abs(t - 0.13f) * 40); return a * std::exp(-t * 14) + drop * 0.35f; }, 0.55f);
-        }
-        f32 low = 0, lower = 0;
-        // 16 s, so it is read while it plays; the last second goes over into the first.
-        std::vector<f32> wind(17 * kRate);
-        for (usize i = 0; i < wind.size(); ++i)
-        {
-            const f32 t = static_cast<f32>(i) / kRate, gust = 0.55f + 0.25f * std::sin(t * 0.785398f) + 0.2f * std::sin(t * 1.9635f + 1.0f), cut = 0.012f + 0.03f * gust;
-            low += (noise() - low) * cut;
-            lower += (low - lower) * 0.004f;
-            wind[i] = (low - lower) * gust;
-        }
-        put("Wind", 16.0f, [&](f32 t) { const usize i = static_cast<usize>(t * kRate + 0.5f); const f32 k = (std::min)(t, 1.0f); return i + 16 * kRate < wind.size() ? wind[i] * std::sqrt(k) + wind[i + 16 * kRate] * std::sqrt(1.0f - k) : wind[i]; }, 0.5f);
-        // Eight seconds of music each: four bars of 4/4 at 120. Am F C G.
-        constexpr f32 kChords[4][3] = { { 220.0f, 261.63f, 329.63f }, { 174.61f, 220.0f, 261.63f }, { 196.0f, 261.63f, 329.63f }, { 196.0f, 246.94f, 293.66f } }, kBass[4] = { 55.0f, 43.65f, 65.41f, 49.0f };
-        put("MusicPad", 8.0f, [&](f32 t) { const u32 bar = static_cast<u32>(t / 2.0f) & 3u; const f32 in = std::fmod(t, 2.0f), env = std::sin((std::min)(in / 1.99f, 1.0f) * std::numbers::pi_v<f32>); f32 x = 0; for (const f32 hz : kChords[bar]) x += tone(hz, t) + 0.35f * tone(hz * 2.003f, t) + 0.12f * tone(hz * 3.0f, t); return x * std::sqrt((std::max)(env, 0.0f)); }, 0.4f);
-        put("MusicBass", 8.0f, [&](f32 t) { const u32 bar = static_cast<u32>(t / 2.0f) & 3u; const f32 in = std::fmod(t, 0.25f); return (tone(kBass[bar] * 2, t) + 0.5f * tone(kBass[bar] * 4, t) + 0.25f * tone(kBass[bar] * 6, t)) * std::exp(-in * 9) * (std::min)(in * 400.0f, 1.0f); }, 0.55f);
-        put("MusicDrums", 8.0f, [&](f32 t) {
-            const f32 beat = std::fmod(t, 0.5f), eighth = std::fmod(t, 0.25f), two = std::fmod(t + 0.5f, 1.0f);
-            const f32 n = noise();
-            return tone(52.0f + 60.0f * std::exp(-beat * 30), beat) * std::exp(-beat * 12) + (two < 0.5f && t >= 0.5f ? n * std::exp(-two * 22) * 0.6f : 0.0f) + n * std::exp(-eighth * 70) * 0.22f; }, 0.7f);
-
-        Sound steps;
-        steps.nearest = 1.5f; steps.farthest = 30.0f; steps.most = 12;
-        SoundLayer l;
-        l.name = "Foot"; l.by = "ground"; l.volumeLow = -3; l.pitchLow = -1.0f; l.pitchHigh = 1.0f;
-        for (const char* g : { "Wood", "Stone", "Grass", "Water" })
-        {
-            SoundCase c{ g };
-            for (u32 k = 1; k <= 3; ++k) c.files.push_back({ std::format("{}Examples/Step{}{}.wav", kFolder, g, k) });
-            l.cases.push_back(c);
-        }
-        l.cases.push_back({ "", l.cases[1].files });
-        l.curves = { { "speed", CurveTarget::Volume, { { 0, -10 }, { 2, -4 }, { 6, 2 } } } };
-        steps.layers.push_back(l);
-        Sound wind2;
-        wind2.bus = "Ambience"; wind2.in3D = false; wind2.fadeIn = 1.5f; wind2.fadeOut = 1.5f; wind2.most = 1;
-        wind2.layers.push_back({});
-        wind2.layers[0].name = "Wind"; wind2.layers[0].loops = true;
-        wind2.layers[0].cases = { { "", { { std::string(kFolder) + "Examples/Wind.wav", -8 } } } };
-        Music song;
-        const auto track = [&](const char* n, f32 db) { return MusicTrack{ std::format("{}Examples/{}.wav", kFolder, n), db }; };
-        song.states = { { "Calm", "", { track("MusicPad", -8) } }, { "Fight", "inFight", { track("MusicPad", -10), track("MusicBass", -6), track("MusicDrums", -5) } } };
-        song.states[0].fade = 1.5f;
-        song.states[1].fade = 0.05f;
-        ok = graphWriteFileAtomic((folder / "Steps.achsound").string(), writeSound(steps)) && ok;
-        ok = graphWriteFileAtomic((folder / "Wind.achsound").string(), writeSound(wind2)) && ok;
-        ok = graphWriteFileAtomic((folder / "Song.achmusic").string(), writeMusic(song)) && ok;
-        return ok;
-    }
-
-    // Somebody walks over wood, grass and stone into a hall, where a fight begins, and back. Everything is heard from there.
-    void EditorApp::createSoundsDemoScene()
-    {
-        using namespace world;
-        m_scene.clear();
-        m_selected = ecs::kNullEntity;
-        ecs::Registry& reg = m_scene.registry();
-        reg.emplace<EnvironmentComponent>(m_scene.createEntity("Environment"));
-        m_scene.transform(createLight(LightType::Directional)).rotation = Quat::fromEulerDegrees({ 42.0f, -50.0f, 0.0f });
-        const auto box = [&](const char* name, const DVec3& at, const Vec3& size, const char* material, const Vec3& color) {
-            content::MaterialAsset m;
-            m.name = name;
-            m.baseColor = color;
-            m.roughness = 0.8f;
-            const ecs::EntityId e = createPrimitive(name, m_assets->cube, m_assets->addMaterial(std::string("project://materials/Sounds Demo ") + name, m));
-            m_scene.transform(e).position = at;
-            m_scene.transform(e).scale = size;
-            reg.emplace<ColliderComponent>(e).material = material;
-            return e; };
-        const Vec3 wood{ 0.36f, 0.20f, 0.09f }, grass{ 0.10f, 0.22f, 0.05f }, stone{ 0.32f, 0.31f, 0.29f };
-        (void)box("Planks", { 0, -0.5, 0 }, { 8, 1, 8 }, "Wood", wood);
-        (void)box("Meadow", { 0, -0.5, 8 }, { 8, 1, 8 }, "Grass", grass);
-        (void)box("Hall Floor", { 0, -0.5, 20 }, { 12, 1, 16 }, "Stone", stone);
-        (void)box("Hall Left", { -6, 3, 20 }, { 0.5f, 6, 16 }, "Stone", stone);
-        (void)box("Hall Right", { 6, 3, 20 }, { 0.5f, 6, 16 }, "Stone", stone);
-        (void)box("Hall Back", { 0, 3, 28 }, { 12, 6, 0.5f }, "Stone", stone);
-        (void)box("Hall Front Left", { -3.75, 3, 12 }, { 4.5f, 6, 0.5f }, "Stone", stone);
-        (void)box("Hall Front Right", { 3.75, 3, 12 }, { 4.5f, 6, 0.5f }, "Stone", stone);
-        (void)box("Hall Roof", { 0, 6.2, 20 }, { 12.5f, 0.5f, 16.5f }, "Stone", stone);
-        const auto ref = [&](const char* name) { return m_assets->resolve(std::string(kFolder) + "Examples/" + name, reflect::AssetKind::Sound); };
-        const ecs::EntityId outside = m_scene.createEntity("Outside");
-        {
-            auto& z = reg.emplace<SoundZoneComponent>(outside);
-            z.shape = ZoneShape::Everywhere;
-            z.reverb = ZoneReverb::Keep;
-            z.ambience.id = ref("Wind.achsound");
-            z.music.id = ref("Song.achmusic");
-        }
-        const ecs::EntityId hall = m_scene.createEntity("Hall");
-        m_scene.transform(hall).position = { 0, 3, 20 };
-        {
-            auto& z = reg.emplace<SoundZoneComponent>(hall);
-            z.size = { 12, 6, 16 };
-            z.priority = 1;
-            z.reverb = ZoneReverb::Hall;
-        }
-        const ecs::EntityId who = createPrimitive("Walker", m_assets->cylinder, m_assets->resolve("builtin://material/Blue Plastic", reflect::AssetKind::Material));
-        m_scene.transform(who).position = { 0, 1.0, -3 };
-        m_scene.transform(who).scale = { 0.6f, 1.8f, 0.6f };
-        reg.emplace<CharacterControllerComponent>(who);  // the keys win over its script
-        reg.emplace<FootstepsComponent>(who).sound.id = ref("Steps.achsound");
-        reg.emplace<AudioListenerComponent>(who);
-        reg.emplace<ScriptComponent>(who).inlineSource =
-            "var way = 1\n"
-            "fn onUpdate(dt) {\n"
-            "    var z = worldPos().z\n"
-            "    if (z > 25) { way = -1 }\n"
-            "    if (z < -3) { way = 1 }\n"
-            "    move(vec3(0, 0, way * 2.6))\n"
-            "}\n";
-        // Its fact lets the music change.
-        const ecs::EntityId fight = m_assets->classLibrary().spawn(m_scene, m_assets->resolve("Content/Classes/Library/FactZone.achclass", reflect::AssetKind::Class), { 0, 0, 22 });
-        if (m_scene.isValid(fight))
-        {
-            reg.get<ColliderComponent>(fight).halfExtents = { 5.5f, 2, 5 };
-            if (std::string* fact = reg.get<entity::ClassInstanceComponent>(fight).values.find<std::string>("fact")) *fact = "inFight";
-        }
-        EditorCamera& c = m_viewports[0].camera;
-        c.position = { -16, 12, 1 };
-        c.yaw = 0.95f;
-        c.pitch = -0.52f;
-        m_scene.updateTransforms();
-    }
 }

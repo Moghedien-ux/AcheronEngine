@@ -1,4 +1,4 @@
-// What a player chooses for the finished picture (T25.10): brightness, and colours that people with a colour vision deficiency can
+// What a player chooses for the finished picture: brightness, and colours that people with a colour vision deficiency can
 // tell apart. The deficiency is simulated (Machado, Oliveira, Fernandes 2009), and what it hides is moved into colours that are seen
 // (Fidaner, Lin, Ozguven 2005). Packed: bits 0-1 kind (1 red, 2 green, 3 blue), 2-8 strength, 9-16 brightness (0 = as it is).
 #ifndef ACHERON_PLAYER_DISPLAY

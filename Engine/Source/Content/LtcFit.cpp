@@ -1,4 +1,4 @@
-// T9.9: Linearly Transformed Cosines for the engine's GGX lobe. Method: Heitz, Dupuy, Hill and Neubelt,
+// Linearly Transformed Cosines for the engine's GGX lobe. Method: Heitz, Dupuy, Hill and Neubelt,
 // "Real-Time Polygonal-Light Shading with Linearly Transformed Cosines" (SIGGRAPH 2016); sphere horizon table:
 // Hill and Heitz, "Real-Time Area Lighting: a Journey from Research to Production" (SIGGRAPH Advances 2016).
 // Written from the papers. Runs offline only.

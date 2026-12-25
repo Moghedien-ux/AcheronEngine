@@ -32,7 +32,7 @@ float FastAcos(float x)
     return x >= 0.0 ? r : kGtaoPi - r;
 }
 
-// T20.2: one depth out of 4x4, another one every frame, for the steps that go far. Taken as it is, not averaged: a step is one random
+// One depth out of 4x4, another one every frame, for the steps that go far. Taken as it is, not averaged: a step is one random
 // sample of the horizon either way, but neighbouring pixels now read the same few cache lines.
 int2 GtaoFarPixel(int2 q)
 {
@@ -52,7 +52,7 @@ void GtaoFarDepthCS(uint3 id : SV_DispatchThreadID)
 
 static const float kBayer4[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
 
-// push: [1] depth SRV  [2] raw AO UAV  [3] 1 = also output the bent normal (T9.3)  [4] thinned out depth SRV
+// push: [1] depth SRV  [2] raw AO UAV  [3] 1 = also output the bent normal  [4] thinned out depth SRV
 // Output: x = visibility, yzw = view-space bent normal * 0.5 + 0.5 (dropped when the target is R8).
 [numthreads(8, 8, 1)]
 void GtaoCS(uint3 id : SV_DispatchThreadID)
@@ -211,7 +211,7 @@ void GtaoDenoiseCS(uint3 id : SV_DispatchThreadID)
 }
 
 // =====================================================================================
-// T9.2 screen-space sun contact shadows. Half render resolution: each thread marches the
+// screen-space sun contact shadows. Half render resolution: each thread marches the
 // centre full-res pixel of its 2x2 block, 16 steps toward the sun in view space (0.2 m near ..
 // 1 m far), each step reprojected into the visibility depth; a step that lands behind the
 // depth (within a thickness window) is occluded. Interleaved-gradient start offset changes

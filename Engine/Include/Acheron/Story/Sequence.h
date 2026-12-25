@@ -1,7 +1,7 @@
 #pragma once
 
-// Scenes that play by themselves: a camera on splines with keyframed time of day and weather (T16.4), and tracks that move
-// entities, turn lights, play clips and sounds, show subtitles and send messages (T24.3).
+// Scenes that play by themselves: a camera on splines with keyframed time of day and weather, and tracks that move
+// entities, turn lights, play clips and sounds, show subtitles and send messages.
 //
 // A CinematicSequence is a list of keys (time, position, look target / yaw+pitch, fov,
 // solar time and a weather block). Sampling at time t runs centripetal Catmull-Rom
@@ -10,7 +10,7 @@
 // Catmull-Rom can. Time of day lerps on the 24 h circle. Weather channels that a key
 // omits carry the previous key's value forward.
 //
-// File format (JSON, see Cinematics/flyover60.json):
+// File format (JSON):
 //   { "duration": 60.0,
 //     "keys": [ { "t": 0.0, "pos": [x,y,z], "lookAt": [x,y,z] | "yaw": r, "pitch": r,
 //                 "fov": 55.0, "timeOfDay": 9.0,
@@ -61,12 +61,12 @@ namespace acheron::story
         f32 heightFogDensity{ 0.0035f }, fogNoise{ 0.45f }, cirrusCoverage{ 0.4f };
         f32 exposureEV{ 0.0f };
         bool hasExposure{ false };
-        // T14.4: optional bokeh depth-of-field keyframes (focusDistance > 0 && fStop > 0 enables cinematic DoF).
+        // Optional bokeh depth-of-field keyframes (focusDistance > 0 && fStop > 0 enables cinematic DoF).
         f32 focusDistance{ -1.0f };
         f32 fStop{ -1.0f };
         f32 focalLengthMm{ 50.0f };
         bool hasDof{ false };
-        bool cut{ false };              // T24.3: no way from the key before to this one
+        bool cut{ false };              // no way from the key before to this one
     };
 
     struct CinematicSample
@@ -113,7 +113,6 @@ namespace acheron::story
         f32 duration{ 60.0f };
         bool hasWeather{ false };       // some key says something about it
 
-        // T24.3
         std::vector<SequenceTrack> tracks;
         struct Sound { f32 time{ 0.0f }; std::string sound, at; f32 volume{ 0.8f }; };
         struct Line { f32 time{ 0.0f }, seconds{ 3.0f }; std::string who, text; };
@@ -129,10 +128,10 @@ namespace acheron::story
         [[nodiscard]] bool read(const JsonValue& root, std::string& err);
 
         // Loads a sequence file; relative paths resolve against the repo root
-        // (build-acheron's parent), so "--cinematic Cinematics/flyover60.json" works
+        // (build-acheron's parent), so "--cinematic Content/Fly.json" works
         // from any working directory.
         [[nodiscard]] bool loadJson(const std::string& path, std::string& err);
-        // The built-in 60 s fly-over over the Phase 3 demo scene ("--cinematic default").
+        // The built-in 60 s fly-over ("--cinematic default").
         [[nodiscard]] static CinematicSequence defaultFlyover();
         // Samples the sequence at time t (seconds); clamps to [0, duration].
         [[nodiscard]] CinematicSample sample(f32 t) const;

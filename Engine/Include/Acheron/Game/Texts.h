@@ -1,8 +1,7 @@
 #pragma once
-// The texts of a game in several languages (T25.10). A game is written in one language; Content/Languages/<code>.achtext says
+// The texts of a game in several languages. A game is written in one language; Content/Languages/<code>.achtext says
 // what each of its texts is in another. The text itself is the key, so nothing has to be prepared: "Settings" -> "Einstellungen".
 // Where one word needs two translations: "Open##door" and "Open##shop"; what is behind ## is never shown.
-// Docs/Gameplay/Phase25.md, section T25.10.
 #include <Acheron/Core/Types.h>
 #include <map>
 #include <optional>

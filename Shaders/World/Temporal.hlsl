@@ -159,7 +159,7 @@ void TemporalCS(uint3 id : SV_DispatchThreadID)
 }
 
 // =====================================================================================
-// T14.7 — Enhanced Temporal Upscaler (TemporalUpscaleCS).
+// Enhanced Temporal Upscaler (TemporalUpscaleCS).
 // From-scratch SM 6.6 compute upscaler built on published signal-processing principles:
 //   * Lanczos-2 (a=2) spatial reconstruction in reversible Karis perceptual space with
 //     local 3x3 anti-ringing bounds (restores crisp edges & 1-px grass/twigs at 50%-67%)

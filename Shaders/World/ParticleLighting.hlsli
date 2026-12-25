@@ -1,7 +1,7 @@
 #ifndef ACHERON_PARTICLE_LIGHTING_HLSLI
 #define ACHERON_PARTICLE_LIGHTING_HLSLI
 // =====================================================================================
-// Shared particle & rain lighting (T14.1 + T7.7):
+// Shared particle & rain lighting:
 // Evaluates sun (VSM/CSM + CloudShadow + TerrainShadow + optional emitter self-shadow),
 // DDGI/sky isotropic+directional ambient, moonlight, and clustered local lights
 // (LocalShadow VSM + AreaLight + dual-lobe Henyey-Greenstein phase).
@@ -56,7 +56,7 @@ float ParticleEmitterSelfShadow(float3 p, float3 dir, float maxDist, uint emitte
     return max(exp(-tau), 0.14 * exp(-0.20 * tau));
 }
 
-// Unified particle lighting core shared by ParticleSystem (T14.1/T14.2) and WeatherSystem rain/splashes (T7.7).
+// Unified particle lighting core shared by ParticleSystem and WeatherSystem rain/splashes.
 void EvaluateParticleLightingCore(float3 worldPos, float3 n, float3 viewDir, float2 screenPx, float viewZ,
                                   float phaseG, uint emitterIdx, float selfShadowStrength, uint boundsSrv,
                                   out float3 sunIrr, out float3 localAmb)

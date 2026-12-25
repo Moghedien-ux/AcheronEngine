@@ -100,7 +100,7 @@ namespace acheron::render::detail
         b.name                   = "Impostor.Bake";
         b.vs                     = { "World/ImpostorBake.hlsl", "ImpostorBakeVS", "vs_6_6" };
         b.ps                     = { "World/ImpostorBake.hlsl", "ImpostorBakePS", "ps_6_6" };
-        b.cullMode               = D3D12_CULL_MODE_NONE;  // T16.7: the pixel shader drops the backs of materials that have none
+        b.cullMode               = D3D12_CULL_MODE_NONE;  // the pixel shader drops the backs of materials that have none
         b.renderTargetCount      = 3;
         b.renderTargetFormats[0] = DXGI_FORMAT_R16G16B16A16_FLOAT;
         b.renderTargetFormats[1] = DXGI_FORMAT_R16G16B16A16_FLOAT;
@@ -533,7 +533,7 @@ namespace acheron::render::detail
             g.entityId    = e.index + 1;
             g.flags       = fc.castShadows ? kGroupCastShadows : 0u;
             const content::MeshAsset* treeMesh = m_assets.mesh(fc.mesh.id);
-            g.wind        = treeMesh && treeMesh->windHierarchy ? -fc.windStrength : fc.windStrength;  // T11.5
+            g.wind        = treeMesh && treeMesh->windHierarchy ? -fc.windStrength : fc.windStrength;
             g.detail      = impostorDetail(packImpostorDetail(fc.impostorDetail));
             g.maxDistance = fc.cullDistance;
         });
@@ -571,14 +571,14 @@ namespace acheron::render::detail
         g.maxDistance = 1e-3f;  // draws nothing
         const u64 material = materialOf(m_assets, materialId);
         const content::ImpostorAsset* a = m_assets.impostor(meshId, material);
-        const content::MaterialAsset* mat = m_assets.material(materialOf(m_assets, shownAs));  // T16.8: how light behaves, that of the leaves
+        const content::MaterialAsset* mat = m_assets.material(materialOf(m_assets, shownAs));  // how light behaves, that of the leaves
         if (!a || !mat) return false;
         g.origin      = origin;
         g.info        = infoOf(f, *a);
         g.material    = mat->tableIndex;
         g.entityId    = entityId;
         g.flags       = castShadows ? kGroupCastShadows : 0u;
-        g.wind        = wind;  // T11.5: negative = a tree
+        g.wind        = wind;  // negative = a tree
         g.detail      = impostorDetail(packImpostorDetail(detail));
         g.maxDistance = maxDistance;
         return true;
@@ -633,7 +633,7 @@ namespace acheron::render::detail
                 };
                 run(staticSrv, staticChunks, 0u);
                 run(dynamicSrv, dynamicChunks, 0x80000000u);
-                for (const auto& [first, count] : biome) run(biomeSrv, count, 0x40000000u, first);  // T11.3
+                for (const auto& [first, count] : biome) run(biomeSrv, count, 0x40000000u, first);
             });
 
         struct DrawData { RGTexture vis, depth; RGBuffer list, args; };
@@ -657,7 +657,7 @@ namespace acheron::render::detail
                 cmd.setPushConstants(a, 2);
                 cmd.setPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
                 cmd.executeIndirect(ctx.device().drawIndirectSignature(), kBuckets, ctx.buffer(d.args), 0, nullptr, 0);
-                cmd.setPipeline(m_drawCards);  // T16.8
+                cmd.setPipeline(m_drawCards);
                 if (!cmd.hasValidPipeline()) return;
                 cmd.setViewConstants(cb);
                 cmd.setPushConstants(a, 2);

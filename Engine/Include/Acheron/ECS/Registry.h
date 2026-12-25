@@ -169,7 +169,7 @@ namespace acheron::ecs
 
         [[nodiscard]] const std::vector<EntityId>& entities() const noexcept { return m_aliveEntities; }
         [[nodiscard]] usize indexCapacity() const noexcept { return m_generations.size(); }  // EntityId::index is below this
-        // T15.1: the entities each<A, B>() walks, in its order (it skips those without both).
+        // The entities each<A, B>() walks, in its order (it skips those without both).
         template <typename A, typename B>
         [[nodiscard]] std::span<const EntityId> candidates() const noexcept
         {
@@ -180,7 +180,7 @@ namespace acheron::ecs
         }
         [[nodiscard]] usize entityCount() const noexcept { return m_aliveEntities.size(); }
         template <typename T>
-        [[nodiscard]] bool any() const noexcept { const ComponentPool<T>* p = findPool<T>(); return p && p->size() > 0; }  // T26.7: does anybody have one?
+        [[nodiscard]] bool any() const noexcept { const ComponentPool<T>* p = findPool<T>(); return p && p->size() > 0; }  // does anybody have one?
 
         template <typename T, typename... Args>
         T& emplace(EntityId e, Args&&... args)
@@ -304,7 +304,7 @@ namespace acheron::ecs
         }
 
     private:
-        // T15.1: a number per component type instead of a map by type name: a lookup is one array access.
+        // A number per component type instead of a map by type name: a lookup is one array access.
         template <typename T>
         static u32 poolIndex() noexcept
         {

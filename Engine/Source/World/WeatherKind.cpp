@@ -1,4 +1,4 @@
-// T26.1: see WeatherKind.h
+// See WeatherKind.h
 #include <Acheron/World/WeatherKind.h>
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/Core/JsonWriter.h>

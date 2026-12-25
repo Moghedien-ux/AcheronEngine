@@ -1,5 +1,5 @@
 #pragma once
-// What the entities ask of the network (T25.8). Null in EntityRuntime::net while somebody plays alone. Docs/Gameplay/Phase25.md, section T25.8.
+// What the entities ask of the network. Null in EntityRuntime::net while somebody plays alone.
 #include <Acheron/ECS/Registry.h>
 #include <span>
 

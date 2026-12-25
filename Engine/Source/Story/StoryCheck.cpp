@@ -1,4 +1,4 @@
-// T24.3: tests of quests, conversations and cutscenes, without a window.
+// Tests of quests, conversations and cutscenes, without a window.
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/Core/Logger.h>
 #include <Acheron/Entity/EntityRuntime.h>
@@ -68,7 +68,7 @@ namespace acheron::story
                 usable += ok;
                 if (!ok && error.empty()) ++wrong;
             }
-            check(fine && wrong == 0 && usable > 30 && usable < 970, "T24.3: quests are read; what is wrong is said with its line; 1,000 damaged ones");
+            check(fine && wrong == 0 && usable > 30 && usable < 970, "quests are read; what is wrong is said with its line; 1,000 damaged ones");
         }
 
         // ---- quests -------------------------------------------------------------------------------------------------------
@@ -209,7 +209,7 @@ namespace acheron::story
                 }
             }
             ACH_LOG_INFO("Story", "{} random quests, {} steps, {} saved games: {} differ, {} go in circles, {} are over", kCount, kSteps, loads, wrong, loops, over);
-            check(wrong == 0 && unseen == 0 && loops > 3 && over > 100 && over < kCount, "T24.3: 500 random quests go where a slow reference says, through saved games too; circles are noticed");
+            check(wrong == 0 && unseen == 0 && loops > 3 && over > 100 && over < kCount, "500 random quests go where a slow reference says, through saved games too; circles are noticed");
             story.end();
             rt.end();
 
@@ -246,7 +246,7 @@ namespace acheron::story
             tick();
             const bool fresh = story.quest("StA")->error.empty() && stage("StA") == "more";
             if (!begins || !lives || !kept || !fresh) ACH_LOG_WARN("Story", "quests: begins {} lives {} kept {} fresh {}: {} {}", begins, lives, kept, fresh, stage("StA"), stage("StB"));
-            check(begins && lives && kept && fresh, "T24.3: quests begin by themselves, repeat, wait for functions; the file changes while they run");
+            check(begins && lives && kept && fresh, "quests begin by themselves, repeat, wait for functions; the file changes while they run");
             // A quest that goes in circles and changes its own facts rests until something else changes one.
             rt.facts.set("stc.on", 1.0);
             (void)story.beginQuest("StC");
@@ -257,9 +257,9 @@ namespace acheron::story
             rt.facts.set("stc.on", 2.0); tick();
             const f64 again = rt.facts.number("stc.rounds");
             if (first < 2.0 || first > 40.0 || later != first || again <= later) ACH_LOG_WARN("Story", "circle: {} rounds, {} later, {} after a change", first, later, again);
-            check(first >= 2.0 && first <= 40.0 && later == first && again > later, "T24.3: a quest that goes in circles rests until a fact changes");
+            check(first >= 2.0 && first <= 40.0 && later == first && again > later, "a quest that goes in circles rests until a fact changes");
             story.enabled = false;
-            check(!story.beginQuest("StB"), "T24.3: --no-story: quests stand still");
+            check(!story.beginQuest("StB"), "--no-story: quests stand still");
             story.end();
             rt.end();
         }
@@ -297,7 +297,7 @@ namespace acheron::story
                 if (other) looked = (std::max)(looked, story.stats().conditions);
             }
             ACH_LOG_INFO("Story", "200 quests with 1,000 goals: {:.4f} ms a frame, {:.4f} ms when a fact changed ({} conditions)", still, changed, looked);
-            check(story.stats().active == 200 && still < 0.15 && changed < 0.9, "T24.3: cost of 200 quests");
+            check(story.stats().active == 200 && still < 0.15 && changed < 0.9, "cost of 200 quests");
             story.end();
             rt.end();
         }
@@ -401,7 +401,7 @@ on ping(n) { pings += n }
                 expect(name, s.value(0, "log"), "[left, end]");
                 if (s.story.talk().active || s.rt.facts.find("temp.talking")) { ++wrong; ACH_LOG_WARN("Story", "talk, {}: it is still open", name); }
             }
-            check(wrong == 0, "T24.3: a conversation is the same with 1, 60 and 240 frames a second and when it is saved in every one");
+            check(wrong == 0, "a conversation is the same with 1, 60 and 240 frames a second and when it is saved in every one");
 
             wrong = 0;
             {
@@ -455,7 +455,7 @@ on ping(n) { pings += n }
                 s.play(12, 1.0f / 60.0f, 1, 1000);
                 expect("switched off", s.seen + s.value(0, "log"), "[left, end]");
             }
-            check(wrong == 0, "T24.3: two conversations at once, speakers that disappear, lines with a time, answers that open and close, --no-story");
+            check(wrong == 0, "two conversations at once, speakers that disappear, lines with a time, answers that open and close, --no-story");
 
             // The same as nodes.
             script::LogicGraph g;
@@ -475,7 +475,7 @@ on ping(n) { pings += n }
             s.go(0);
             s.play(60, 1.0f / 60.0f, 1, 4);
             expect("graph", s.seen + s.value(0, "log"), "P0:one P0:two P0:Which?[2] [left, end]");
-            check(wires && wrong == 0, "T24.3: 'say' and 'choice' as nodes");
+            check(wires && wrong == 0, "'say' and 'choice' as nodes");
         }
 
         // ---- cutscenes ----------------------------------------------------------------------------------------------------
@@ -521,18 +521,18 @@ on ping(n) { pings += n }
                         if (!(v[0] >= lo - 1e-3f && v[0] <= hi + 1e-3f)) ++wrong;
                     }
             }
-            check(wrong == 0 && usable > 20, "T24.3: cutscenes are read, 1,000 damaged ones too; curves stay between their keys");
+            check(wrong == 0 && usable > 20, "cutscenes are read, 1,000 damaged ones too; curves stay between their keys");
 
             (void)addFile(assets, "selftest://Test.achcut", kCut);
             const u64 cls = assets.resolve("selftest://Talks", reflect::AssetKind::Class);
-            {   // T26.2: the story says when a look counts
+            {   // the story says when a look counts
                 Stagehand s(assets, cls, 1);
                 auto& zone = s.scene.registry().emplace<world::LookZoneComponent>(s.scene.createEntity("Danger"));
                 zone.when = "alarm == true && enemies > 2";
                 const auto after = [&](bool alarm, f64 enemies) { s.rt.facts.set("alarm", alarm); s.rt.facts.set("enemies", enemies); s.rt.tick(1.0f / 60.0f, {}); return zone.holds; };
                 s.rt.tick(1.0f / 60.0f, {});
                 const bool before = zone.holds, few = after(true, 2.0), many = after(true, 3.0), over = after(false, 3.0);
-                check(!before && !few && many && !over, "T26.2: facts switch a look zone on and off");
+                check(!before && !few && many && !over, "facts switch a look zone on and off");
             }
             enum class How { Watched, Slow, Skipped, SkippedLater, Saved, Off };
             std::string first;
@@ -568,7 +568,7 @@ on ping(n) { pings += n }
                 if (end != first || !played) { same = false; ACH_LOG_WARN("Story", "cutscene, way {}: {} instead of {}", static_cast<u32>(how), end, first); }
             }
             const bool right = first == "4.000 1.000 6.000 | 0.707 0.707 | 2.00 | 9.00 | 0.25 | 111 false";
-            check(shown && same && right, "T24.3: watched, with long frames, skipped, saved or switched off: a cutscene leaves the same behind");
+            check(shown && same && right, "watched, with long frames, skipped, saved or switched off: a cutscene leaves the same behind");
 
             // Looking at one in the editor changes nothing.
             world::Scene scene;
@@ -584,7 +584,7 @@ on ping(n) { pings += n }
             ok = ok && scene.transform(box).position.x < 5.0;
             stage.restore(scene);
             ok = ok && scene.transform(box).position.x == 7.0 && scene.transform(box).scale.x == 1.0f && scene.registry().get<world::LightComponent>(box).intensity == 1.0f;
-            check(ok, "T24.3: a preview puts everything back");
+            check(ok, "a preview puts everything back");
         }
     }
 

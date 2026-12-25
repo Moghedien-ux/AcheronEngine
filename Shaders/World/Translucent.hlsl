@@ -1,5 +1,5 @@
 // =====================================================================================
-// Forward translucent pass (Phase 8, T8.3). Runs after the opaque pass and the
+// Forward translucent pass. Runs after the opaque pass and the
 // atmosphere/fog/cloud apply, one sorted draw per translucent instance (back to front).
 // Each pixel: shades the surface with ShadeSurface (clustered lights, VSM/CSM, DDGI), applies
 // aerial perspective + froxel fog at the surface's own depth, and composites over a refracted
@@ -56,7 +56,7 @@ float4 FogAt(float2 uv, float3 p)
 struct TranslucentOut
 {
     float4 color    : SV_Target0;
-    float  reactive : SV_Target1;  // T14.7: reactive mask for TAAU (refractive / glossy translucents)
+    float  reactive : SV_Target1;  // reactive mask for TAAU (refractive / glossy translucents)
 };
 
 TranslucentOut TranslucentPS(VSOut i, bool frontFace : SV_IsFrontFace)
@@ -80,11 +80,11 @@ TranslucentOut TranslucentPS(VSOut i, bool frontFace : SV_IsFrontFace)
     s.lod       = 0;
     s.frontFace = frontFace;
     {
-        const float3 fn = cross(ddx(i.worldPos), ddy(i.worldPos));  // T9.2: triangle normal from screen derivatives
+        const float3 fn = cross(ddx(i.worldPos), ddy(i.worldPos));  // triangle normal from screen derivatives
         s.faceNormal = dot(fn, fn) > 1e-20 ? normalize(fn) : normalize(i.normal);
         if (dot(s.faceNormal, g_View.cameraPos.xyz - i.worldPos) < 0.0) s.faceNormal = -s.faceNormal;
     }
-    s.instFlags = 256u;  // translucent: decals never apply (T8.4)
+    s.instFlags = 256u;  // translucent: decals never apply
     s.baked     = false;
     s.bakedColor = 0.0;
     s.bakedMetallic = 0.0;
@@ -93,7 +93,7 @@ TranslucentOut TranslucentPS(VSOut i, bool frontFace : SV_IsFrontFace)
     s.footprint = 0.0;
     s.terrainDdx = s.terrainDdy = 0.0;
     s.normalDdx = s.normalDdy = 0.0;
-    if ((g_View.meshletFlags & kMeshletFlagSpecularAa) != 0u)  // T17.2: geometric specular AA
+    if ((g_View.meshletFlags & kMeshletFlagSpecularAa) != 0u)  // geometric specular AA
     {
         s.normalDdx = ddx(i.normal);
         s.normalDdy = ddy(i.normal);

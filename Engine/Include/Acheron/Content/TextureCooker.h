@@ -45,7 +45,7 @@ namespace acheron::content
             u32 rowPitch{ 0 };  // bytes per row of blocks
             u32 rows{ 0 };      // rows of blocks
             u32 width{ 0 }, height{ 0 };
-            u32 tiled{ 0 };     // T10.7: 1 = stored as 64 KiB tiles, row by row; rows of blocks inside a tile
+            u32 tiled{ 0 };     // 1 = stored as 64 KiB tiles, row by row; rows of blocks inside a tile
         } mips[kCookedMaxMips]{};
     };
     static_assert(sizeof(CookedTextureHeader) == 32 + 32 * kCookedMaxMips);
@@ -55,12 +55,12 @@ namespace acheron::content
     bool cookTexture(const u8* rgba, u32 width, u32 height, TextureKind kind, const std::filesystem::path& out,
                      JobSystem* jobs, std::string* error = nullptr);
 
-    // T16.8: gives every texel in a hole (alpha below a half) the colour of the solid ones around it, so the black many pictures
+    // Gives every texel in a hole (alpha below a half) the colour of the solid ones around it, so the black many pictures
     // have there does not darken leaves in the coarser mips.
     void fillCutoutColor(std::vector<u8>& rgba, u32 width, u32 height);
     [[nodiscard]] std::string checkCutoutFill();  // self-test: empty = fine
 
-    // T10.7: power-of-two textures from this size on are stored as tiles, so the streamer can load the visible
+    // power-of-two textures from this size on are stored as tiles, so the streamer can load the visible
     // parts of a mip on their own. One tile is the 64 KiB standard tile shape of a D3D12 reserved resource.
     inline constexpr u32 kTiledTextureMinSize = 8192;
     inline constexpr u32 kTextureTileBytes    = 65536;
@@ -88,7 +88,7 @@ namespace acheron::content
     std::vector<u8> linearMip(const CookedTextureHeader& header, u32 mip, const u8* data);
 
     // Pak offsets are relative on disk, absolute after reading. Loose files are contiguous.
-    // T15.2: mips stored as tiles start on a storage block, so that a tile is one block; the rest on a disk sector.
+    // Mips stored as tiles start on a storage block, so that a tile is one block; the rest on a disk sector.
     inline constexpr u64 kPakMipAlignment = 4096, kPakTileAlignment = 65536;
     [[nodiscard]] constexpr u64 pakMipOffset(u64 end, bool tiled) noexcept
     {

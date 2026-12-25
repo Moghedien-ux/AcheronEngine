@@ -347,7 +347,7 @@ namespace acheron::net
                 const auto below = [&](auto&& self, EntityId x) -> void {
                     for (const EntityId c : scene.childrenOf(x))
                     {
-                        if (scene.registry().has<PieceComponent>(c)) continue;  // T25.9: every computer has its own
+                        if (scene.registry().has<PieceComponent>(c)) continue;  // every computer has its own
                         if (!have.contains(scene.uuid(c)))
                         {
                             if (classOf(scene, c)) continue;  // an entity of its own
@@ -475,7 +475,7 @@ namespace acheron::net
             std::vector<EntityId> bodies;
             const auto alone = [&](EntityId e) { if (!itemOf.contains(e.pack()) && !reg.has<PieceComponent>(e)) if (const EntityClass* c = classAbove(scene, e); !c || c->settings.network != NetworkMode::Own) bodies.push_back(e); };
             reg.each<RigidBodyComponent>([&](EntityId e, const RigidBodyComponent& b) { if (b.bodyType == RigidBodyType::Dynamic) alone(e); });
-            reg.each<BreakableComponent>([&](EntityId e, const BreakableComponent&) { if (const auto* b = reg.tryGet<RigidBodyComponent>(e); !b || b->bodyType != RigidBodyType::Dynamic) alone(e); });  // T25.9: a wall
+            reg.each<BreakableComponent>([&](EntityId e, const BreakableComponent&) { if (const auto* b = reg.tryGet<RigidBodyComponent>(e); !b || b->bodyType != RigidBodyType::Dynamic) alone(e); });  // a wall
             std::sort(bodies.begin(), bodies.end(), [&](EntityId a, EntityId b) { return scene.uuid(a) < scene.uuid(b); });
             for (const EntityId e : bodies) if (!itemOf.contains(e.pack())) addItem(g, e, true);
             for (const EntityId e : touched) if (scene.isValid(e) && !itemOf.contains(e.pack())) addItem(g, e, false);
@@ -1513,7 +1513,7 @@ namespace acheron::net
                     extra.push_back(e);
                 };
                 scene.registry().each<RigidBodyComponent>([&](EntityId e, const RigidBodyComponent& b) { if (b.bodyType == RigidBodyType::Dynamic) alone(e); });
-                scene.registry().each<BreakableComponent>([&](EntityId e, const BreakableComponent&) { if (const auto* b = scene.registry().tryGet<RigidBodyComponent>(e); !b || b->bodyType != RigidBodyType::Dynamic) alone(e); });  // T25.9
+                scene.registry().each<BreakableComponent>([&](EntityId e, const BreakableComponent&) { if (const auto* b = scene.registry().tryGet<RigidBodyComponent>(e); !b || b->bodyType != RigidBodyType::Dynamic) alone(e); });
                 for (const EntityId e : extra) g.m_s.entities.destroy(e);
                 g.m_stage = Stage::Playing;
             }

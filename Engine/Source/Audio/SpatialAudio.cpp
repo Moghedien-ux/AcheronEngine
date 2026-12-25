@@ -294,7 +294,7 @@ namespace acheron::audio
         u64 clock{ 0 };
 
         const AssetDatabase* assets{ nullptr };
-        Scene* stage{ nullptr };  // T26.7: while the game runs
+        Scene* stage{ nullptr };  // while the game runs
         u64 next{ 1 }, played{ 0 };
         u32 seed{ 0x2545F491 };
         std::vector<Instance> instances;
@@ -304,7 +304,7 @@ namespace acheron::audio
         std::map<u64, f64> lastTime;                       // by sound
         std::map<u64, Walker> walkers;
         std::map<u64, u64> ambience;                       // zone -> instance
-        struct Bed { u64 instance{ 0 }, sound{ 0 }; };     // T26.1: rain, wind, the loops of two kinds of weather
+        struct Bed { u64 instance{ 0 }, sound{ 0 }; };     // rain, wind, the loops of two kinds of weather
         std::array<Bed, 4> beds{};
         std::shared_ptr<const Sound> bedDocs[2], thunderDoc;
         f32 roofed{ 0.0f };                                // how much of the sky is hidden from who listens
@@ -320,7 +320,7 @@ namespace acheron::audio
         Vec3 ear{}, right{ 1, 0, 0 }, up{ 0, 1, 0 }, forward{ 0, 0, 1 }, earVelocity{};
         EntityId earOn{ ecs::kNullEntity };  // who listens
         bool hasEar{ false };
-        std::vector<SpatialAudio::Ear> more;  // T25.7: of the other players
+        std::vector<SpatialAudio::Ear> more;  // of the other players
         f64 time{ 0.0 };
         std::array<f32, 24> walls{};                       // m to what is around the listener; < 0: nothing
         u32 wallAt{ 0 }, wallsKnown{ 0 };
@@ -415,7 +415,7 @@ namespace acheron::audio
             return n;
         }
 
-        // T26.1: rain, wind, the loop of a kind and thunder. Below a roof all of it is quieter and duller.
+        // Rain, wind, the loop of a kind and thunder. Below a roof all of it is quieter and duller.
         void updateWeather(world::WeatherNow& w, const AssetDatabase& a, f32 dt)
         {
             const u32 looks = (std::min)(wallsKnown, 10u);  // those that go upwards
@@ -504,7 +504,7 @@ namespace acheron::audio
                 else if (const AudioClipAsset* c = a.audioClip(call.sound)) doc = plainOf(call.sound, c->path);
             }
             if (!doc || doc->layers.empty() || (!mixer && !playing && !call.preview)) return 0;
-            if (call.flat && doc->in3D) { auto copy = std::make_shared<Sound>(*doc); copy->in3D = false; copy->bus = "Master"; doc = std::move(copy); }  // T26.9: not one of the sounds the world has
+            if (call.flat && doc->in3D) { auto copy = std::make_shared<Sound>(*doc); copy->in3D = false; copy->bus = "Master"; doc = std::move(copy); }  // not one of the sounds the world has
             const f32 distance = (call.at - ear).length();
             if (hasEar && doc->in3D && !doc->loops() && !call.preview && !call.always && distance > doc->farthest) return 0;
             if (doc->pause > 0.0f)
@@ -573,7 +573,7 @@ namespace acheron::audio
                 i.parts.push_back(p);
             }
             if (i.parts.empty()) return 0;
-            if (stage && said1 && stage->isValid(call.entity) && (call.voice || !doc->said.empty() || doc->bus == "Voice"))  // T26.7
+            if (stage && said1 && stage->isValid(call.entity) && (call.voice || !doc->said.empty() || doc->bus == "Voice"))
                 (void)anim::speak(*stage, call.entity, said1, i.id, longest / (std::max)(call.pitch, 0.1f), call.pitch, call.to);
             if (!doc->said.empty() && !call.preview && said.size() < 16) said.push_back({ i.id, doc->speaker, doc->said, longest / (std::max)(call.pitch, 0.1f) });
             instances.push_back(std::move(i));
@@ -767,7 +767,7 @@ namespace acheron::audio
     std::string SpatialAudio::report() const
     {
         if (m_stats.sounds == 0 && !m_stats.mostVoices) return {};
-        return std::format("Sound (T25.6): {} sounds played, up to {} at once, {} steps, {} hits, {} late | CPU {:.3f} ms average over {} frames, {:.3f} ms at most | {}", m_stats.sounds, m_stats.mostVoices, m_stats.steps, m_stats.hits, m_stats.late,
+        return std::format("Sound: {} sounds played, up to {} at once, {} steps, {} hits, {} late | CPU {:.3f} ms average over {} frames, {:.3f} ms at most | {}", m_stats.sounds, m_stats.mostVoices, m_stats.steps, m_stats.hits, m_stats.late,
             m_stats.total / (std::max)(m_stats.frames, 1u), m_stats.frames, m_stats.longest, m_impl->recording ? "recorded" : m_impl->output.isOpen() ? std::format("the mixer needs {:.1f} % of a core", m_stats.load * 100.0) : std::string("not heard")) + (m_stats.mostPushed > 0.5f ? std::format(" | loud sounds lowered the others by up to {:.1f} dB", m_stats.mostPushed) : std::string());
     }
 
@@ -1143,7 +1143,7 @@ namespace acheron::audio
         for (usize n = 0; n < d.instances.size(); ++n)
         {
             Impl::Instance& i = d.instances[n];
-            if (!d.more.empty())  // T25.7
+            if (!d.more.empty())
             {
                 const Vec3 from = i.follows && scene.isValid(i.entity) ? scene.transform(i.entity).world.getTranslation() : i.at;
                 const Ear* to = &first;

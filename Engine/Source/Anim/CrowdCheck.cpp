@@ -1,4 +1,4 @@
-// T26.12: self-test of the crowds (Anim/Crowd.h)
+// self-test of the crowds (Anim/Crowd.h)
 #include <Acheron/Anim/AnimGraphAsset.h>
 #include <Acheron/Anim/AnimSystem.h>
 #include <Acheron/Anim/Crowd.h>
@@ -140,7 +140,7 @@ namespace acheron::anim
         }
         if (crowdStats().shared != 0) return "they share a pose close by";
         if (jump > 0.2f) return std::format("a limb jumps {:.2f} m when it comes near", jump);
-        ACH_LOG_INFO("Anim", "T26.12: {} | {} of 60 share a pose far away, one hears its game after {} frames, nothing moves more than {:.3f} m a frame when they come near", report, shared, until, jump);
+        ACH_LOG_INFO("Anim", "{} | {} of 60 share a pose far away, one hears its game after {} frames, nothing moves more than {:.3f} m a frame when they come near", report, shared, until, jump);
         return {};
     }
 }

@@ -1,5 +1,5 @@
 #pragma once
-// T24.1: the parts of Navigation (internal; NavigationCheck.cpp looks inside too).
+// The parts of Navigation (internal; NavigationCheck.cpp looks inside too).
 
 #include "NavAir.h"
 #include "NavAvoid.h"
@@ -139,7 +139,7 @@ namespace acheron::world
 
         // ---- what stands in the world --------------------------------------------------
         struct Shape { u32 kind{ 0 }; DVec3 center{}; Quat rotation{}; Vec3 half{}; f32 radius{ 0 }, height{ 0 };
-                       std::shared_ptr<const physics::ConvexHull> hull; std::shared_ptr<const physics::CollisionMesh> mesh; DVec3 origin{}; Vec3 scale{ 1, 1, 1 }; u64 made{ 0 }; };  // T25.1: with these `center` and `half` are the box around it
+                       std::shared_ptr<const physics::ConvexHull> hull; std::shared_ptr<const physics::CollisionMesh> mesh; DVec3 origin{}; Vec3 scale{ 1, 1, 1 }; u64 made{ 0 }; };  // with these `center` and `half` are the box around it
         struct Solid { EntityId e{}; Shape shape; i32 tx0{ 0 }, tx1{ -1 }, tz0{ 0 }, tz1{ -1 }; Mat4 world{}; u64 colliderHash{ 0 }; u32 seen{ 0 }; };
         struct Body
         {
@@ -221,7 +221,7 @@ namespace acheron::world
             scene.setWorldTransform(w.e, w.t->world.withTranslation(to.toFloat()));
         }
 
-        // ---- T26.6: air and water (NavAir.cpp) ---------------------------------------------
+        // ---- Air and water (NavAir.cpp) ---------------------------------------------
         struct Flyer
         {
             EntityId e{};
@@ -254,5 +254,5 @@ namespace acheron::world
         void flyAll(Scene& scene, f32 dt);
     };
 
-    void checkAir(JobSystem& jobs, const std::function<void(bool, const char*)>& report);  // T26.6
+    void checkAir(JobSystem& jobs, const std::function<void(bool, const char*)>& report);
 } // namespace acheron::world

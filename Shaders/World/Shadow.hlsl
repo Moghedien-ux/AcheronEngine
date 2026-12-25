@@ -13,7 +13,7 @@ float4 ShadowVS(uint vertexId : SV_VertexID) : SV_Position
     return mul(float4(world, 1.0), g_View.cascadeViewProj[PushU(1)]);
 }
 
-// T16.7: the cascades of a scene with cut-out materials.
+// The cascades of a scene with cut-out materials.
 struct ShadowCutVertex
 {
     float4 position : SV_Position;
@@ -40,7 +40,7 @@ void ShadowCutPS(ShadowCutVertex v)
     if (!CutoutSolid(materials[v.material], v.uv, ddx(v.uv), ddy(v.uv))) discard;
 }
 
-// T17.3: exact D32 depth copy between the cached static cascade atlas and the composed atlas.
+// Exact D32 depth copy between the cached static cascade atlas and the composed atlas.
 // Drawn with viewport = cascade quadrant and scissor = quadrant or dirty mover rect.
 // push: [1] source depth texture SRV
 float4 CascadeCopyVS(uint id : SV_VertexID) : SV_Position

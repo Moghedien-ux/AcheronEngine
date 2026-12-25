@@ -1,7 +1,7 @@
 #ifndef ACHERON_CLOUDS_HLSLI
 #define ACHERON_CLOUDS_HLSLI
 // =====================================================================================
-// Volumetric cloud layer (Phase 5), after A. Schneider, "The Real-time Volumetric Cloudscapes
+// Volumetric cloud layer, after A. Schneider, "The Real-time Volumetric Cloudscapes
 // of Horizon Zero Dawn" (SIGGRAPH 2015) and S. Hillaire, "Physically Based Sky, Atmosphere
 // and Cloud Rendering in Frostbite" (SIGGRAPH 2016).
 //
@@ -48,7 +48,7 @@ float CloudShellDistance(float3 ro, float3 rd, float H)
     return den > 1e-9 ? (-2.0 * c) / den : 1e9;
 }
 
-// T7.6: from ro above the shell at altitude H, distance along rd to the first (downward)
+// From ro above the shell at altitude H, distance along rd to the first (downward)
 // crossing, or 1e9 when the ray never reaches it. Near root of the same quadratic, c > 0.
 float CloudShellEnter(float3 ro, float3 rd, float H)
 {
@@ -65,7 +65,7 @@ bool CloudFlyThrough()
     return (g_View.atmoFlags & kAtmoCloudFlyThrough) != 0u;
 }
 
-// T7.6: camera inside the layer with the froxel fog on: the froxels carry the cloud density
+// Camera inside the layer with the froxel fog on: the froxels carry the cloud density
 // up to the fog range (FogInjectCS), the cloud trace starts where they end.
 bool CloudFroxelHandoff()
 {
@@ -82,7 +82,7 @@ float CloudHeightFraction(float h)
 // Vertical density profile: 0 = stratus (thin, low), 0.5 = cumulus, 1 = towering cumulus.
 float CloudHeightProfile(float hf, float type)
 {
-    // T26.16: a base as flat as the height where the vapour condenses, tops that thin out slowly.
+    // A base as flat as the height where the vapour condenses, tops that thin out slowly.
     const float foot    = smoothstep(0.0, 0.035, hf);
     const float stratus = foot * saturate(CloudRemap(hf, 0.10, 0.28, 1.0, 0.0));
     const float cumulus = foot * saturate(CloudRemap(hf, 0.16, 0.62, 1.0, 0.0));
@@ -97,7 +97,7 @@ float CloudBaseDensity(float3 p, float hf, out float weatherCoverage)
     if (hf <= 0.0 || hf >= 1.0) return 0.0;
     // shear: tops lean downwind
     const float2 windDir = normalize(g_View.cloudWind.xy + float2(1e-3, 0.0));
-    // T10.1: + render origin (wrapped to the weather tile, which every noise tile divides)
+    // + render origin (wrapped to the weather tile, which every noise tile divides)
     const float3 q = float3(p.x + g_View.cloudOrigin.x + g_View.cloudWind.x + windDir.x * hf * 400.0, p.y, p.z + g_View.cloudOrigin.y + g_View.cloudWind.y + windDir.y * hf * 400.0);
 
     Texture2D<float4> weather = ResourceDescriptorHeap[g_View.cloudWeatherSrv];
@@ -128,12 +128,12 @@ float CloudErode(float base, float3 p, float hf)
     if (g_View.cloudDetailSrv == kInvalidIndex || g_View.cloudParams.x <= 0.0) return base;
     Texture3D<float4> detail = ResourceDescriptorHeap[g_View.cloudDetailSrv];
     float3 q = float3(p.x + g_View.cloudOrigin.x + g_View.cloudWind.x * 1.6, p.y, p.z + g_View.cloudOrigin.y + g_View.cloudWind.y * 1.6);
-    // T26.16: pushed about over kilometres (whole waves in 40 km, the weather tile), so that seen from above no rows repeat
+    // Pushed about over kilometres (whole waves in 40 km, the weather tile), so that seen from above no rows repeat
     // (gently: at most a sixth longer or shorter, or the clouds are drawn out)
     const float2 wave = q.zx * (6.2831853 / 40000.0);
     q.xz += 300.0 * sin(wave * 2.0 + 1.0) + 60.0 * sin(wave * 7.0 + sin(wave.yx * 3.0)) + 9.0 * sin(wave.yx * 31.0 + wave * 5.0);
     const float3 d = detail.SampleLevel(g_LinearWrap, q.xzy / kCloudDetailTile, 0).rgb;
-    // T26.16: and once more, 4.3 times finer (3.4 m a texel): the small curls of an edge that is near.
+    // And once more, 4.3 times finer (3.4 m a texel): the small curls of an edge that is near.
     const float3 e = detail.SampleLevel(g_LinearWrap, q.xzy * (4.0 / kCloudDetailTile) + d.gbr * 0.12, 0).rgb;
     const float fbm = saturate((dot(d, float3(0.5, 0.26, 0.12)) + dot(e, float3(0.08, 0.04, 0.0)) - 0.22) * 1.75);
     const float mod = lerp(fbm, 1.0 - fbm, saturate(hf * 8.0));
@@ -212,7 +212,7 @@ float3 CloudSampleRadiance(CloudLighting l, float3 p, float hf, float d, uint li
     {
         const float od = CloudSunOpticalDepth(p, lightTaps);
         // Multiple scattering in octaves (Wrenninge 2013, Hillaire 2016): each has less energy, sees less of the cloud
-        // and scatters more evenly. T26.16: five instead of three, with the energy a thick white cloud gives back
+        // and scatters more evenly. five instead of three, with the energy a thick white cloud gives back
         // (about 0.6 / pi of the light on its sunny side; three octaves gave a fifth of it, grey in full sun).
         float a = 1.0, b = 1.0, c = 1.0, sum = 0.0;
         [unroll] for (uint i = 0; i < 5; ++i)
@@ -252,7 +252,7 @@ CloudMarch MarchClouds(float3 ro, float3 rd, float tMin, float tLimit, uint maxS
     float tStart, tEnd;
     if (h0 >= top)
     {
-        if (!fly) return r;  // above the layer without T7.6: sky only
+        if (!fly) return r;  // above the layer without sky only
         // enter at the top shell, leave through the base or (grazing) back out of the top
         tStart = CloudShellEnter(ro, rd, top);
         if (tStart >= 1e9) return r;
@@ -277,7 +277,7 @@ CloudMarch MarchClouds(float3 ro, float3 rd, float tMin, float tLimit, uint maxS
     // long grazing segments are capped: beyond ~20 km aerial perspective hides the detail
     tEnd = min(tEnd, tStart + 20000.0);
 
-    // T26.16: long strides through empty air, short steps from just before a cloud to just behind it, growing with the
+    // Long strides through empty air, short steps from just before a cloud to just behind it, growing with the
     // distance and with what already hides them. Inside the layer (dense) short steps from the camera on.
     const float len = tEnd - tStart;
     const float stride = len / float(clamp(uint(len / 160.0), 16u, maxSteps));

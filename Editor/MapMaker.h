@@ -1,6 +1,6 @@
 #pragma once
-// T26.15: takes the picture of a World Map entity. A camera far above looks straight down through a long lens, piece by piece; the pieces
-// are set together by the height of the ground, so that hills do not break at their seams. Docs/Gameplay/Phase26.md, section T26.15.
+// Takes the picture of a World Map entity. A camera far above looks straight down through a long lens, piece by piece; the pieces
+// are set together by the height of the ground, so that hills do not break at their seams.
 #include <Acheron/Render/WorldRenderer.h>
 #include <Acheron/World/WorldMap.h>
 #include <string>

@@ -1,9 +1,8 @@
 #pragma once
 // =====================================================================================
-// T22.2 — making and changing animation clips. What an owner sets is a ClipSource: keys on whole
+// Making and changing animation clips. What an owner sets is a ClipSource: keys on whole
 // frames, each with an ease. The tracks the game plays are made from it (bakeSource).
 // Everything here works without a window; the panel is Editor/ClipPanel.cpp.
-// Docs/Gameplay/Phase22.md (section T22.2).
 // =====================================================================================
 
 #include <Acheron/Anim/AnimSystem.h>
@@ -79,7 +78,7 @@ namespace acheron::anim
     bool pullBone(const content::SkeletonAsset& skel, const Limbs& limbs, Pose& pose, i32 bone, const Vec3& to, bool feetStay);
     void turnBone(const content::SkeletonAsset& skel, const Limbs& limbs, Pose& pose, i32 bone, const Quat& turnInModel, bool feetStay);
 
-    // ---- handles (T22.3) ----------------------------------------------------------------------------
+    // ---- handles ----------------------------------------------------------------------------
     // While a hand or foot is held, it keeps its place whatever the body does, also between the keys. Its place belongs to the character, to
     // a bone (the left hand on a staff in the right one) or to the ground (a foot of somebody who walks on).
     inline constexpr const char* kFollowsGround = "#ground";

@@ -745,10 +745,10 @@ namespace acheron::content
             }
         }
 
-        // T16.7: the coarser version of a group of leaves. Small collapses first (a leaf of 20 triangles becomes one of 4), then
+        // The coarser version of a group of leaves. Small collapses first (a leaf of 20 triangles becomes one of 4), then
         // whole leaves go, picked by a hash so the crown thins evenly, and the rest grow about their middle until the area is that
         // of before. Pieces cut by the border of the group stay as they are. False: this is no group of leaves.
-        // T16.8: pieces of about one size do this among themselves. Needles would otherwise go first and the twigs between them
+        // Pieces of about one size do this among themselves. Needles would otherwise go first and the twigs between them
         // grow in their place, which turns a green fir brown.
         struct LeafGroup
         {
@@ -1067,14 +1067,14 @@ namespace acheron::content
                     w.stalled = true;
                     return;
                 }
-                w.error = (std::max)(childError, r.error);  // T10.3: the maximum, not the sum: monotone up the DAG, and the sum over-refined far views ~30x
+                w.error = (std::max)(childError, r.error);  // the maximum, not the sum: monotone up the DAG, and the sum over-refined far views ~30x
                 std::vector<u32> simplified(r.indices.size());
                 for (usize i = 0; i < r.indices.size(); ++i) simplified[i] = uniq[r.indices[i]];
                 buildClusters(positions, simplified.data(), simplified.size() / 3, w.batch);
             });
             stats.simplifyMs += msSince(ts);
 
-            if (leaves)  // T16.7: the new vertices get their final numbers
+            if (leaves)  // the new vertices get their final numbers
             {
                 const u32 base = static_cast<u32>(positions.size());
                 for (GroupWork& w : work)

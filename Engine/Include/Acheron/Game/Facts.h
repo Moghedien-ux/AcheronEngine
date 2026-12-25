@@ -1,6 +1,6 @@
 #pragma once
-// The facts of a game (T21.7): "quest.bridge.done" = true, "coins" = 12. One place for what the world remembers. Scripts, graphs,
-// quests and saved games read and write it by name; it lives on when the level changes. Docs/Gameplay/Phase21.md, section T21.7.
+// The facts of a game: "quest.bridge.done" = true, "coins" = 12. One place for what the world remembers. Scripts, graphs,
+// quests and saved games read and write it by name; it lives on when the level changes.
 #include <Acheron/Core/Json.h>
 #include <Acheron/Core/Types.h>
 #include <functional>
@@ -46,9 +46,9 @@ namespace acheron::game
         void load(const JsonValue& saved);  // a new game, then these; `changed` hears nothing
 
         [[nodiscard]] const List& all() const noexcept { return m_facts; }
-        // Counts changes, so a reader can keep a pointer and look again only when something changed (T24.4).
+        // Counts changes, so a reader can keep a pointer and look again only when something changed.
         [[nodiscard]] u64 revision() const noexcept { return m_revision; }
-        // The names of what changed after that revision (T24.3). False: too long ago, or everything did (another game was loaded).
+        // The names of what changed after that revision. False: too long ago, or everything did (another game was loaded).
         template <typename Fn>
         [[nodiscard]] bool changedSince(u64 revision, Fn&& fn) const
         {

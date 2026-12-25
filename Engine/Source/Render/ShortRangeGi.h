@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T9.6 short-range diffuse GI (Shaders/World/Ssgi.hlsl), half resolution:
+// Internal to the world renderer: short-range diffuse GI (Shaders/World/Ssgi.hlsl), half resolution:
 // screen-space visibility bitmask + one short ray per texel where the screen has no answer, then SignalDenoiser.
 #include "SignalDenoiser.h"
 #include <memory>
@@ -17,7 +17,7 @@ namespace acheron::render::detail
         gfx::RGBuffer tlas{};                    // invalid = screen-space only
         gfx::RGTexture ddgiIrr{}, ddgiVis{};
         gfx::RGBuffer ddgiProbe{};
-        gfx::RGBuffer lightGrid{}, lightList{};  // T9.7: valid while ReSTIR is active
+        gfx::RGBuffer lightGrid{}, lightList{};  // valid while ReSTIR is active
         std::vector<gfx::RGBuffer> geometry;     // meshlet, vertex and index buffers
         f32 radius{ 3.0f }, thickness{ 0.3f }, rayRange{ 80.0f };
         std::function<void(gfx::RGBuilder&)> readSky;

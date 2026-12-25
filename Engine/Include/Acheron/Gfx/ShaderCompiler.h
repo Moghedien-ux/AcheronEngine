@@ -54,7 +54,7 @@ namespace acheron::gfx
 
         [[nodiscard]] Result<std::shared_ptr<const CompiledShader>> compile(const ShaderDesc& desc);
 
-        // T18.3: copies the compiled shader into another cache directory (a packaged game). False if it is not in the cache.
+        // Copies the compiled shader into another cache directory (a packaged game). False if it is not in the cache.
         bool exportCompiled(const ShaderDesc& desc, const std::filesystem::path& directory);
 
         // Returns absolute paths of tracked shader sources modified since the last call.
@@ -85,7 +85,7 @@ namespace acheron::gfx
         std::mutex m_mutex;
         std::unordered_map<std::string, std::filesystem::file_time_type> m_tracked;
 
-        // T18.3: every shader depends on the same dozen files; read each of them once, not once per shader.
+        // Every shader depends on the same dozen files; read each of them once, not once per shader.
         struct FileHash
         {
             std::filesystem::file_time_type time;

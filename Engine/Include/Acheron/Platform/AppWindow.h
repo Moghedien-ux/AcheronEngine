@@ -20,7 +20,7 @@ namespace acheron::platform
     enum class MouseButton : u8 { Left = 0, Right = 1, Middle = 2, Count = 3 };
     enum class CursorShape : u8 { Arrow, TextBeam, ResizeEW, ResizeNS, ResizeAll, Hand, Hidden };
 
-    // T21.6: the first game controller (XInput). Triggers count as buttons beyond a third of their way.
+    // The first game controller (XInput). Triggers count as buttons beyond a third of their way.
     struct Gamepad
     {
         enum Button : u32
@@ -29,7 +29,7 @@ namespace acheron::platform
             LB = 0x100, RB = 0x200, LT = 0x400, RT = 0x800, A = 0x1000, B = 0x2000, X = 0x4000, Y = 0x8000
         };
         bool connected{ false };
-        u32 number{ 0 };                                                    // T26.13: 0 .. 3, for AppWindow::vibrate
+        u32 number{ 0 };                                                    // 0 .. 3, for AppWindow::vibrate
         u32 down{ 0 }, pressed{ 0 }, released{ 0 };
         f32 leftX{ 0.0f }, leftY{ 0.0f }, rightX{ 0.0f }, rightY{ 0.0f };  // -1 .. 1, without the dead middle; + = right, up
         f32 leftTrigger{ 0.0f }, rightTrigger{ 0.0f };                     // 0 .. 1
@@ -38,7 +38,7 @@ namespace acheron::platform
 
     class InputMap;
     struct PlayerInputs;
-    inline constexpr i32 kMostPlayers = 16;  // T25.8: of a game on several computers; four of them at one screen
+    inline constexpr i32 kMostPlayers = 16;  // of a game on several computers; four of them at one screen
 
     struct GivenActions;
 
@@ -58,21 +58,21 @@ namespace acheron::platform
         std::vector<u32> chars;                      // UTF-32 text typed this frame
         bool ctrl{ false }, shift{ false }, alt{ false };
         Gamepad pad;                                  // the first one
-        std::array<Gamepad, 3> morePads{};            // T25.7: the others
-        const PlayerInputs* players{ nullptr };       // T25.7: this is the input of all; set while several share it
+        std::array<Gamepad, 3> morePads{};            // the others
+        const PlayerInputs* players{ nullptr };       // this is the input of all; set while several share it
         [[nodiscard]] const InputState* of(i32 player) const noexcept;       // what one of them does; may be null
         [[nodiscard]] Vec3 forwardOf(i32 player, const Vec3& otherwise) const noexcept;  // where the camera of that one looks
-        bool usingPad{ false };                       // T21.7: what the player touched last, for the keys on the screen
+        bool usingPad{ false };                       // what the player touched last, for the keys on the screen
         void noteDevice() noexcept;
-        const GivenActions* given{ nullptr };         // T25.8: the actions are these, whatever the keys say
-        const InputMap* map{ nullptr };               // T21.7: what the actions are; null = InputMap::standard()
+        const GivenActions* given{ nullptr };         // the actions are these, whatever the keys say
+        const InputMap* map{ nullptr };               // what the actions are; null = InputMap::standard()
         [[nodiscard]] const InputMap& actions() const noexcept;
 
         [[nodiscard]] bool down(int vk) const noexcept { return keyDown[static_cast<u8>(vk)]; }
         [[nodiscard]] bool pressed(int vk) const noexcept { return keyPressed[static_cast<u8>(vk)]; }
         [[nodiscard]] bool mouse(MouseButton b) const noexcept { return mouseDown[static_cast<u8>(b)]; }
         [[nodiscard]] bool clicked(MouseButton b) const noexcept { return mousePressed[static_cast<u8>(b)]; }
-        // T21.6: a key, mouse button or pad button by name: "E", "Space", "MouseLeft", "PadX", or an action (T21.7): "Jump"; several with | between them.
+        // A key, mouse button or pad button by name: "E", "Space", "MouseLeft", "PadX", or an action: "Jump"; several with | between them.
         [[nodiscard]] bool named(std::string_view names, bool justPressed) const noexcept;
     };
     struct PlayerInputs  // Game/Players.h fills it
@@ -125,9 +125,9 @@ namespace acheron::platform
         void setInputMap(const InputMap* map) noexcept { m_inputMap = map; m_input.map = map; }
         void replaceInput(const InputState& input) { const bool pad = m_input.usingPad; m_input = input; m_input.map = m_inputMap; m_input.usingPad = pad; m_input.noteDevice(); }  // of this frame: scripted input of tests
         void resize(u32 width, u32 height);
-        void setFullscreen(bool on);  // T25.10: all of the monitor it is on, without a frame; the desktop keeps its resolution
+        void setFullscreen(bool on);  // all of the monitor it is on, without a frame; the desktop keeps its resolution
         [[nodiscard]] bool fullscreen() const noexcept { return m_fullscreen; }
-        void vibrate(u32 pad, f32 low, f32 high);  // T26.13: 0 .. 1 for the heavy and the light motor, until something else is said; still while the window is not in front
+        void vibrate(u32 pad, f32 low, f32 high);  // 0 .. 1 for the heavy and the light motor, until something else is said; still while the window is not in front
         void requestClose();
         void stayOpen() noexcept { m_closed = false; }  // after update() has said that the window was closed
 
@@ -135,7 +135,7 @@ namespace acheron::platform
         [[nodiscard]] static std::string clipboardText();
         // filter example: "Scenes (*.achscene)\0*.achscene\0All files\0*.*\0"
         [[nodiscard]] std::optional<std::string> openFileDialog(const wchar_t* filter) const;
-        [[nodiscard]] std::optional<std::string> folderDialog() const;  // T25.10
+        [[nodiscard]] std::optional<std::string> folderDialog() const;
         [[nodiscard]] std::optional<std::string> saveFileDialog(const wchar_t* filter, const wchar_t* defaultExt) const;
 
     private:

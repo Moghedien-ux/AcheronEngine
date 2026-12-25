@@ -1,5 +1,5 @@
 // =====================================================================================
-// T16.8 ground layers from textures: one layer of the terrain's virtual texture is taken from a material instead of
+// Ground layers from textures: one layer of the terrain's virtual texture is taken from a material instead of
 // being computed (VtLayerCS). The picture is repeated once over the layer's 2 m, so it must tile.
 // =====================================================================================
 #include "Shading.hlsli"

@@ -8,7 +8,7 @@
 #include <format>
 #include <random>
 
-// Self-test of T25.1.
+// Self-test of.
 namespace acheron::physics
 {
     using namespace world;
@@ -303,7 +303,7 @@ namespace acheron::physics
             return {};
         }
 
-        // T25.9: a pile on something that is moved from outside: see World::step about pairs of indices.
+        // A pile on something that is moved from outside: see World::step about pairs of indices.
         std::string pushedPile()
         {
             Place p;
@@ -354,7 +354,7 @@ namespace acheron::physics
                 const EntityId near_ = p.box({ -20, 0.25, 2 }, { 0.25f, 0.25f, 0.25f }, 5.0f), hidden = p.box({ -20, 0.25, -4 }, { 0.25f, 0.25f, 0.25f }, 5.0f);
                 (void)p.box({ -20, 1, -2 }, { 3, 1, 0.1f }, 0.0f);
                 p.run(1.0f);
-                p.scene.air().shared = true;  // T26.3
+                p.scene.air().shared = true;
                 const u32 count = SimPhysics::explode(p.scene, { -20, 0.3, 0 }, 6.0f, 60.0f);
                 if (wrong.empty() && (p.scene.air().blasts.size() != 1 || p.scene.air().blasts[0].radius != 15.0f)) wrong = "an explosion does not reach the air";
                 p.run(0.5f);
@@ -472,7 +472,7 @@ namespace acheron::physics
             return {};
         }
 
-        // ---- T25.2 ----
+        // ---- ----
         struct Car { EntityId body{}, wheels[4]{}; };
         Car car(Place& p, const DVec3& at)
         {
@@ -790,7 +790,7 @@ namespace acheron::physics
             return {};
         }
 
-        // T25.7: a level of tiles seen from the side
+        // A level of tiles seen from the side
         std::string flatWorlds()
         {
             SpriteSheet sheet;

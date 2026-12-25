@@ -1,5 +1,5 @@
 #pragma once
-// T26.15: the map of a level. A World Map entity says which picture lies where; players uncover it by being there; Map Marks are what it
+// The map of a level. A World Map entity says which picture lies where; players uncover it by being there; Map Marks are what it
 // shows besides. The Map widget of an interface (UI/Interface.h) draws it, the Studio takes the picture (Editor/MapMaker.h).
 #include <Acheron/World/Components.h>
 #include <span>

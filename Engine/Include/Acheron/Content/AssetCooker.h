@@ -26,19 +26,19 @@ namespace acheron::content
         AudioClip,
         Script,
         Prefab,
-        Impostor,  // T10.6: .achimp
-        CookedTexture,  // T15.7: ATEX, mips on 4 KiB boundaries; flags = TextureKind
-        EntityClass,    // T21.1: .achclass
-        Project,        // T21.7: Game.achgame
-        Rig,            // T23.3: .achrig without its weights: the cooked meshes have them
-        AnimGraph,       // T22.4: .achanimgraph
-        Garment,        // T23.2: .achgarment clothing recipe
-        Effect,         // T25.5: .achfx
-        Sound,          // T25.6: .achsound, .achmusic, .achmix
-        Sprite,         // T25.7: .achsprite and the files of its images
-        Weather,        // T26.1: .achweather
-        LightProfile,   // T26.8: .ies
-        PackageInfo     // T26.14: which package this is, or which one it belongs to
+        Impostor,  // achimp
+        CookedTexture,  // ATEX, mips on 4 KiB boundaries; flags = TextureKind
+        EntityClass,    // achclass
+        Project,        // Game.achgame
+        Rig,            // achrig without its weights: the cooked meshes have them
+        AnimGraph,       // achanimgraph
+        Garment,        // achgarment clothing recipe
+        Effect,         // achfx
+        Sound,          // achsound, .achmusic, .achmix
+        Sprite,         // achsprite and the files of its images
+        Weather,        // achweather
+        LightProfile,   // ies
+        PackageInfo     // which package this is, or which one it belongs to
     };
 
     struct PakTocEntry
@@ -50,11 +50,11 @@ namespace acheron::content
         u64 size{ 0 };
         std::string path;
         std::string name;
-        u32 file{ 0 };  // T26.14: of PakReader::files(); not stored
+        u32 file{ 0 };  // of PakReader::files(); not stored
     };
 
-    // T26.14: a package on top of a package. A patch holds what changed since a certain build and belongs to that one only; an add-on holds
-    // what is new, and belongs to the game. Docs/Gameplay/Phase26.md, section T26.14.
+    // A package on top of a package. A patch holds what changed since a certain build and belongs to that one only; an add-on holds
+    // what is new, and belongs to the game.
     enum class PackageKind : u8 { Game, Patch, AddOn };
     struct PackageInfo
     {
@@ -83,35 +83,35 @@ namespace acheron::content
         u32 classes{ 0 };
         u32 materialGraphs{ 0 };
         u32 materials{ 0 };
-        std::vector<std::string> films;  // T26.9: that the project names; they lie beside the pak, so that they can be read while they play
+        std::vector<std::string> films;  // that the project names; they lie beside the pak, so that they can be read while they play
         u64 totalPakBytes{ 0 }, uncompressedBytes{ 0 };
         f64 elapsedMs{ 0.0 };
-        u32 clusterHierarchies{ 0 };  // T10.2: meshes cooked with a cluster DAG
+        u32 clusterHierarchies{ 0 };  // meshes cooked with a cluster DAG
         u32 hierarchyClusters{ 0 };
-        u32 streamedMeshes{ 0 };      // T10.5: of those, meshes stored in streaming pages (.achmesh v3)
+        u32 streamedMeshes{ 0 };      // of those, meshes stored in streaming pages (.achmesh v3)
         f64 hierarchyMs{ 0.0 };
-        u32 impostors{ 0 };           // T10.6
+        u32 impostors{ 0 };
     };
 
     struct CookOptions
     {
-        bool clusterHierarchies{ true };  // T10.2: build and store the cluster DAG of rigid meshes (RenderSettings::cookClusterHierarchies)
-        bool clusterStreaming{ true };    // T10.5: store large hierarchies in streaming pages (.achmesh v3)
+        bool clusterHierarchies{ true };  // build and store the cluster DAG of rigid meshes (RenderSettings::cookClusterHierarchies)
+        bool clusterStreaming{ true };    // store large hierarchies in streaming pages (.achmesh v3)
         u32 minStreamPages{ 16 };         // from this many 128 KiB pages on
         bool pakTextures{ true };
-        bool compress{ true };            // T15.2: the pak becomes a block file (Storage.h)
-        // T21.7: scenes besides the first one. What they use has to be loaded already.
+        bool compress{ true };            // the pak becomes a block file (Storage.h)
+        // Scenes besides the first one. What they use has to be loaded already.
         struct Level { std::string path; const world::Scene* scene; };
         std::vector<Level> levels;
         std::string startLevel;  // the path of the first one; saved games know it by that
         std::string project;     // the text of Game.achgame
-        std::string game;        // T26.14: its name
-        bool leaves{ false };    // T16.7: this mesh is foliage (buildClusterHierarchy)
+        std::string game;        // its name
+        bool leaves{ false };    // this mesh is foliage (buildClusterHierarchy)
     };
 
-    // Serializes a MeshAsset to binary .achmesh bytes. Version 2 (T10.2): vertices, indices, skin weights and, for
+    // Serializes a MeshAsset to binary .achmesh bytes. Version 2: vertices, indices, skin weights and, for
     // rigid meshes, the cluster hierarchy (built here unless the mesh already has one or options turn it off).
-    // Version 3 (T10.5): a large rigid mesh in streaming pages (ClusterPages.h) with a coarse proxy mesh.
+    // Version 3: a large rigid mesh in streaming pages (ClusterPages.h) with a coarse proxy mesh.
     [[nodiscard]] std::vector<u8> cookMeshBinary(const MeshAsset& mesh, const CookOptions& options = {}, CookStats* stats = nullptr);
 
     // Parses .achmesh bytes (version 1 or 2) without touching the GPU. `hierarchy` may be null.
@@ -146,7 +146,7 @@ namespace acheron::content
     {
     public:
         bool open(const std::string& pakPath, std::string& outError);
-        // T26.14: before mounting. What it holds takes the place of what has the same path. False: it does not belong to this package.
+        // Before mounting. What it holds takes the place of what has the same path. False: it does not belong to this package.
         bool add(const std::string& partPath, std::string& outError);
         void addParts(const std::string& folder);  // of the game: Data/*.achpatch (the newest that fits), then AddOns/*.achaddon
         [[nodiscard]] const PackageInfo& info() const noexcept { return m_info; }
@@ -158,7 +158,7 @@ namespace acheron::content
 
         // Mounts all cooked assets from the .achpak into `assets` and loads the packaged scene.
         bool mountAndLoadScene(world::Scene& scene, AssetDatabase& assets, std::string& outError, JsonValue* outDocument = nullptr) const;  // outDocument: what the scene was made from
-        // T21.7: another level, after mounting. Empty when there is none.
+        // Another level, after mounting. Empty when there is none.
         [[nodiscard]] std::optional<JsonValue> levelDocument(const std::string& path) const;
         [[nodiscard]] std::string startLevel() const;
         [[nodiscard]] std::optional<JsonValue> project() const;

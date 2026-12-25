@@ -1,4 +1,4 @@
-// T26.9: live pictures (LivePictures.cpp): films from the decoder's NV12 to RGB, pictures of cameras and stages into their texture, mip maps.
+// Live pictures (LivePictures.cpp): films from the decoder's NV12 to RGB, pictures of cameras and stages into their texture, mip maps.
 // The texture is read as sRGB and written as plain bytes, so everything here ends with display values.
 #include "../Gfx/GfxBindless.hlsli"
 

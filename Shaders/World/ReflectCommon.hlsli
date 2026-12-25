@@ -1,7 +1,7 @@
 #ifndef ACHERON_REFLECT_COMMON_HLSLI
 #define ACHERON_REFLECT_COMMON_HLSLI
 // =====================================================================================
-// T9.8: what the material resolve hands to the hybrid reflection passes (Reflections.hlsl).
+// What the material resolve hands to the hybrid reflection passes (Reflections.hlsl).
 //   surface: RG32_UINT  x = octahedral shading normal 16+16
 //                       y = view depth (half float) 16, bit 16 = reflective, roughness 10 (top)
 //   factor:  R11G11B10F  what the traced radiance is multiplied by (0 = not traced)

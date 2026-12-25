@@ -1,5 +1,5 @@
-// T25.3: building levels in the viewport. Several things selected at once, groups and layers, snapping and surfaces, block-out
-// shapes with sides to pull, curves to draw, a brush for plants. Docs/Gameplay/Phase25.md.
+// Building levels in the viewport. Several things selected at once, groups and layers, snapping and surfaces, block-out
+// shapes with sides to pull, curves to draw, a brush for plants.
 #include "EditorApp.h"
 #include "EditorMath.h"
 #include <Acheron/World/Foliage.h>
@@ -65,7 +65,7 @@ namespace acheron::editor
     {
         if (!m_scene.isValid(e) || stateAbove(e, &EditorStateComponent::locked)) return ecs::kNullEntity;
         EntityId group = ecs::kNullEntity;
-        // T25.4: what belongs to another level is not picked by itself.
+        // What belongs to another level is not picked by itself.
         for (EntityId x = e, p = m_scene.parentOf(e); m_scene.isValid(p); x = p, p = m_scene.parentOf(p))
             if (m_scene.registry().has<StreamedComponent>(x) && m_scene.registry().has<LevelPartComponent>(p)) e = p;
         for (EntityId p = m_scene.parentOf(e); m_scene.isValid(p); p = m_scene.parentOf(p))

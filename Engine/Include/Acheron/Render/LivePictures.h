@@ -1,5 +1,5 @@
 #pragma once
-// T26.9: pictures that are drawn while the program runs and are used like any other texture, by the name "live://...":
+// Pictures that are drawn while the program runs and are used like any other texture, by the name "live://...":
 //   a camera's   ScreenComponent, "live://Name"      a screen in the world, a mark in a menu, the pattern of a lamp
 //   a film's     ScreenComponent, or the whole screen (playFilm)
 //   a thing's    a mesh, a class or a character of the game on a small stage of its own, turned in a menu ("thing" widget)

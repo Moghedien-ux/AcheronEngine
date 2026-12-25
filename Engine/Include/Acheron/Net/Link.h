@@ -1,6 +1,5 @@
 #pragma once
-// Packets between two programs (T25.8): UDP, who is there, what arrived, and a stream that arrives whole and in order.
-// Docs/Gameplay/Phase25.md, section T25.8.
+// Packets between two programs: UDP, who is there, what arrived, and a stream that arrives whole and in order.
 //   * Every packet has a number and says which of the other side's packets arrived. Whoever sent something learns what became of it and
 //     sends what still matters again, with the newest values. Nothing waits for something older but the stream.
 //   * Whatever comes from outside is checked: a packet that does not fit is thrown away, never believed.

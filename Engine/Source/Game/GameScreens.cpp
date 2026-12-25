@@ -102,7 +102,6 @@ namespace acheron::game
             { "mouseSpeed", Setting::Of::Controls, [](const Around& a) -> FactValue { return static_cast<f64>(std::round(a.controls.mouseSpeed * 100.0f)); }, [](Around& a, const FactValue& v) { a.controls.mouseSpeed = std::clamp(static_cast<f32>(numberOf(v)) / 100.0f, 0.1f, 3.0f); } },
             { "stickSpeed", Setting::Of::Controls, [](const Around& a) -> FactValue { return static_cast<f64>(std::round(a.controls.padSpeed * 100.0f)); }, [](Around& a, const FactValue& v) { a.controls.padSpeed = std::clamp(static_cast<f32>(numberOf(v)) / 100.0f, 0.1f, 3.0f); } },
             { "invertY", Setting::Of::Controls, [](const Around& a) -> FactValue { return a.controls.invertY; }, [](Around& a, const FactValue& v) { a.controls.invertY = yes(v); } },
-            // T25.10
             { "brightness", Setting::Of::Graphics, [](const Around& a) -> FactValue { return static_cast<f64>(std::round(a.graphics->brightness * 100.0f)); }, [](Around& a, const FactValue& v) { a.graphics->brightness = std::clamp(static_cast<f32>(numberOf(v)) / 100.0f, 0.5f, 1.8f); } },
             { "colorVision", Setting::Of::Graphics, [](const Around& a) -> FactValue { return static_cast<f64>(a.graphics->colorVision); }, [](Around& a, const FactValue& v) { a.graphics->colorVision = static_cast<u32>(std::clamp(numberOf(v), 0.0, 3.0)); } },
             { "colorVisionStrength", Setting::Of::Graphics, [](const Around& a) -> FactValue { return static_cast<f64>(std::round(a.graphics->colorVisionStrength * 100.0f)); }, [](Around& a, const FactValue& v) { a.graphics->colorVisionStrength = std::clamp(static_cast<f32>(numberOf(v)) / 100.0f, 0.0f, 1.0f); } },
@@ -149,7 +148,7 @@ namespace acheron::game
         return true;
     }
 
-    // ---- T25.10: language, sound, reading ----------------------------------------------------------------------------------
+    // ---- Language, sound, reading ----------------------------------------------------------------------------------
     JsonValue PlayerOptions::toJson() const
     {
         JsonValue::Object v;
@@ -204,7 +203,7 @@ namespace acheron::game
         std::vector<std::string> names;
         for (const Language& l : texts().languages()) names.push_back(l.name);
         h.choices["languages"] = std::move(names);
-        // T26.13: "As the texts", then those somebody recorded.
+        // "As the texts", then those somebody recorded.
         audio::setSpokenLanguage(options.voices.empty() ? texts().code() : options.voices);
         std::vector<std::string> spoken{ tr("As the texts") };
         m_spoken.clear();
@@ -238,7 +237,7 @@ namespace acheron::game
         const bool talking = m_session.story().talk().active;  // the line of a conversation is on the screen already
         for (audio::SpatialAudio::Said& s : m_systems->audio.takeSaid()) if (!talking && !m_session.story().inCutscene()) subtitle(std::move(s.text), s.seconds, std::move(s.speaker), s.playing);
         if (!screens.pausesGame()) m_lineTime += dt;
-        const render::FilmLine* film = showsFilm() && live ? live->filmLine() : nullptr;  // T26.9
+        const render::FilmLine* film = showsFilm() && live ? live->filmLine() : nullptr;
         // It goes when it was read, or when whoever speaks is silent before.
         const usize before = m_lines.size();
         std::erase_if(m_lines, [&](const Line& l) { return m_lineTime >= l.until || (l.playing && m_lineTime > l.from + 0.8f && !m_systems->audio.isPlaying(l.playing)); });
@@ -317,7 +316,7 @@ namespace acheron::game
         into.set("playerSaves", m_session.running() && m_session.project.playerSaves);
         into.set("canLoad", m_session.running());
         into.set("saving", m_session.saving());
-        into.set("trouble", m_trouble);  // T26.14
+        into.set("trouble", m_trouble);
         into.set("hasTrouble", !m_trouble.empty());
         into.set("gpuMs", static_cast<f64>(std::round(m_gpuMs * 10.0f) / 10.0f));
         into.set("note", !m_waiting.action.empty() ? tr(m_waiting.pad ? "Press the new button of the gamepad. Esc: leave it." : "Press the new key or mouse button. Esc: leave it.")
@@ -429,7 +428,7 @@ namespace acheron::game
         std::vector<achui::Row> saves, slots;
         for (const SaveInfo& s : all)
         {
-            const std::string need = m_session.missing(s);  // T26.14
+            const std::string need = m_session.missing(s);
             saves.push_back({ { { "slot", s.slot }, { "text", need.empty() ? describe(s) : std::format("{}   ({}: {})", describe(s), tr("needs"), need) } } });
         }
         for (i32 i = 1; i <= 8; ++i)
@@ -463,7 +462,7 @@ namespace acheron::game
         m_active = false;
         m_lines.clear();
         m_shownLines.clear();
-        if (live) live->clear();  // T26.9: the screens of the level before
+        if (live) live->clear();  // the screens of the level before
         applyOptions();
         showSettings(settings);
         if (showHud && !m_session.project.hud.empty()) (void)screens.open(m_session.project.hud);
@@ -527,10 +526,10 @@ namespace acheron::game
             m_controlsDirty = true;
             listControls();
         }
-        else if (what == "answer") m_session.story().choose(std::atoi(rest.c_str()));  // T24.3
+        else if (what == "answer") m_session.story().choose(std::atoi(rest.c_str()));
         else if (what == "next") m_session.story().next();
         else if (what == "skip") { if (m_session.story().canSkip()) m_session.story().stopCutscene(); }
-        else if (what == "film") (void)playFilm(rest);  // T26.9
+        else if (what == "film") (void)playFilm(rest);
         else if (what == "message")  // Entity.name or Entity.name(value)
         {
             const usize open = rest.find('('), dot = rest.rfind('.', open);
@@ -548,7 +547,7 @@ namespace acheron::game
         else ACH_LOG_WARN("Interface", "There is no action '{}'.", action);
     }
 
-    // ---- T26.9: films -----------------------------------------------------------------------------------------------------
+    // ---- Films -----------------------------------------------------------------------------------------------------
     bool GameScreens::playFilm(const std::string& path, bool canSkip)
     {
         if (!live || !render::isFilmFile(path)) { ACH_LOG_WARN("Film", "'{}' is no film that can be played here.", path); return false; }
@@ -588,12 +587,12 @@ namespace acheron::game
         const auto t0 = std::chrono::steady_clock::now();
         m_where = f;
         const platform::InputState* in = f.input;
-        stepFilm(in);  // T26.9
+        stepFilm(in);
         if (showsFilm()) in = nullptr;
         const bool escape = in && in->keyPressed[VK_ESCAPE] && !m_escape;  // a key that is held is pressed again and again
         if (in) m_escape = in->keyDown[VK_ESCAPE];
         if (in && waitsForKey()) { takeKey(*in); in = nullptr; }  // Esc is not for the menu then
-        else if (in && m_session.story().inCutscene() && !screens.takesInput())  // T24.3: the menu waits until it is over
+        else if (in && m_session.story().inCutscene() && !screens.takesInput())  // the menu waits until it is over
         {
             if ((in->named("Menu", true) || escape) && f.dt > 0) act("skip");
         }
@@ -602,7 +601,7 @@ namespace acheron::game
             const bool menu = in->named("Menu", true) && !in->keyPressed[VK_ESCAPE];
             if (screens.takesInput()) { if (menu) closeMenu(); }
             else if (menu || (escape && f.escapeOpensMenu)) openMenu();
-            // T26.15: a game that shows its map in another way takes the action "Map" out of its list, or has no Map.achui
+            // A game that shows its map in another way takes the action "Map" out of its list, or has no Map.achui
             if (in->named("Map", true) && f.dt > 0)
             {
                 if (const achui::Runtime* open = screens.find("Map"); open && open->isOpen()) (void)screens.close("Map");
@@ -628,7 +627,7 @@ namespace acheron::game
         }
         else if (m_active) m_trouble.clear();
         m_active = active;
-        if (!m_session.trouble.text.empty())  // T26.14: a save that could not be loaded says why, also one of a quick key
+        if (!m_session.trouble.text.empty())  // a save that could not be loaded says why, also one of a quick key
         {
             m_trouble = tr(m_session.trouble.text);
             if (const usize at = m_trouble.find("{}"); at != std::string::npos) m_trouble.replace(at, 2, m_session.trouble.what);
@@ -653,7 +652,7 @@ namespace acheron::game
         }
         screens.update(in, f.dt, *m_fonts);
         m_holds = m_session.story().inCutscene();
-        if (in)  // T24.3: whatever a player would press leads to the next line; once for each time it goes down
+        if (in)  // whatever a player would press leads to the next line; once for each time it goes down
         {
             const bool down = in->named("Interact", false) || in->named("Attack", false) || in->named("Jump", false) || in->mouseDown[0] || in->keyDown[VK_RETURN];
             if (down && !m_reading) m_session.story().next();
@@ -670,7 +669,7 @@ namespace acheron::game
     void GameScreens::draw(ui::Context& ui)
     {
         const auto t0 = std::chrono::steady_clock::now();
-        if (showsFilm())  // T26.9: nothing else is seen but what is said
+        if (showsFilm())  // nothing else is seen but what is said
         {
             const ui::Rect r{ m_where.x, m_where.y, m_where.width, m_where.height };
             ui.draw().rectFilled(r, ui::rgba(0, 0, 0));

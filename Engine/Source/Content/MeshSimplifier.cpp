@@ -142,7 +142,7 @@ namespace acheron::content
                     idxEdges.insert(edgeKey(a, b));
                 }
             }
-            // T10.6: a two-sided sheet (leaves, twigs: every triangle has a twin facing the other way) has no open edge, so
+            // A two-sided sheet (leaves, twigs: every triangle has a twin facing the other way) has no open edge, so
             // collapsing it would cost nothing. An undirected edge used by one triangle and its twin only is a border.
             std::unordered_map<u64, u64> sheetEdges;  // edge -> its one third vertex, or ~0 when there are several
             {

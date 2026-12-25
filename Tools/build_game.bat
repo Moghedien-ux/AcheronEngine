@@ -1,5 +1,5 @@
 @echo off
-rem Builds only GameModule.dll, the C++ code in Game\ (T21.3). The Studio calls this; it can also be run by hand.
+rem Builds only GameModule.dll, the C++ code in Game\. The Studio calls this; it can also be run by hand.
 setlocal
 cd /d "%~dp0.."
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"

@@ -142,7 +142,7 @@ namespace acheron::entity
         m_stats.instances = 0;
         m_slotOf.resize((std::max)(m_slotOf.size(), m_scene->registry().indexCapacity()), kInvalidIndex);
         std::vector<std::pair<u32, std::shared_ptr<const EntityClass>>> changed;
-        bool streams = false;  // T25.4: pieces that are not complete
+        bool streams = false;  // pieces that are not complete
         m_scene->registry().each<world::StreamedComponent>([&](EntityId, const world::StreamedComponent& s) { streams |= s.arriving; });
         m_scene->registry().each<ClassInstanceComponent>([&](EntityId e, const ClassInstanceComponent& i) {
             if (!i.resolved) return;
@@ -154,7 +154,7 @@ namespace acheron::entity
                 return;
             }
             if (i.resolved->logic.empty()) return;
-            if (net && !net->runsHere(e)) return;  // T25.8
+            if (net && !net->runsHere(e)) return;
             std::unique_ptr<EntityLogic> logic = makeLogic(i.resolved);
             if (!logic) return;
             u32 slot;
@@ -296,17 +296,17 @@ namespace acheron::entity
     EntityId EntityRuntime::spawn(u64 classId, const DVec3& position, const Quat& rotation, EntityId parent)
     {
         if (!m_scene) return ecs::kNullEntity;
-        if (net && !net->maySpawn(classId)) return ecs::kNullEntity;  // T25.8
+        if (net && !net->maySpawn(classId)) return ecs::kNullEntity;
         const EntityId e = m_assets->classLibrary().spawn(*m_scene, classId, position, rotation, parent);
         if (m_scene->isValid(e)) m_scene->updateTree(e);
-        if (net && m_scene->isValid(e)) net->spawned(e, classId);  // T25.8
+        if (net && m_scene->isValid(e)) net->spawned(e, classId);
         return e;
     }
 
     void EntityRuntime::destroy(EntityId e)
     {
         if (!m_scene || !m_scene->isValid(e) || std::find(m_doomed.begin(), m_doomed.end(), e) != m_doomed.end()) return;
-        if (net) net->destroyed(e);  // T25.8
+        if (net) net->destroyed(e);
         m_doomed.push_back(e);
     }
 
@@ -407,7 +407,7 @@ namespace acheron::entity
                 }
             }
         });
-        for (const anim::RagdollEvent& e : anim::ragdollEvents()) send(e.character, e.character, declareMessage(e.stands ? "stoodUp" : "cameToRest"));  // T23.4
+        for (const anim::RagdollEvent& e : anim::ragdollEvents()) send(e.character, e.character, declareMessage(e.stands ? "stoodUp" : "cameToRest"));
         static thread_local std::vector<world::HitEvent> hits;
         hits.clear();
         world::updateHits(*m_scene, *m_assets, hits);
@@ -491,12 +491,12 @@ namespace acheron::entity
             for (const auto& s : all) restoreMessages(*s);
         }
         {
-            static thread_local std::vector<world::AttributeEvent> events;  // T21.6
+            static thread_local std::vector<world::AttributeEvent> events;
             events.clear();
             world::updateAttributes(*m_scene, dt, events);
             for (const world::AttributeEvent& e : events) send(e.entity, e.entity, declareMessage(e.effectEnded ? "effectEnded" : "attributeEmpty"), { e.name });
         }
-        if (minds) minds->update(*this, *m_scene, *m_assets, dt, viewers);  // T24.2
+        if (minds) minds->update(*this, *m_scene, *m_assets, dt, viewers);
         deliver();
         runTimers();
 
@@ -524,7 +524,7 @@ namespace acheron::entity
         }
         startNew();
         deliver();
-        if (story) story->update(dt);  // T24.3: after everybody has asked for their lines and changed the facts
+        if (story) story->update(dt);  // after everybody has asked for their lines and changed the facts
         for (usize i = 0; i < m_doomed.size(); ++i)
         {
             const EntityId e = m_doomed[i];
@@ -581,7 +581,7 @@ namespace acheron::entity
     void EntityRuntime::send(Message message, f32 delaySeconds)
     {
         if (!m_scene || message.type >= m_types.size()) return;
-        if (net && net->passOn(message)) return;  // T25.8
+        if (net && net->passOn(message)) return;
         if (delaySeconds > 0.0f) m_later.push_back({ std::move(message), m_time + delaySeconds });
         else m_queue.push_back(std::move(message));
     }
@@ -625,7 +625,7 @@ namespace acheron::entity
         m_factWatchers.emplace_back(std::move(pattern), listener);
     }
 
-    // ---- saved games (T21.7) ------------------------------------------------------------------------------------------
+    // ---- saved games ------------------------------------------------------------------------------------------
     namespace
     {
         JsonValue valueToJson(const content::AssetDatabase& assets, const MessageValue& v)
@@ -835,7 +835,7 @@ namespace acheron::entity
             {
                 ++m_stats.messages;
                 for (usize i = 0; i < m_types[m.type].listeners.size(); ++i) m_types[m.type].listeners[i].second(m);
-                if (m_types[m.type].name == "damage")  // T25.9: damage(amount, from, point) also breaks what can break
+                if (m_types[m.type].name == "damage")  // damage(amount, from, point) also breaks what can break
                     if (const EntityId thing = world::breakableOf(*m_scene, m.to); m_scene->isValid(thing))
                     {
                         const auto* f = std::get_if<f32>(&m.values[0]);

@@ -1,6 +1,6 @@
 #pragma once
 // One expression of AcheronScript, "health < 20 ? 1 : 0.4", that somebody outside of a script asks for again and again: the
-// bindings of an interface (T24.4). The same parser, operators and functions as scripts.
+// bindings of an interface. The same parser, operators and functions as scripts.
 #include <Acheron/Script/ScriptValue.h>
 #include <memory>
 #include <span>

@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T22.4 — Animation Graph Asset (.achanimgraph), Compiler & Zero-Alloc Runtime
+// Animation Graph Asset (.achanimgraph), Compiler & Zero-Alloc Runtime
 //
 //   * Versioned JSON asset format (format "AcheronAnimGraph", version 1) with lossless
 //     preservation of unknown fields at every object level.
@@ -15,7 +15,6 @@
 //   * Compiled once per asset into an immutable flat `CompiledAnimGraph` shared across all
 //     characters. Per-character `AnimGraphPlayer` is small, zero-alloc in steady state,
 //     lock-free on worker threads, hot-reloadable (keeps state by name), and saveable.
-// Docs/Gameplay/Phase22.md (section T22.4).
 // =====================================================================================
 
 #include <Acheron/Anim/AnimRuntime.h>
@@ -47,7 +46,7 @@ namespace acheron::anim
 
     // ---- Authoring enums ------------------------------------------------------------
     enum class AnimGraphParamType : u8 { Float = 0, Bool = 1, Int = 2, Trigger = 3 };
-    enum class AnimStateKind      : u8 { Empty = 0, Clip = 1, Blend1D = 2, Blend2D = 3, SubGraph = 4, Match = 5 };  // Match: T26.11, Anim/MotionMatch.h
+    enum class AnimStateKind      : u8 { Empty = 0, Clip = 1, Blend1D = 2, Blend2D = 3, SubGraph = 4, Match = 5 };  // Match:, Anim/MotionMatch.h
     enum class AnimTransitionCurve : u8 { Linear = 0, SmoothStep = 1, EaseIn = 2, EaseOut = 3, Cubic = 4, Inertial = 5 };
     enum class AnimInterruptMode  : u8 { None = 0, Current = 1, Next = 2, Both = 3 };
 
@@ -358,7 +357,7 @@ namespace acheron::anim
         u32 activeTransitionIdx{ kInvalidIndex };
         std::array<f32, kMaxSyncGroupsPerLayer> syncPhases{};
 
-        // Inertial blending + fast cursors + cached mask weights (T22.1 lead review)
+        // Inertial blending + fast cursors + cached mask weights (lead review)
         InertialBlendState inertialState;
         Pose prevOutputPose;
         Pose lastOutputPose;
@@ -391,7 +390,7 @@ namespace acheron::anim
         std::vector<CondVal> factValues;
         std::vector<AnimGraphLayerRuntime> layers;
         std::vector<u32> outer;  // for a graph in a state: which parameter of the graph around it each of its own takes its value from
-        MatchWish wish;          // T26.11: where the body is wanted, for states that match motion; set before evaluate()
+        MatchWish wish;          // where the body is wanted, for states that match motion; set before evaluate()
         bool led{ false };       // out: the clips of such a state move the character
 
         // Hot-reload safe bind: keeps parameter values and each layer's state/time by name.
@@ -419,7 +418,7 @@ namespace acheron::anim
                       std::vector<AnimStateChangeEvent>* outStateEvents = nullptr,
                       u32 maskVersion = 0, u32 subDepth = 0);
 
-        // Save / restore for saved games (T21.7)
+        // Save / restore for saved games
         [[nodiscard]] JsonValue saveState() const;
         void applySavedState(const JsonValue& saved, const content::AssetDatabase& assets);
     };
@@ -475,7 +474,7 @@ namespace acheron::anim
     u64 ensureHeroLocomotionGraph(content::AssetDatabase& assets);
     u64 ensureMannequinLocomotionGraph(content::AssetDatabase& assets);
 
-    // Self-test (T22.4): parity, damaged files, conditions on props/facts, layers, sync groups,
+    // Self-test: parity, damaged files, conditions on props/facts, layers, sync groups,
     // hot-reload, saved games, scripts, multi-threaded (>3 chars) & 100-char CPU benchmark.
     [[nodiscard]] std::string checkAnimGraphEditor(content::AssetDatabase& assets);
     [[nodiscard]] std::string checkAnimGraphBlending(content::AssetDatabase& assets);

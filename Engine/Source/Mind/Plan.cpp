@@ -1,4 +1,4 @@
-// T24.2: reading .achplan files and thinking them through.
+// Reading .achplan files and thinking them through.
 #include <Acheron/Mind/Mind.h>
 #include <Acheron/Script/Expression.h>
 #include <Acheron/Script/TextLines.h>

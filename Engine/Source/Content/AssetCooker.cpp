@@ -38,12 +38,12 @@ namespace acheron::content
         constexpr u32 kAnimMagic = 0x4D4E4141u; // 'AANM'
         constexpr u32 kAudMagic  = 0x44554141u; // 'AAUD'
         constexpr u32 kFormatVer = 1u;
-        constexpr u32 kPakVer    = 2u;  // T15.2: tiles and pages start on a storage block
-        constexpr u32 kMeshFormatVer = 2u;  // T10.2: + flags and the cluster hierarchy (version 1 still loads)
+        constexpr u32 kPakVer    = 2u;  // tiles and pages start on a storage block
+        constexpr u32 kMeshFormatVer = 2u;  // + flags and the cluster hierarchy (version 1 still loads)
         constexpr u32 kMeshHasHierarchy = 1u;
-        constexpr u32 kMeshHasMorphs = 2u;      // T13.6: morph targets behind the hierarchy
-        constexpr u32 kMeshIsTree = 4u;         // T16.2: bends like a tree (MeshData::windHierarchy); its levels of detail come last
-        constexpr u32 kMeshStreamedVer = 3u;  // T10.5: proxy + records + 128 KiB cluster pages
+        constexpr u32 kMeshHasMorphs = 2u;      // morph targets behind the hierarchy
+        constexpr u32 kMeshIsTree = 4u;         // bends like a tree (MeshData::windHierarchy); its levels of detail come last
+        constexpr u32 kMeshStreamedVer = 3u;  // proxy + records + 128 KiB cluster pages
 
         struct ByteWriter
         {
@@ -149,15 +149,15 @@ namespace acheron::content
 
         std::vector<u8> cookAnimBinary(const AnimClipAsset& clip)
         {
-            // T22.1: serialize full .achanim format (curves, events, root motion, compression)
+            // Serialize full .achanim format (curves, events, root motion, compression)
             AnimClipAsset played = clip;
-            played.source.reset();  // T22.2: only the editor needs it
+            played.source.reset();  // only the editor needs it
             return anim::serializeAnimClip(played);
         }
 
         bool loadAnimBinary(AssetDatabase& assets, const std::string& path, const std::string& name, const u8* data, usize size)
         {
-            // T22.1: support both versioned .achanim ('ACHA') and legacy pak clips ('AANM').
+            // Support both versioned .achanim ('ACHA') and legacy pak clips ('AANM').
             if (size >= sizeof(u32))
             {
                 u32 magic = 0;
@@ -218,7 +218,7 @@ namespace acheron::content
             return true;
         }
 
-        // T25.6: always packed to a quarter. Short ones are unpacked when the package is opened, long ones stay in it and are read while they play.
+        // Always packed to a quarter. Short ones are unpacked when the package is opened, long ones stay in it and are read while they play.
         constexpr u32 kAudVer = 2, kAudHeader = 32;
         std::vector<u8> cookAudioBinary(const AudioClipAsset& ac)
         {
@@ -374,7 +374,7 @@ namespace acheron::content
         }
     }
 
-    // .achmesh version 3 (T10.5): a rigid mesh whose hierarchy streams. Head: the proxy mesh and all cluster / group / page
+    // .achmesh version 3: a rigid mesh whose hierarchy streams. Head: the proxy mesh and all cluster / group / page
     // records; then the 128 KiB pages. Only the head is read at load.
     namespace
     {
@@ -502,7 +502,7 @@ namespace acheron::content
             }
             ACH_LOG_WARN("Cooker", "Could not read the pages of '{}' from '{}': its proxy is cooked instead.", mesh.name, mesh.pageFile);
         }
-        // Rigid meshes get a cluster DAG (T10.2); skinned ones keep their LOD chain.
+        // Rigid meshes get a cluster DAG; skinned ones keep their LOD chain.
         std::shared_ptr<const ClusterHierarchy> hierarchy = mesh.clusterPages ? nullptr : mesh.clusterHierarchy;
         std::vector<ClusterExtraVertex> extra;
         if (!hierarchy && options.clusterHierarchies && !mesh.windHierarchy && mesh.cpuSkinWeights.empty() && mesh.cpuIndices.size() >= 3)
@@ -718,7 +718,7 @@ namespace acheron::content
 
     namespace
     {
-        void namedFilms(std::string_view text, std::set<std::string>& out)  // T26.9
+        void namedFilms(std::string_view text, std::set<std::string>& out)
         {
             for (const std::string_view end : { ".mp4", ".m4v", ".mov", ".wmv", ".avi" })
                 for (usize at = text.find(end); at != std::string_view::npos; at = text.find(end, at + 1))
@@ -743,7 +743,7 @@ namespace acheron::content
 
         for (u64 id : assets.meshes())
         {
-            // T10.5: writing would destroy the pages this mesh still streams from the file.
+            // Writing would destroy the pages this mesh still streams from the file.
             const MeshAsset* m = assets.mesh(id);
             if (!m || !m->clusterPages || !std::filesystem::equivalent(m->pageFile, pakPath, ec) || ec) continue;
             outError = std::format("'{}' is in use: the open scene streams meshes from it.", pakPath);
@@ -776,7 +776,7 @@ namespace acheron::content
             toc.push_back(std::move(e));
         };
 
-        // T25.4: each cell of a large world is an entry of its own.
+        // Each cell of a large world is an entry of its own.
         const std::string startName = options.startLevel.empty() ? std::string("StartupScene") : options.startLevel;
         struct LevelText { std::string path, name, text; };
         std::vector<LevelText> levelTexts;
@@ -791,13 +791,13 @@ namespace acheron::content
         for (const CookOptions::Level& l : options.levels) cut(*l.scene, l.path, l.path, "Level");
         cut(scene, startName, kStartup, startName);
 
-        // T26.8: pictures and light profiles that components, classes and effects name.
+        // Pictures and light profiles that components, classes and effects name.
         std::unordered_set<u64> named;
         for (const LevelText& l : levelTexts) namedPictures(l.text, assets, named);
         for (const u64 id : std::vector<u64>(assets.entityClasses())) if (const ClassAsset* c = assets.entityClass(id)) namedPictures(c->json, assets, named);
         for (const u64 id : std::vector<u64>(assets.effects())) if (const EffectAsset* e = assets.effect(id)) namedPictures(e->json, assets, named);
 
-        // T26.9: films; and what a menu turns in 3D, which no level needs to have.
+        // films; and what a menu turns in 3D, which no level needs to have.
         {
             std::set<std::string> films;
             for (const LevelText& l : levelTexts) namedFilms(l.text, films);
@@ -828,7 +828,7 @@ namespace acheron::content
             const std::vector<u8> blob = cookMeshBinary(*m, options, &outStats);
             StreamedHeader h{};
             if (blob.size() >= sizeof(h)) std::memcpy(&h, blob.data(), sizeof(h));
-            if (h.magic == kMeshMagic && h.version == kMeshStreamedVer)  // T15.2: its pages start on a storage block
+            if (h.magic == kMeshMagic && h.version == kMeshStreamedVer)  // its pages start on a storage block
                 f.seekp(static_cast<std::streamoff>(pakMipOffset(static_cast<u64>(f.tellp()) + h.headBytes, true) - h.headBytes));
             appendBlob(PakEntryKind::CookedMesh, m->path, m->name, blob.data(), blob.size());
             ++outStats.meshes;
@@ -854,7 +854,7 @@ namespace acheron::content
             ++outStats.animClips;
         }
 
-        // 3b. Animation graphs (T22.4)
+        // 3b. Animation graphs
         for (u64 id : assets.animGraphs())
         {
             const AnimGraphAsset* g = assets.animGraph(id);
@@ -863,22 +863,22 @@ namespace acheron::content
             ++outStats.animGraphs;
         }
 
-        for (const u64 id : assets.effects())  // T25.5
+        for (const u64 id : assets.effects())
             if (const EffectAsset* e = assets.effect(id); e && !e->path.starts_with("selftest://")) appendBlob(PakEntryKind::Effect, e->path, e->name, e->json.data(), e->json.size());
 
-        for (const u64 id : assets.sounds())  // T25.6
+        for (const u64 id : assets.sounds())
             if (const SoundAsset* s = assets.sound(id); s && !s->path.starts_with("selftest://")) appendBlob(PakEntryKind::Sound, s->path, s->name, s->json.data(), s->json.size());
 
-        for (const u64 id : assets.weathers())  // T26.1
+        for (const u64 id : assets.weathers())
             if (const WeatherAsset* w = assets.weather(id); w && !w->path.starts_with("selftest://")) appendBlob(PakEntryKind::Weather, w->path, w->name, w->json.data(), w->json.size());
 
-        {   // T26.8: what lights throw
+        {   // what lights throw
             for (const u64 id : assets.textures())
                 if (const TextureAsset* t = named.contains(id) ? assets.texture(id) : nullptr; t && world::isLightProfile(t->path))
                     if (const std::string text = world::lightProfileText(assets, t->path); !text.empty()) appendBlob(PakEntryKind::LightProfile, t->path, t->name, text.data(), text.size());
         }
 
-        for (const u64 id : assets.sprites())  // T25.7: lengths of text and three files, then these
+        for (const u64 id : assets.sprites())  // lengths of text and three files, then these
             if (const SpriteAsset* s = assets.sprite(id); s && s->sheet && !s->path.starts_with("selftest://"))
             {
                 std::vector<std::vector<u8>> parts{ { s->json.begin(), s->json.end() } };
@@ -894,16 +894,16 @@ namespace acheron::content
         {
             const AudioClipAsset* a = assets.audioClip(id);
             if (!a || a->path.starts_with("selftest://") || a->path.starts_with("builtin://")) continue;  // the player makes the built-in ones itself
-            if (render::isFilmFile(a->path)) continue;  // T26.9: the sound of a film stays in the film
+            if (render::isFilmFile(a->path)) continue;  // the sound of a film stays in the film
             const std::vector<u8> blob = cookAudioBinary(*a);
             if (blob.empty()) { ACH_LOG_WARN("Pak", "Cannot read the sound '{}'", a->path); continue; }
             appendBlob(PakEntryKind::AudioClip, a->path, a->name, blob.data(), blob.size());
             ++outStats.audioClips;
         }
 
-        // 5. Scripts. Those of a class are loaded when the class is used, so use every class once (T21.3).
+        // 5. Scripts. Those of a class are loaded when the class is used, so use every class once.
         for (const u64 id : std::vector<u64>(assets.entityClasses())) (void)assets.classLibrary().find(id);
-        // T24.3: what lies in a folder "Examples" is there to try the tools with; it goes along only with a scene that uses some of it.
+        // What lies in a folder "Examples" is there to try the tools with; it goes along only with a scene that uses some of it.
         const auto isSample = [](std::string_view path) { return path.find("/Examples/") != std::string_view::npos; };
         bool samples = false;
         const auto lookFor = [&](const world::Scene& s) {
@@ -930,21 +930,21 @@ namespace acheron::content
             ++outStats.prefabs;
         }
 
-        for (u64 id : assets.skeletons())  // T23.3
+        for (u64 id : assets.skeletons())
             if (const RigAsset* r = assets.rig(id))
             {
                 const std::string text = json::write(writeRig(*r, false), false);
                 appendBlob(PakEntryKind::Rig, r->path, r->name, text.data(), text.size());
             }
 
-        for (u64 id : assets.garments())  // T23.2
+        for (u64 id : assets.garments())
             if (const GarmentRecipe* g = assets.garment(id))
             {
                 const std::string text = json::write(writeGarment(*g), false);
                 appendBlob(PakEntryKind::Garment, g->path, g->name, text.data(), text.size());
             }
 
-        for (u64 id : assets.entityClasses())  // T21.1
+        for (u64 id : assets.entityClasses())
         {
             const ClassAsset* c = assets.entityClass(id);
             if (!c || leaveOut(c->path)) continue;
@@ -952,10 +952,10 @@ namespace acheron::content
             ++outStats.classes;
         }
 
-        // T10.6: the scene's impostors, from the derived data cache (the game does not bake)
+        // The scene's impostors, from the derived data cache (the game does not bake)
         u32 missingImpostors = 0;
         std::vector<ImpostorRequest> wanted = wantedImpostors(scene, assets);
-        for (const CookOptions::Level& l : options.levels)  // T21.7
+        for (const CookOptions::Level& l : options.levels)
             for (const ImpostorRequest& w : wantedImpostors(*l.scene, assets))
                 if (std::none_of(wanted.begin(), wanted.end(), [&](const ImpostorRequest& o) { return o.mesh == w.mesh && o.material == w.material && o.fullSphere == w.fullSphere; })) wanted.push_back(w);
         for (const ImpostorRequest& w : wanted)
@@ -973,7 +973,7 @@ namespace acheron::content
         if (missingImpostors > 0)
             ACH_LOG_WARN("Cooker", "{} impostors are not baked yet: those objects keep their mesh at every distance. Open the scene in the editor once, then package again.", missingImpostors);
 
-        // T15.7: include generated material bindings too (e.g. the current megatexture bake).
+        // Include generated material bindings too (e.g. the current megatexture bake).
         if (options.pakTextures)
         {
             std::unordered_set<u64> used;
@@ -987,8 +987,8 @@ namespace acheron::content
             for (u64 id : assets.materialGraphs())
                 for (const auto& node : assets.materialGraph(id)->nodes)
                     if (node.texture.id) used.insert(node.texture.id);
-            for (const u64 id : achui::interfaceTextures(assets)) used.insert(id);  // T24.4
-            used.insert(named.begin(), named.end());  // T26.8
+            for (const u64 id : achui::interfaceTextures(assets)) used.insert(id);
+            used.insert(named.begin(), named.end());
 
             u32 stored = 0;
             for (u64 id : assets.textures())
@@ -1028,7 +1028,7 @@ namespace acheron::content
         for (const LevelText& l : levelTexts) appendBlob(PakEntryKind::SceneJson, l.path, l.name, l.text.data(), l.text.size());
         if (!options.project.empty()) appendBlob(PakEntryKind::Project, "pak://Game.achgame", "Game", options.project.data(), options.project.size());
 
-        {   // T26.14: patches and add-ons are made for a certain build
+        {   // patches and add-ons are made for a certain build
             PackageInfo info;
             info.game  = options.game;
             info.build = world::Scene::newUuid();
@@ -1198,7 +1198,7 @@ namespace acheron::content
         std::vector<const PakTocEntry*> matGraphs, materials;
         const PakTocEntry* sceneEntry     = nullptr;
         std::vector<u8> bytes;
-        std::vector<u64> waiting;  // T22.4: animation graphs that did not compile yet
+        std::vector<u64> waiting;  // animation graphs that did not compile yet
 
         // Pass 1: mount binary assets (meshes, skeletons, anims, audio, scripts, prefabs)
         for (const PakTocEntry& e : m_entries)
@@ -1288,7 +1288,7 @@ namespace acheron::content
                         ScriptAsset s{};
                         s.name = e.name;
                         s.source.assign(reinterpret_cast<const char*>(bytes.data()), bytes.size());
-                        if (e.file > 0 && isTexts(e))  // T26.14: more lines for a language the game has
+                        if (e.file > 0 && isTexts(e))  // more lines for a language the game has
                             if (const ScriptAsset* had = assets.script(AssetDatabase::idFromPath(e.path)))
                                 s.source = joinTexts(had->source, s.source);
                         (void)assets.addScript(e.path, std::move(s));
@@ -1373,7 +1373,7 @@ namespace acheron::content
             outError = "Failed to deserialize scene from pak";
             return false;
         }
-        syncSceneGarments(scene, assets);  // T23.2: restore split-body display & recipes
+        syncSceneGarments(scene, assets);  // restore split-body display & recipes
         scene.updateTransforms();
         if (outDocument) *outDocument = std::move(*sceneDoc);
         return true;
@@ -1486,7 +1486,7 @@ namespace acheron::content
             f.write(reinterpret_cast<const char*>(blob.data()), static_cast<std::streamsize>(blob.size()));
             ACH_LOG_INFO("Cluster", "Wrote {}", outFile);
         }
-        // T10.5: the page layout of the same hierarchy, its .achmesh v3 head, and cuts with random pages missing.
+        // The page layout of the same hierarchy, its .achmesh v3 head, and cuts with random pages missing.
         bool pagesOk = false;
         {
             const auto tp = std::chrono::steady_clock::now();
@@ -1510,7 +1510,7 @@ namespace acheron::content
         return v.ok && same && pagesOk && fast ? 0 : 2;
     }
 }
-// Patches and add-ons (T26.14): a package that lies on top of a package. Docs/Gameplay/Phase26.md, section T26.14.
+// Patches and add-ons: a package that lies on top of a package.
 namespace acheron::content
 {
     JsonValue PackageInfo::toJson() const

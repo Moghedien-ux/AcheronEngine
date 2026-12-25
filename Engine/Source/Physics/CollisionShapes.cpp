@@ -442,7 +442,7 @@ namespace acheron::physics
             for (usize i = 0; i < points.size(); ++i) points[i] = mesh.cpuVertices[i].position;
             m.hull = buildConvexHull(points);
         }
-        if ((scale - Vec3{ 1, 1, 1 }).lengthSq() < 1e-10f) return m.hull;  // T25.9: also what rounding left of 1
+        if ((scale - Vec3{ 1, 1, 1 }).lengthSq() < 1e-10f) return m.hull;  // also what rounding left of 1
         for (const auto& [s, h] : m.scaled) if (s == scale) return h;
         if (m.scaled.size() >= 512) std::erase_if(m.scaled, [](const auto& e) { return e.second.use_count() == 1; });
         m.scaled.emplace_back(scale, scaledHull(*m.hull, scale));

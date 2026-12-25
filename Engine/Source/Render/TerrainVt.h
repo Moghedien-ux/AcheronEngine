@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the terrain system: T11.2 runtime virtual texture of the ground (Shaders/World/TerrainVt.hlsl*).
+// Internal to the terrain system: runtime virtual texture of the ground (Shaders/World/TerrainVt.hlsl*).
 //   * pages of 128 x 128 texels, baked on the GPU when a pixel asked for them, kept in a pool of array slices
 //   * a window of 64 x 64 pages per level around the camera; the page table is rebuilt when something changed
 //   * roads (RoadComponent) and still decals are part of the pages; changing one bakes its pages again
@@ -37,7 +37,7 @@ namespace acheron::render::detail
             std::function<bool(u32 level, u32 x, u32 z)> resident;     // terrain tiles on the GPU
         };
         // Once per frame, primary view. `blocking`: no fading, many pages per frame.
-        bool textured{ true };  // T16.8: false = the computed layers everywhere
+        bool textured{ true };  // false = the computed layers everywhere
         void update(world::Scene& scene, const Ground& ground, const DVec3& camera, f32 dt, bool blocking, u32 poolPages, bool rivers, bool antiTiling);
         void reset();                                                  // another terrain, or none
         void invalidate(f64 x0, f64 z0, f64 x1, f64 z1, u32 tileLevel = kInvalidIndex);  // m from the corner: bake again (only pages that read this tile level)
@@ -91,7 +91,7 @@ namespace acheron::render::detail
         gfx::GfxDevice& m_device;
         content::AssetDatabase& m_assets;
         struct Scan { u32 layer; u64 material; };
-        std::vector<Scan> m_scans;                                     // T16.8: layers that come from textures
+        std::vector<Scan> m_scans;                                     // layers that come from textures
         u64 m_scanKey{ 0 }, m_nextScanKey{ 0 };
         u32 m_unpin{ 0 };                                              // frames until the pinned mips may go
         gfx::PipelineHandle m_scanPso, m_layerPso, m_layerMipPso, m_bakePso, m_clearPso;

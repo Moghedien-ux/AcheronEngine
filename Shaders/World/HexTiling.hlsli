@@ -1,7 +1,7 @@
 #ifndef ACHERON_WORLD_HEXTILING_HLSLI
 #define ACHERON_WORLD_HEXTILING_HLSLI
 // =====================================================================================
-// T19.3 stochastic anti-tiling for terrain material layers.
+// Stochastic anti-tiling for terrain material layers.
 //
 // The plane is cut into equilateral triangles (a triangular lattice) and every lattice
 // point is the centre of a hexagon. A point lies in three hexagons at once; those are the
@@ -10,7 +10,7 @@
 // Real-Time Hex-Tiling", JCGT 2022, after Heitz & Neyret, "High-Performance By-Example
 // Noise using a Histogram-Preserving Blending Operator", HPG 2018). The taps are blended
 // with barycentric weights raised to a power, and weighted by the relief at each tap (the
-// T8.5 height channel) so the highest layer keeps its own tap instead of washing out.
+// Height channel) so the highest layer keeps its own tap instead of washing out.
 //
 // A weighted average of shifted copies has less contrast than the original. The
 // histogram-preserving operator puts it back: the mean of a layer comes from its last mip

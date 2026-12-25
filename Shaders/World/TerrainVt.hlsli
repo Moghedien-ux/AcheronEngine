@@ -1,7 +1,7 @@
 #ifndef ACHERON_WORLD_TERRAINVT_HLSLI
 #define ACHERON_WORLD_TERRAINVT_HLSLI
 // =====================================================================================
-// T11.2 runtime virtual texture of the large terrain's ground.
+// Runtime virtual texture of the large terrain's ground.
 //
 // The ground seen from above, cut into pages of 128 x 128 texels (112 plus a border of 8 on every side, with one
 // more mip), one page size per level: 0.5 m, 1 m, 2 m ... One array slice per resident page. A page is baked when a

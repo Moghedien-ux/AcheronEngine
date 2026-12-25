@@ -150,13 +150,13 @@ namespace acheron::physics
         const auto thin = [&](const Slot& s) { return s.body != kNone ? bodies[s.body].thin : 1e30f; };
         const f32 early = (std::min)((m_movers[m_moverOf[ia]].v - m_movers[m_moverOf[ib]].v).length() * dt, 0.25f * (std::min)(thin(a), thin(b)));
         f32 sink = kSink;
-        if (a.shape.letsThrough() || b.shape.letsThrough())  // T25.7: what comes from below goes through
+        if (a.shape.letsThrough() || b.shape.letsThrough())  // what comes from below goes through
         {
             const f32 up = (m_movers[m_moverOf[ia]].v.y - m_movers[m_moverOf[ib]].v.y) * (b.shape.letsThrough() ? 1.0f : -1.0f);
             sink = up > 0.1f ? -1.0f : kSink - up * dt * 2.0f;
         }
         const u32 n = collide(a.shape, b.shape, kMargin + early, m, sink);
-        const bool slides = (a.fresh || b.fresh) && a.whole && a.whole == b.whole;  // T25.9
+        const bool slides = (a.fresh || b.fresh) && a.whole && a.whole == b.whole;
         for (u32 i = 0; i < n; ++i)
         {
             Touch& t = out.emplace_back();
@@ -187,7 +187,7 @@ namespace acheron::physics
         const Vec3 c = (h.bounds.min + h.bounds.max) * 0.5f;
         const f32 wide = (std::max)(h.bounds.max.x - h.bounds.min.x, h.bounds.max.z - h.bounds.min.z);
         const f32 reach = kMargin + (std::max)(-mover.v.y, 0.0f) * dt;
-        const auto groundAt = [&](const Vec3& p, f32& g, Vec3& n) { return groundFor(s, { anchor.x + p.x, anchor.y + h.bounds.min.y, anchor.z + p.z }, g, n); };  // T26.10: a body in a cave as a whole
+        const auto groundAt = [&](const Vec3& p, f32& g, Vec3& n) { return groundFor(s, { anchor.x + p.x, anchor.y + h.bounds.min.y, anchor.z + p.z }, g, n); };  // a body in a cave as a whole
         const bool under = groundAt(c, ground, up);
         if (!under && wide < 2.0f) return;
         if (under && h.bounds.min.y > ground + reach + wide * 2.0f) return;
@@ -269,7 +269,7 @@ namespace acheron::physics
             m.inv = b.invInertia.turned(axes);
             m.v = b.rb->linearVelocity;
             m.w = b.rb->angularVelocity;
-            if (b.rb->plane != world::MotionPlane::Free)  // T25.7
+            if (b.rb->plane != world::MotionPlane::Free)
             {
                 const bool x = b.rb->plane == world::MotionPlane::AcrossX;
                 (x ? m.v.z : m.v.x) = 0.0f;
@@ -912,7 +912,7 @@ namespace acheron::physics
                 if (const u32 n = static_cast<u32>(m_colours[c].size())) stages.add(passes[which[c][kind]], n, c == kColours ? n : 24u);
         };
         const bool joints = !m_jointOrder.empty();
-        const bool parts = !m_wheels.empty() || !m_drives.empty() || !m_wings.empty() || !m_pushers.empty() || !m_floating.empty();  // T25.2
+        const bool parts = !m_wheels.empty() || !m_drives.empty() || !m_wings.empty() || !m_pushers.empty() || !m_floating.empty();
         f32 past = 0.0f;
         auto part = [&](u32, u32) { solveParts(h, past); past += h; };
         for (u32 i = 0; i < steps; ++i)
@@ -979,7 +979,7 @@ namespace acheron::physics
     // =====================================================================================
     void World::step(Scene& s, f32 dt, const Vec3& gravity, JobSystem* jobs, std::vector<CollisionEvent>& events, std::vector<ecs::EntityId>& broken, SimPhysicsStats& stats)
     {
-        stirParts(s, dt);  // T25.2
+        stirParts(s, dt);
         if (!(gravity == m_gravity))
         {
             if (m_gravity.lengthSq() > 0.0f) for (u32 i = 0; i < bodies.size(); ++i) if (bodies[i].entity && bodies[i].dynamic && bodies[i].rb->sleeping) wake(i);
@@ -1046,7 +1046,7 @@ namespace acheron::physics
             if (j->b != kNone) join(bodies[j->a].mover, bodies[j->b].mover);
         }
         // On something that is moved by somebody nobody sleeps. Not as a loop over pairs: MSVC 19.5x reads such a pair as one number of 64 bits
-        // and then takes all of it as the index in rootOf (T25.9: a crash as soon as a platform touched two bodies that touch).
+        // and then takes all of it as the index in rootOf (a crash as soon as a platform touched two bodies that touch).
         const auto stir = [&](u32 body, u32 by) { if (body && by && m_movers[by].invMass == 0.0f) quiet[rootOf(body)] = 0.0f; };
         for (const Touch& t : m_touches) { stir(t.a, t.b); stir(t.b, t.a); }
         for (const JointState* j : m_jointOrder)
@@ -1057,13 +1057,13 @@ namespace acheron::physics
                 for (const u32 b : { j->a, j->b })
                     if (b != kNone) if (const u32 m = bodies[b].mover; m_movers[m].v.lengthSq() + m_movers[m].w.lengthSq() > 4e-5f) quiet[rootOf(m)] = 0.0f;
 
-        for (const u32 i : m_restless) quiet[rootOf(i)] = 0.0f;  // T25.2: driven, or in water that moves
+        for (const u32 i : m_restless) quiet[rootOf(i)] = 0.0f;  // driven, or in water that moves
 
         const auto write = [&](u32 i) {
             Mover& m = m_movers[i];
             Body& b = bodies[m.body];
             RigidBodyComponent& rb = *b.rb;
-            if (rb.plane == world::MotionPlane::AcrossX) m.v.z = m.d.z = 0.0f;  // T25.7
+            if (rb.plane == world::MotionPlane::AcrossX) m.v.z = m.d.z = 0.0f;
             if (rb.plane == world::MotionPlane::AcrossZ) m.v.x = m.d.x = 0.0f;
             rb.linearVelocity  = m.v;
             rb.angularVelocity = m.w;
@@ -1084,7 +1084,7 @@ namespace acheron::physics
             for (u32 i = 1; i < count; ++i)
                 if (m_movers[i].body != kNone && m_movers[i].invMass > 0.0f && bodies[m_movers[i].body].child == children) write(i);
 
-        showParts(dt);  // T25.2
+        showParts(dt);
 
         for (u32 i = 1; i < count; ++i)
         {

@@ -211,7 +211,7 @@ namespace acheron::render::detail
                 else ++it;
             }
         }
-        std::vector<GpuFurSim> sims;                                   // T13.4, by view; guides 0 = none
+        std::vector<GpuFurSim> sims;                                   // by view; guides 0 = none
         std::vector<EntityState*> states;
         Vec2 lo{ 1e9f, 1e9f }, hi{ -1e9f, -1e9f };
         bool everywhere = false;
@@ -330,7 +330,7 @@ namespace acheron::render::detail
                 sim.shift        = (e.origin - renderOrigin).toFloat();
                 sim.dt           = std::clamp(dt, 1e-4f, 0.05f);
                 sim.wind         = Vec3{ windDir.x, 0.0f, windDir.y } * ((std::min)(windStrength, 2.0f) * s.fur->windStrength);
-                sim.catches      = s.fur->windStrength;  // T26.3
+                sim.catches      = s.fur->windStrength;
                 sim.time         = time;
                 sim.fur          = static_cast<u32>(views.size());
                 sim.guides       = guides;
@@ -427,7 +427,7 @@ namespace acheron::render::detail
         Outputs out{};
         out.count    = static_cast<u32>(f.items.size());
 
-        // ---- T13.4: the guides move ----
+        // ---- The guides move ----
         struct SimData { std::array<RGBuffer, kMaxFurs> guides, sways; };
         std::array<RGBuffer, kMaxFurs> guidesIn{}, swaysIn{}, sways{};
         bool anySim = false;

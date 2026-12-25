@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T11.1: LargeTerrainComponent on the CPU - opening or generating the tiles, height queries, sculpting,
+// LargeTerrainComponent on the CPU - opening or generating the tiles, height queries, sculpting,
 // and the edits file next to the scene. The renderer's half is Engine/Source/Render/TerrainSystem.
 // A large terrain is axis-aligned and unscaled: only the entity's position counts (the world's centre,
 // height 0). One per scene.
@@ -61,7 +61,7 @@ namespace acheron::world
         });
     }
     void applyLargeTerrainBrush(LargeTerrainComponent& tc, const TransformComponent& t, const DVec3& hit, f32 dt);
-    void cutLargeTerrain(LargeTerrainComponent& tc, const TransformComponent& t, const DVec3& center, f32 radius, bool open = true);  // T26.10: a round hole, or fills it
+    void cutLargeTerrain(LargeTerrainComponent& tc, const TransformComponent& t, const DVec3& center, f32 radius, bool open = true);  // a round hole, or fills it
 
     // <scene>_<entity uuid>.achterrain
     void saveTerrainEdits(Scene& scene, const std::filesystem::path& scenePath);

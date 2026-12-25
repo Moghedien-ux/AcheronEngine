@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T26.3, the wind map of Shaders/World/Air.hlsl and the lists of pushes and bodies.
+// Internal to the world renderer:, the wind map of Shaders/World/Air.hlsl and the lists of pushes and bodies.
 // Each frame writes the map of the next one. The two that are read (now, last frame) have been in the state of a shader resource
 // since then, so none of the many passes that draw plants has to declare them.
 #include "WorldViewConstants.h"

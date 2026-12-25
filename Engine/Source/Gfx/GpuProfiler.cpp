@@ -274,7 +274,7 @@ namespace acheron::gfx
                 m_queueEndTime[q] = static_cast<i64>(c.cpu) + static_cast<i64>(sinceSync * static_cast<f64>(cpuFrequency.QuadPart));
             }
         }
-        // T15.1: command lists are recorded side by side, so the scopes arrive in any order. Back to the order of the GPU.
+        // Command lists are recorded side by side, so the scopes arrive in any order. Back to the order of the GPU.
         std::stable_sort(m_results.begin(), m_results.end(), [](const ScopeResult& a, const ScopeResult& b) {
             if (a.queue != b.queue) return a.queue < b.queue;
             return a.startMs != b.startMs ? a.startMs < b.startMs : a.depth < b.depth;

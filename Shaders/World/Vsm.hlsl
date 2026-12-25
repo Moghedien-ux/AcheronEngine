@@ -13,7 +13,7 @@
 //                   (SV_ClipDistance clips each triangle to its 128 x 128 page)
 // Only dirty pages are ever rendered: a static scene with a still camera costs ~nothing.
 //
-// T9.10 static layer: a second pool (same page layout) keeps the depth of the casters that do not move.
+// Static layer: a second pool (same page layout) keeps the depth of the casters that do not move.
 // A dirty page is rendered in one of three ways, chosen in VsmAllocCS and stored in the dirty list:
 //   direct  its static casters changed (or it is new): clear, draw everything, as without the layer
 //   build   only movers touched it and the layer is empty: draw the static casters into the layer, then reuse
@@ -46,7 +46,7 @@ static const uint kVsmModeDirect  = 0u;
 static const uint kVsmModeBuild   = 1u;
 static const uint kVsmModeReuse   = 2u;
 static const uint kInstanceMover  = 4096u;        // Instance.flags bit12: moved in the last frames or sways in the wind, not in the static layer
-static const uint kInstanceTravels = 512u;       // bit9: of a plant (bit2): it does not only sway (T16.8)
+static const uint kInstanceTravels = 512u;       // bit9: of a plant (bit2): it does not only sway
 // counters (raw): [0] dirty pages, [1] render commands, [2] free pages, [3] pages allocated this frame,
 //                 [4] commands for the static layer (second half of the command buffers), [5] pages built, [6] pages reused
 
@@ -106,7 +106,7 @@ void VsmMarkCS(uint3 id : SV_DispatchThreadID)
     }
 }
 
-// T20.1: pages for the air that god rays pass through. A few points along one ray per 16x16 pixels, other ones every frame: pages stay for
+// Pages for the air that god rays pass through. A few points along one ray per 16x16 pixels, other ones every frame: pages stay for
 // kVsmEvictFrames, so all that is needed is there after some frames. push: [1] depth SRV  [2] requests UAV  [3] frame stamp  [4] range (m)
 [numthreads(8, 8, 1)]
 void VsmMarkAirCS(uint3 id : SV_DispatchThreadID)
@@ -131,7 +131,7 @@ void VsmMarkAirCS(uint3 id : SV_DispatchThreadID)
     }
 }
 
-// T9.1 local lights: one page (+ a 6-texel margin) per shadowed light in range.
+// Local lights: one page (+ a 6-texel margin) per shadowed light in range.
 // Runs at half resolution (one thread per 2x2 pixels, decision 6): a skipped pixel is <= 2 texels
 // from a marked one at the selected mip, so the margin is 6 texels instead of the sun's 4.
 // Walks the pixel's light-grid cluster (only lights whose range touches it), not all 64 slots.
@@ -220,10 +220,10 @@ void VsmFreeCS(uint3 id : SV_DispatchThreadID)
 // when local views exist): every mapped page of that slot whose frustum touches the sphere.
 static const uint kVsmSunLevels = kVsmSunEntries / kVsmEntriesPerLevel;
 
-static const float kVsmSoftChange = 65536.0 * 32.0;  // T16.8: added to the radius: see kVsmSoft (WorldRenderer.cpp has the same)
+static const float kVsmSoftChange = 65536.0 * 32.0;  // added to the radius: see kVsmSoft (WorldRenderer.cpp has the same)
 uint VsmChangedBits(float w) { return w > 0.0 ? kVsmDirty : w <= -kVsmSoftChange ? kVsmSoft : kVsmDirty | kVsmStaticDirty; }
 
-// Radius of a changed caster for one clipmap level, < 0: that level does not use it. T11.1: a terrain tile
+// Radius of a changed caster for one clipmap level, < 0: that level does not use it. a terrain tile
 // casts in the levels up to n; it sends radius + 65536 (n + 1).
 float VsmChangedRadius(float w, uint level)
 {
@@ -233,7 +233,7 @@ float VsmChangedRadius(float w, uint level)
     return n > 0.0 && float(level) > n - 1.0 ? -1.0 : w - n * 65536.0;
 }
 
-// T16.5: w = kVsmPieceMarker stands for a piece of cloth: x = its meshlet's bounds in the vertex pool (SkinBoundsCS), y = its instance.
+// W = kVsmPieceMarker stands for a piece of cloth: x = its meshlet's bounds in the vertex pool (SkinBoundsCS), y = its instance.
 // One sphere around where it was and where it is.
 static const uint kVsmPieceMarker = 0x7F800000u;
 float4 VsmChangedSphere(uint index)
@@ -370,7 +370,7 @@ void VsmAllocCS(uint3 id : SV_DispatchThreadID)
         }
         counters.InterlockedAdd(12, 1u, old);
     }
-    // T16.8: a sixteenth of the pages that a new tile touched, every frame.
+    // A sixteenth of the pages that a new tile touched, every frame.
     if ((e & kVsmSoft) != 0u && ((entry * 0x9E3779B1u) >> 28) == (PushU(6) & 15u)) e = (e & ~kVsmSoft) | kVsmDirty | kVsmStaticDirty;
     // Only air, and only moving casters changed: its turn comes every kVsmAirRefresh frames. SunInAir reads the page as it is until then.
     const bool later = (request & kVsmAirOnly) != 0 && (e & kVsmStaticDirty) == 0 && ((entry ^ (entry >> 5) ^ PushU(6)) & (kVsmAirRefresh - 1u)) != 0;
@@ -410,7 +410,7 @@ void VsmFinalizeCS()
 }
 
 // push: [1] dirty list SRV  [2] counters UAV  [3] page table SRV  [4] commands UAV  [5] info UAV
-//       [6] T16.8: 1 = plants that only sway count as standing still
+//       [6] 1 = plants that only sway count as standing still
 // One group per dirty page: every shadow caster whose bounds touch the page gets a command.
 [numthreads(64, 1, 1)]
 void VsmCullCS(uint3 gid : SV_GroupID, uint gi : SV_GroupIndex)
@@ -443,7 +443,7 @@ void VsmCullCS(uint3 gid : SV_GroupID, uint gi : SV_GroupIndex)
     {
         const Instance inst = instances[i];
         if ((inst.flags & 1) == 0) continue;
-        if (!isLocal && (inst.flags & (kInstanceImpostor | 4u)) == (kInstanceImpostor | 4u) && InstanceImpostorFade(inst) >= 1.0) continue;  // T10.6: foliage past the swap casts as an impostor
+        if (!isLocal && (inst.flags & (kInstanceImpostor | 4u)) == (kInstanceImpostor | 4u) && InstanceImpostorFade(inst) >= 1.0) continue;  // foliage past the swap casts as an impostor
         const bool still = (inst.flags & kInstanceMover) == 0u || (PushU(6) != 0u && (inst.flags & (4u | kInstanceTravels)) == 4u);
         const bool toLayer = mode == kVsmModeBuild && still;
         if (mode == kVsmModeReuse && still) continue;  // already in the layer
@@ -458,7 +458,7 @@ void VsmCullCS(uint3 gid : SV_GroupID, uint gi : SV_GroupIndex)
             if (lp.x + r < lo.x || lp.x - r > hi.x || lp.y + r < lo.y || lp.y - r > hi.y) continue;
             if (lp.z + r < g_View.vsmParams.y || lp.z - r > g_View.vsmParams.z) continue;
         }
-        // T16.7: cut-out casters have lists of their own, drawn with a pixel shader.
+        // cut-out casters have lists of their own, drawn with a pixel shader.
         const bool cut = (materials[inst.material].flags & kMaterialCutout) != 0u;
         uint index;
         counters.InterlockedAdd((cut ? 32 : 4) + (toLayer ? (cut ? 4 : 12) : 0), 1u, index);
@@ -503,7 +503,7 @@ void VsmClearMS(uint gtid : SV_GroupThreadID, uint gid : SV_GroupID, out vertice
     if (gtid < 2) tris[gtid] = gtid == 0 ? uint3(0, 1, 2) : uint3(2, 1, 3);
 }
 
-// T9.10: starts a page with the depth of its static casters. Both pools are D32, so the copy is exact.
+// Starts a page with the depth of its static casters. Both pools are D32, so the copy is exact.
 float VsmCopyPS(float4 position : SV_Position) : SV_Depth
 {
     Texture2D<float> layer = ResourceDescriptorHeap[PushU(4)];
@@ -635,7 +635,7 @@ void VsmMS(uint gtid : SV_GroupThreadID, uint gid : SV_GroupID, in payload VsmPa
     }
 }
 
-// T16.7: the same for cut-out materials.
+// The same for cut-out materials.
 struct VsmCutVertex
 {
     float4 position : SV_Position;

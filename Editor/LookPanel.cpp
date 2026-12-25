@@ -1,4 +1,4 @@
-// T26.2: the changes of a Look Zone in the Inspector: a value of the Environment, what is done with it, and how much.
+// The changes of a Look Zone in the Inspector: a value of the Environment, what is done with it, and how much.
 #include "EditorApp.h"
 #include <Acheron/World/LookZones.h>
 #include <algorithm>

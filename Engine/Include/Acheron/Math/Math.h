@@ -117,7 +117,7 @@ namespace acheron
 
     [[nodiscard]] constexpr Vec3 operator*(f32 s, const Vec3& v) noexcept { return v * s; }
 
-    // T10.1 large-world coordinates: double-precision position (entity transforms, cameras, physics).
+    // large-world coordinates: double-precision position (entity transforms, cameras, physics).
     // Widens from Vec3 implicitly; narrowing back (toFloat) is explicit, since a float position keeps only
     // millimetres at 100 km. The renderer subtracts its render origin in double first.
     struct DVec3
@@ -346,7 +346,7 @@ namespace acheron
             return { m._41, m._42, m._43 };
         }
 
-        // T10.1: same rotation and scale, translation replaced (camera-relative upload of a double position).
+        // Same rotation and scale, translation replaced (camera-relative upload of a double position).
         [[nodiscard]] Mat4 withTranslation(const Vec3& t) const noexcept
         {
             Mat4 r = *this;
@@ -354,7 +354,7 @@ namespace acheron
             return r;
         }
 
-        // T10.1: the 3x3 part applied to a double vector, in double (child offsets far from the origin).
+        // The 3x3 part applied to a double vector, in double (child offsets far from the origin).
         [[nodiscard]] DVec3 transformVectorD(const DVec3& v) const noexcept
         {
             return { v.x * m._11 + v.y * m._21 + v.z * m._31,

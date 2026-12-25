@@ -164,7 +164,7 @@ namespace acheron::game
         auto& reg = const_cast<ecs::Registry&>(scene.registry());
         std::unordered_map<u64, JsonValue::Object> of;
         const auto at = [&](ecs::EntityId e) -> JsonValue::Object& { return of[scene.uuid(e)]; };
-        const auto each = [&]<typename T>(std::type_identity<T>, auto&& f) {  // of all, or of these (T25.4)
+        const auto each = [&]<typename T>(std::type_identity<T>, auto&& f) {  // of all, or of these
             if (!only) { reg.each<T>(f); return; }
             for (const ecs::EntityId e : *only) if (T* c = reg.tryGet<T>(e)) f(e, *c);
         };
@@ -213,7 +213,7 @@ namespace acheron::game
                 JsonValue::Object x;
                 x["clip"] = assets.pathOf(l.clip); x["slot"] = l.slot; x["bone"] = l.bone; x["time"] = l.time; x["rate"] = l.rate; x["weight"] = l.weight;
                 x["fadeIn"] = l.fadeIn; x["fadeOut"] = l.fadeOut; x["stays"] = l.stays;
-                if (!l.maskName.empty()) x["mask"] = l.maskName;  // T22.1
+                if (!l.maskName.empty()) x["mask"] = l.maskName;
                 if (l.targetWeight != 1.0f) x["strength"] = l.targetWeight;
                 if (l.blendMode) { x["added"] = true; x["reference"] = assets.pathOf(l.referenceClip); x["referenceTime"] = l.referenceTime; x["referenceRest"] = l.referenceFromRest; }
                 layers.emplace_back(std::move(x));
@@ -227,7 +227,7 @@ namespace acheron::game
             at(e)["anim"] = JsonValue(std::move(o));
         });
         each(std::type_identity<HeroComponent>{}, [&](ecs::EntityId e, const HeroComponent& h) { if (scene.isValid(h.run.lock)) at(e)["lock"] = reflect::uuidText(scene.uuid(h.run.lock)); });
-        each(std::type_identity<WorldMapComponent>{}, [&](ecs::EntityId e, const WorldMapComponent& m) { if (std::string seen = writeSeen(m); !seen.empty()) at(e)["seen"] = std::move(seen); });  // T26.15
+        each(std::type_identity<WorldMapComponent>{}, [&](ecs::EntityId e, const WorldMapComponent& m) { if (std::string seen = writeSeen(m); !seen.empty()) at(e)["seen"] = std::move(seen); });
         for (auto& [uuid, o] : of) out[reflect::uuidText(uuid)] = JsonValue(std::move(o));
         return JsonValue(std::move(out));
     }

@@ -1,5 +1,5 @@
 #pragma once
-// Plays mouse and keyboard from a line of text (--ui "..."), so tools can be tried without a hand on the mouse (T21.4).
+// Plays mouse and keyboard from a line of text (--ui "..."), so tools can be tried without a hand on the mouse.
 //   click New Graph        a widget by its label (what is before ##), or "click 640 360"; also: right, double
 //   move 640 360 / move name    drag name|x y (from where the mouse is, with the left button)    down / up
 //   type some text         key ctrl+Z, key Delete, key Enter        hold W 60 (frames)        wheel -2        wait 30 (frames)

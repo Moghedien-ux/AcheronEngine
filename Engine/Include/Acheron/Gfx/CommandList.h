@@ -38,7 +38,7 @@ namespace acheron::gfx
         void close();
 
         [[nodiscard]] ID3D12GraphicsCommandList* native() const noexcept { return m_list.Get(); }
-        // T15.4: shades the following draws at the rates of the image (state ShadingRate). nullptr: every pixel again.
+        // Shades the following draws at the rates of the image (state ShadingRate). nullptr: every pixel again.
         void setShadingRateImage(ID3D12Resource* image);
         [[nodiscard]] ID3D12GraphicsCommandList6* native6() const noexcept { return m_list6.Get(); }
         [[nodiscard]] QueueType queueType() const noexcept { return m_type; }

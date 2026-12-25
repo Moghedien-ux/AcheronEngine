@@ -21,7 +21,7 @@ namespace acheron::render::detail
         gfx::RGTexture foam{};
         bool keepFoam{};
         InlandFrame inland{};
-        // T12.4: the water the camera is in or close above. Waves only on the sea.
+        // The water the camera is in or close above. Waves only on the sea.
         bool under{}, underSea{};
         float underLevel{};
     };

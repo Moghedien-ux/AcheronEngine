@@ -1,4 +1,4 @@
-// T13.1: the procedural creature. See CreatureGenerator.h and Docs/Graphics/Phase13.md.
+// The procedural creature. See CreatureGenerator.h and
 #include <Acheron/World/CreatureGenerator.h>
 #include <Acheron/World/Hero.h>
 #include <Acheron/World/FighterClips.h>
@@ -1157,7 +1157,7 @@ namespace acheron::world
             return sat(0.25f + 0.60f * plate - 0.55f * std::exp(-pore * pore));
         }
 
-        // T13.5: plain weave, 16 x 16 threads to a tile. Height in 0 .. 1; `tone` = how much light the gaps swallow.
+        // Plain weave, 16 x 16 threads to a tile. Height in 0 .. 1; `tone` = how much light the gaps swallow.
         f32 weave(f32 x, f32 y, f32& tone)
         {
             constexpr i32 kThreads = 16;
@@ -1208,7 +1208,7 @@ namespace acheron::world
             return assets.addMaterial(path, std::move(m));
         }
 
-        // ---- T13.6: expressions ------------------------------------------------------------
+        // ---- Expressions ------------------------------------------------------------
         // Each says how far a place of the face moves. q: head space. All of it is written for the side x >= 0.
         f32 bell(const Vec3& q, const Vec3& c, const Vec3& r) { const Vec3 d = (q - c) / r; return std::exp(-d.lengthSq()); }
 
@@ -1295,7 +1295,7 @@ namespace acheron::world
                 const Surface s = meshField(f, 1.0f);
                 Unwrapped u = unwrap(s, skinSurface(f, s));
                 addExpressions(u.mesh);
-                makeSkinnedLods(u.mesh);  // T13.7
+                makeSkinnedLods(u.mesh);
                 for (usize i = 0; i < u.positions.size() && i < u.mesh.vertices.size(); ++i) u.positions[i] = u.mesh.vertices[i].position;
                 ACH_LOG_INFO("Creature", "Body: {} triangles, {} vertices, {} bones, made in {:.0f} ms.", u.mesh.indices.size() / 3, u.mesh.vertices.size(), static_cast<i32>(BoneCount),
                     std::chrono::duration<f32, std::milli>(std::chrono::steady_clock::now() - t0).count());
@@ -1484,7 +1484,7 @@ namespace acheron::world
                 q[Head]   = turn({ 0, 1, 0 }, std::sin(a) * 9.0f + std::sin(a * 3.0f) * 1.5f) * turn({ 1, 0, 0 }, -14.0f + std::sin(a * 2.0f + 0.7f) * 1.5f);
                 q[Jaw]    = turn({ 1, 0, 0 }, 0.6f + 0.5f * breath);
             });
-            // T13.6: it blinks.
+            // It blinks.
             for (const char* name : { "Blink L", "Blink R" })
             {
                 MorphTrack t{ name, morphHash(name), {} };
@@ -1574,7 +1574,7 @@ namespace acheron::world
         return m;
     }
 
-    // T13.6: what an open mouth shows. At rest all of it is inside the lips and the jaw.
+    // What an open mouth shows. At rest all of it is inside the lips and the jaw.
     MeshData makeCreatureMouth(bool tongue)
     {
         MeshData m;
@@ -1885,7 +1885,7 @@ namespace acheron::world
         if (is(kCreatureSkeleton)) { if (!assets.skeleton(id)) (void)assets.addSkeleton(kCreatureSkeleton, makeCreatureSkeleton()); return true; }
         if (is(kCreatureIdle)) { if (!assets.animClip(id)) (void)assets.addAnimClip(kCreatureIdle, idleClip()); return true; }
         if (is(kCreatureWalk)) { if (!assets.animClip(id)) (void)assets.addAnimClip(kCreatureWalk, walkClip()); return true; }
-        return loadFighterAsset(assets, id) || loadHeroClip(assets, id);  // T21.6 / T22.4
+        return loadFighterAsset(assets, id) || loadHeroClip(assets, id);  // /
     }
 
     void loadReferencedCreature(Scene& scene, AssetDatabase& assets)
@@ -1895,7 +1895,7 @@ namespace acheron::world
             if (s.skeleton.id != 0 && !assets.skeleton(s.skeleton.id)) (void)loadBuiltinCreature(assets, s.skeleton.id);
             if (s.clip.id != 0 && !assets.animClip(s.clip.id)) (void)loadBuiltinCreature(assets, s.clip.id);
         });
-        std::array<u64, 256> meshes{}, materials{};  // T15.1: seen a moment ago
+        std::array<u64, 256> meshes{}, materials{};  // seen a moment ago
         reg.each<MeshRendererComponent>([&](ecs::EntityId, MeshRendererComponent& m) {
             if (meshes[m.mesh.id & 255u] == m.mesh.id && materials[m.material.id & 255u] == m.material.id) return;
             meshes[m.mesh.id & 255u]        = m.mesh.id;
@@ -1922,11 +1922,11 @@ namespace acheron::world
             s.useAnimGraph = false;
             return e;
         };
-        reg.emplace<FurComponent>(part("Creature Body", kCreatureMesh, kCreatureSkin));  // T13.3
+        reg.emplace<FurComponent>(part("Creature Body", kCreatureMesh, kCreatureSkin));
         part("Creature Eyes", kCreatureEyesMesh, kCreatureEye);
-        part("Creature Teeth", kCreatureTeeth, kCreatureEnamel);  // T13.6
+        part("Creature Teeth", kCreatureTeeth, kCreatureEnamel);
         part("Creature Tongue", kCreatureTongue, kCreatureTongueSkin);
-        if (cape)  // T13.5
+        if (cape)
         {
             static const std::string paint = [] { std::vector<f32> freedom; (void)makeCreatureCape(&freedom); return packClothPaint(freedom); }();
             auto& c = reg.emplace<ClothComponent>(part("Creature Cape", kCreatureCape, kClothMaterial));

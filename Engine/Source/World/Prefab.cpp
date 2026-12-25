@@ -45,7 +45,7 @@ namespace acheron::world
     {
         BuiltinPrefabIds ids{};
 
-        // The same ids in every run: a patch (T26.14) compares what is packaged.
+        // The same ids in every run: a patch compares what is packaged.
         // 1. Torch Pillar (stone pillar + warm point light + fire particles + campfire spatial audio)
         {
             Scene tmp;
@@ -64,7 +64,7 @@ namespace acheron::world
             tmp.transform(flame).position = { 0.0f, 0.58f, 0.0f };
             tmp.transform(flame).scale    = { 1.4f, 0.33f, 1.4f };
             {
-                // T9.1: the light sits 0.6 m up inside the fire plume (0.84 m above the pillar top) instead of at the
+                // The light sits 0.6 m up inside the fire plume (0.84 m above the pillar top) instead of at the
                 // emitter (0.24 m above it). With local-light shadows the pillar's own top shades the ground within
                 // r = 0.35 * h / (h - 3) of its axis: 4.7 m at the emitter (the warm ground pool vanished), 1.6 m here.
                 const ecs::EntityId flameLight = tmp.createEntity("Flame Light", flame, 0xAC03);

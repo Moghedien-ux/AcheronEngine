@@ -1,5 +1,5 @@
 // =====================================================================================
-// T11.2 runtime virtual texture - filling it (see TerrainVt.hlsli for the lookup).
+// Runtime virtual texture - filling it (see TerrainVt.hlsli for the lookup).
 //   VtLayerCS, VtLayerMipCS   20 ground layers of 2 x 2 m, made once: 16 for the ground, 4 for roads
 //   VtBakeCS                  pages: blends the layers, then roads and decals; writes both mips
 //   VtClearCS                 empties the list of wanted pages
@@ -219,7 +219,7 @@ void VtLayerCS(uint3 id : SV_DispatchThreadID)
     const float2 uv = (float2(id.xy) + 0.5) / float(kLayerSide);
     const float e = 1.0 / float(kLayerSide), step = 2.0 * kLayerSize * e;
     // The texel itself, its four neighbours for the slope, then the surroundings at two distances: how far they rise above it is its
-    // occlusion. One call in a loop: written out eleven times, this shader kept the graphics driver busy for 14 s at a first start (T16.6).
+    // occlusion. One call in a loop: written out eleven times, this shader kept the graphics driver busy for 14 s at a first start.
     LayerTexel t = (LayerTexel)0;
     float2 slope = 0.0;
     float around = 0.0;
@@ -308,7 +308,7 @@ struct VtRoad               // 48 bytes: one straight piece
 
 struct LayerSample { float3 albedo; float height; float2 slope; float roughness, ao; };
 
-// T19.3 per layer: x = how much of the per-hexagon rotation to use, y = how strongly the three
+// Per layer: x = how much of the per-hexagon rotation to use, y = how strongly the three
 // taps mix (0 = plain average). Organic layers may turn and mix freely; paved, stratified and
 // rippled ones keep their direction, or the cobbles, beds and dunes break.
 static const float2 kLayerOptions[20] = {
@@ -332,7 +332,7 @@ LayerSample SampleLayer(uint layer, float2 uv, float2 grid, float lod)
         r = relief.SampleLevel(g_LinearWrap, float3(uv, layer), lod);
         c.rgb *= c.rgb;
     }
-    else if ((PushU(10) & 1u) == 0u)  // T19.3 off: the previous blend
+    else if ((PushU(10) & 1u) == 0u)  // off: the previous blend
     {
         const float2 g = grid / 1.3;
         const float2 skewed = float2(g.x - 0.57735027 * g.y, 1.15470054 * g.y);
@@ -360,8 +360,8 @@ LayerSample SampleLayer(uint layer, float2 uv, float2 grid, float lod)
     }
     else
     {
-        // T19.3: hexagon grid, three taps with a random offset and rotation per hexagon; weights
-        // sharpened by the T8.5 height channel (alpha). The page knows its mip level, so no gradients are needed.
+        // Hexagon grid, three taps with a random offset and rotation per hexagon; weights
+        // sharpened by the height channel (alpha). The page knows its mip level, so no gradients are needed.
         const float2 opt = kLayerOptions[layer];
         // The hexagon lattice lives on the continuous position (grid), never on the wrapping texture uv:
         // the same hexagons stay put when the world wraps at 4096 m. Only the offset is added to the uv.
@@ -476,7 +476,7 @@ Ground BlendGround(float3 p, float3 grid, float3 n, float4 splat, float texel)
     [unroll]
     for (uint k = 0; k < 4; ++k) { weights[k] = grass[k]; weights[4 + k] = rock[k]; weights[8 + k] = dirt[k]; weights[12 + k] = snow[k]; }
 
-    // The layers that count, highest on top (height blend as in T8.5).
+    // The layers that count, highest on top (height blend as in.
     const float lod = max(log2(texel * float(kLayerSide) / kLayerSize), 0.0);
     Ground layers[6];
     float top[6], best = 0.0;
@@ -638,7 +638,7 @@ void GroundInput(TerrainView t, float2 local, uint level, out float height, out 
         const float2 q = (local / tileSize - float2(tile)) * float(kTerrainQuads);
         const float3 fine = float3((q + 1.5) / float(kTerrainQuads + 3), slot);
         {
-            const int2 i = clamp(int2(floor(q)), -1, kTerrainQuads);  // by hand: samples in holes are marked (T26.10)
+            const int2 i = clamp(int2(floor(q)), -1, kTerrainQuads);  // by hand: samples in holes are marked
             const float2 f = q - float2(i);
             const float a = TerrainHeightOf(heights.Load(int4(i + 1, slot, 0))), b = TerrainHeightOf(heights.Load(int4(i + int2(2, 1), slot, 0)));
             const float c = TerrainHeightOf(heights.Load(int4(i + int2(1, 2), slot, 0))), d = TerrainHeightOf(heights.Load(int4(i + 2, slot, 0)));

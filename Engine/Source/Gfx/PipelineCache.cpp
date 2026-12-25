@@ -204,7 +204,7 @@ namespace acheron::gfx
     PipelineCache::PipelineCache(GfxDevice& device, std::string libraryPath, bool warmUpEnabled)
         : m_device(device), m_libraryPath(std::move(libraryPath)), m_warmUpEnabled(warmUpEnabled)
     {
-        // T6.4: load the desc database and start compiling it before the first frame.
+        // Load the desc database and start compiling it before the first frame.
         m_dbPath = (fs::path(m_libraryPath).parent_path() / "pso_cache.bin").string();
         if (std::ifstream f(m_dbPath, std::ios::binary); f)
         {
@@ -359,7 +359,7 @@ namespace acheron::gfx
     {
         ACH_PROFILE_SCOPE("PSO wait");
         const auto t0 = std::chrono::steady_clock::now();
-        // T16.6: nobody has begun it? Then this thread makes it: the workers may all be busy with large ones.
+        // Nobody has begun it? Then this thread makes it: the workers may all be busy with large ones.
         auto& self = const_cast<PipelineCache&>(*this);
         bool mine = false;
         {
@@ -434,7 +434,7 @@ namespace acheron::gfx
         };
         std::vector<std::pair<u64, u32>> order(count);
         for (u32 i = 0; i < count; ++i) order[i] = { 0, i };
-        // T16.6: the driver has seen none of these and needs seconds for the large ones. They come first, or the last of them runs alone.
+        // The driver has seen none of these and needs seconds for the large ones. They come first, or the last of them runs alone.
         if (largestFirst)
         {
             onAll(0, count, most, false, [&](u32 i) {
@@ -684,7 +684,7 @@ namespace acheron::gfx
     Result<ComPtr<ID3D12PipelineState>> PipelineCache::build(const Entry& e, std::vector<std::string>& deps)
     {
         struct Busy { std::atomic<u32>& n; explicit Busy(std::atomic<u32>& c) : n(c) { n.fetch_add(1); } ~Busy() { n.fetch_sub(1); } } busy(m_building);
-        ACH_PROFILE_SCOPE("PSO create");  // T17.5: DXC + CreatePipelineState — a CPU hitch; runs on warm-up/job/render threads
+        ACH_PROFILE_SCOPE("PSO create");  // DXC + CreatePipelineState — a CPU hitch; runs on warm-up/job/render threads
         ShaderCompiler& sc = m_device.shaders();
         auto compileOne = [&](const ShaderDesc& d) -> Result<std::shared_ptr<const CompiledShader>> {
             if (!d.isValid()) return std::shared_ptr<const CompiledShader>{};
@@ -898,7 +898,7 @@ namespace acheron::gfx
     {
         if (const Entry* e = m_pipelines.get(h); e && e->status->load(std::memory_order_acquire) == Status::Pending)
         {
-            if (m_quit.load()) return;  // T16.6: goes with the device
+            if (m_quit.load()) return;  // goes with the device
             waitFor(h, *e->status);
         }
         std::scoped_lock lock(m_entryMutex);
@@ -1012,10 +1012,10 @@ namespace acheron::gfx
         GFX_LOG_INFO("PSO report: {} pipelines compiled on the render thread after frame {} ({} served by warm-up).",
             m_lateCompiles.load(), kLateFrame, m_warmHits.load());
         std::scoped_lock lock(m_libraryMutex);
-        const bool oversized = m_warmUpEnabled && m_libraryBlob.size() > (128u << 20);  // grown before T18.3
+        const bool oversized = m_warmUpEnabled && m_libraryBlob.size() > (128u << 20);  // grown before
         if (!m_library || (!m_libraryDirty && !oversized)) return;
 
-        // T18.3: new pipelines mean changed shaders, and a library never forgets the old ones (it had grown to 600 MB). The warm-up
+        // New pipelines mean changed shaders, and a library never forgets the old ones (it had grown to 600 MB). The warm-up
         // has loaded everything the database knows, so a library made of this run's pipelines is complete.
         if (m_libraryStale || m_warmUpEnabled)
         {

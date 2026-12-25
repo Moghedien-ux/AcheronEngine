@@ -1,4 +1,4 @@
-// T26.6: ways through air and water (see NavAir.h), and who flies and swims along them.
+// Ways through air and water (see NavAir.h), and who flies and swims along them.
 #include "NavigationImpl.h"
 #include <Acheron/Core/Logger.h>
 #include <algorithm>

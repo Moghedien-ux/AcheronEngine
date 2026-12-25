@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// Cluster hierarchy (T10.2): the offline build of a cluster DAG.
+// Cluster hierarchy: the offline build of a cluster DAG.
 //
 //  Level 0 splits the mesh into clusters (<= 64 vertices, <= 124 triangles, like the GPU
 //  meshlets). Each level then
@@ -77,7 +77,7 @@ namespace acheron::content
         std::vector<u32> trianglesPerLevel, clustersPerLevel;
     };
 
-    // A vertex the coarser levels of a leaf mesh add: `source` moved to another place (T16.7).
+    // A vertex the coarser levels of a leaf mesh add: `source` moved to another place.
     struct ClusterExtraVertex
     {
         u32 source;
@@ -106,7 +106,7 @@ namespace acheron::content
 
     // Checks monotonic errors, nested spheres and the structure, and counts cracks (open edges
     // that are not on the source mesh's border) at every fixed level and at view-dependent cuts.
-    // `residencies` (T10.5): also checks view cuts limited to these sets of resident groups.
+    // `residencies`: also checks view cuts limited to these sets of resident groups.
     ClusterValidation validateClusterHierarchy(const ClusterHierarchy& h, const std::vector<Vec3>& positions,
                                                const std::vector<u32>& sourceIndices, const std::vector<std::vector<u8>>* residencies = nullptr);
 
@@ -114,7 +114,7 @@ namespace acheron::content
     void selectClusterLevel(const ClusterHierarchy& h, u32 level, std::vector<u32>& outClusters);
     // Clusters a view at `eye` renders for a maximum projected error `threshold`
     // (error / distance to the sphere, in mesh units per unit distance).
-    // With `groupResident` (T10.5), a group that is not resident is not refined: the clusters made from it stand in.
+    // With `groupResident`, a group that is not resident is not refined: the clusters made from it stand in.
     void selectClusterCut(const ClusterHierarchy& h, const Vec3& eye, f32 threshold, std::vector<u32>& outClusters,
                           const std::vector<u8>* groupResident = nullptr);
     // Triangle list (mesh vertex indices) of a set of clusters.

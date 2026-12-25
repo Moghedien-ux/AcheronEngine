@@ -1,4 +1,4 @@
-// T26.4: self-test of Anim/BodyPlacement.h: two and four legs over stairs, slopes and rocks, an aim, and one jump onto three ledges.
+// self-test of Anim/BodyPlacement.h: two and four legs over stairs, slopes and rocks, an aim, and one jump onto three ledges.
 #include <Acheron/Anim/BodyPlacement.h>
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/Core/Logger.h>
@@ -306,7 +306,7 @@ namespace acheron::anim
         if (wrong.empty()) wrong = checkAim(assets, said);
         if (wrong.empty()) wrong = checkJump(assets, said);
         if (wrong.empty()) wrong = checkScene(assets, said);
-        ACH_LOG_INFO("SelfTest", "T26.4: {}", said);
+        ACH_LOG_INFO("SelfTest", "{}", said);
         return wrong;
     }
 }

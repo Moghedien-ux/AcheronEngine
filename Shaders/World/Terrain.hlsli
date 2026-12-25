@@ -1,7 +1,7 @@
 #ifndef ACHERON_WORLD_TERRAIN_HLSLI
 #define ACHERON_WORLD_TERRAIN_HLSLI
 // =====================================================================================
-// T11.1 large terrain - shared by culling, drawing, shadows and the material resolve.
+// Large terrain - shared by culling, drawing, shadows and the material resolve.
 //
 // Continuous distance-dependent level of detail (Strugar 2009, "Continuous Distance-Dependent
 // Level of Detail for Rendering Heightmaps") over a streamed tile pyramid. A tile is 256 x 256
@@ -35,12 +35,12 @@ struct TerrainView          // one element, WorldView.terrainSrv.x
     uint   boundsSrv;       // Texture2DArray<float2>, 32^2: lowest and highest height below a patch, finer levels included
     float4 range[kTerrainMaxLevels];  // x geometry range, y morph start, z 1 / morph length, w shading range (m)
     float  shadowDrop;      // casters sit this share of their spacing below the surface
-    uint   deformSrv;       // T11.6: StructuredBuffer<DeformView> (kInvalidIndex = off)
-    uint   holes;           // T26.10: some tile has holes
+    uint   deformSrv;       // StructuredBuffer<DeformView> (kInvalidIndex = off)
+    uint   holes;           // some tile has holes
     float  pad;
 };
 
-struct DeformView           // T11.6, GroundDeform.hlsli
+struct DeformView           // GroundDeform.hlsli
 {
     float2 corner;          // of the window, relative to the render origin
     int2   tile;            // the same as a place on the terrain, in quads of level 0
@@ -59,7 +59,7 @@ struct TerrainSlot          // 32 bytes
     uint   parent;          // slot
     uint   children;        // bits: which of the four finer tiles are resident
     float  minY, maxY;      // m above the corner
-    uint   used;            // bit 0, bit 1: has holes (T26.10)
+    uint   used;            // bit 0, bit 1: has holes
 };
 
 TerrainView LoadTerrain()
@@ -73,7 +73,7 @@ float TerrainSpacing(uint level) { return 0.5 * float(1u << level); }
 bool IsTerrain(uint2 vis) { return vis.x == kTerrainVis; }
 uint2 PackTerrainVis(uint slot, uint patch, uint tri) { return uint2(kTerrainVis, 0x80000000u | (slot << 17) | (patch << 7) | tri); }
 
-// T11.6: depth of snow (x) and mud (y) for layer weights.
+// Depth of snow (x) and mud (y) for layer weights.
 float2 TerrainCoverKind(DeformView v, float4 splat)
 {
     const float4 w = splat / max(dot(splat, 1.0), 1e-4);
@@ -90,7 +90,7 @@ float TerrainCover(TerrainView t, DeformView v, uint slot, int2 q)
     return k.x + k.y;
 }
 
-// ---- T26.10 holes ---------------------------------------------------------------------------------------
+// ---- Holes ---------------------------------------------------------------------------------------
 // A sample inside of a hole is stored 16384 m lower for each third of a quad that it lies away from the hole's edge (3: that or more).
 float TerrainHeightOf(float raw) { return raw + 16384.0 * floor((8192.0 - raw) * (1.0 / 16384.0)); }
 uint TerrainHoleBand(float raw) { return uint(max(floor((8192.0 - raw) * (1.0 / 16384.0)), 0.0)); }
@@ -214,7 +214,7 @@ TerrainBox TerrainPatchBox(TerrainView t, TerrainSlot s, uint slot, uint2 patch)
     TerrainBox b;
     b.lo = lo;
     b.hi = hi;
-    if (t.deformSrv != kInvalidIndex) b.hi.y += 0.5;  // T11.6: room for snow
+    if (t.deformSrv != kInvalidIndex) b.hi.y += 0.5;  // room for snow
     return b;
 }
 
@@ -357,7 +357,7 @@ GroundMaterial TerrainGround(float3 worldPos, float3 n, float4 splat, float foot
     return g;
 }
 
-// ---- T26.10 below the land --------------------------------------------------------------------------------
+// ---- Below the land --------------------------------------------------------------------------------
 // Height above the corner on the triangles of one level; open: 0 on the ground .. 1 in a hole.
 float TerrainLevelHeight(TerrainView t, uint level, float2 local, out bool found, out float open)
 {

@@ -1,4 +1,4 @@
-// T18.4 — GPU-driven DXR TLAS instance descriptor builder & sparse dirty patcher.
+// GPU-driven DXR TLAS instance descriptor builder & sparse dirty patcher.
 // Reads transforms from the already-uploaded GPU scene (StructuredBuffer<Instance>) and
 // writes 64-byte D3D12_RAYTRACING_INSTANCE_DESC records directly into persistent VRAM.
 //  * RtInstanceDescsCS: full build on layout change (frame 0, compaction, add/remove).

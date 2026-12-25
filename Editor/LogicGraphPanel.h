@@ -1,5 +1,5 @@
 #pragma once
-// What the Logic Graph tab (T21.4) shows and remembers. The panel itself: LogicGraphPanel.cpp.
+// What the Logic Graph tab shows and remembers. The panel itself: LogicGraphPanel.cpp.
 #include <Acheron/Script/LogicGraph.h>
 #include <Acheron/Script/ScriptLogic.h>
 #include <deque>

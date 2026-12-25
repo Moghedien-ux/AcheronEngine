@@ -25,7 +25,7 @@ struct MeshInfo        // 64 bytes
     uint meshletOffset;
     uint vertexCount;
     uint2 pad;
-    uint4 dag;           // T10.3 cluster hierarchy: x first group, y group count (0 = none), z first cluster, w first meshlet
+    uint4 dag;           // cluster hierarchy: x first group, y group count (0 = none), z first cluster, w first meshlet
 };
 
 struct Meshlet         // 48 bytes: <= 64 vertices, <= 124 triangles
@@ -44,19 +44,19 @@ static const uint kShadingCloth           = 2u;
 static const uint kShadingAnisotropic     = 3u;
 static const uint kShadingSubsurface      = 4u;
 static const uint kShadingTwoSidedFoliage = 5u;
-static const uint kShadingHair            = 6u;  // T13.3: hair cards, and the material of fur (Hair.hlsli)
-static const uint kShadingEye             = 7u;  // T13.2, shaded by the Subsurface permutation (Eye.hlsli)
+static const uint kShadingHair            = 6u;  // hair cards, and the material of fur (Hair.hlsli)
+static const uint kShadingEye             = 7u;  // shaded by the Subsurface permutation (Eye.hlsli)
 
 static const uint kMeshletFlagConeCull     = 1u;
 static const uint kMeshletFlagOrtho        = 2u;
 static const uint kMeshletFlagExtendedBrdf = 4u;
 static const uint kMeshletFlagSss          = 8u;
-static const uint kMeshletFlagPom          = 16u;  // T8.5 parallax occlusion mapping on
-static const uint kMeshletFlagSkin         = 32u;  // T13.1 second highlight, micro relief and cavities of Subsurface materials
-static const uint kMeshletFlagEye          = 64u;  // T13.2 cornea, iris and limbus of Eye materials
-static const uint kMeshletFlagSpecularAa   = 128u; // T17.2 geometric specular antialiasing (roughness widened by the normal's screen-space variance)
-static const uint kMeshletFlagAntiTiling   = 256u; // T19.3 hex-tiled terrain splat layers (HexTiling.hlsli)
-static const uint kMeshletFlagFoliageGi4  = 512u; // T19.1 leaves and grass look up four light probes instead of eight
+static const uint kMeshletFlagPom          = 16u;  // parallax occlusion mapping on
+static const uint kMeshletFlagSkin         = 32u;  // second highlight, micro relief and cavities of Subsurface materials
+static const uint kMeshletFlagEye          = 64u;  // cornea, iris and limbus of Eye materials
+static const uint kMeshletFlagSpecularAa   = 128u; // geometric specular antialiasing (roughness widened by the normal's screen-space variance)
+static const uint kMeshletFlagAntiTiling   = 256u; // hex-tiled terrain splat layers (HexTiling.hlsli)
+static const uint kMeshletFlagFoliageGi4  = 512u; // leaves and grass look up four light probes instead of eight
 
 struct Material        // 160 bytes (matches AssetDatabase.cpp GpuMaterial)
 {
@@ -75,11 +75,11 @@ struct Material        // 160 bytes (matches AssetDatabase.cpp GpuMaterial)
     uint normalSlot;
     uint mrSlot;
     uint emissiveSlot;
-    // Extended BRDF parameters (Phase 8, bytes 80..143; untouched by Standard materials)
-    // T13.1: Subsurface materials use the slots of the other models: clearCoat = share of the second highlight,
+    // Extended BRDF parameters (bytes 80..143; untouched by Standard materials)
+    // Subsurface materials use the slots of the other models: clearCoat = share of the second highlight,
     // clearCoatRoughness = its roughness (factor), anisotropy = strength and anisotropyRotation = tiling of the micro
     // relief, sheenColor.xy = its texture and slot (bits), sheenColor.z = cavity strength.
-    // T13.2: Eye materials: clearCoat = limbal darkening, clearCoatRoughness = cornea roughness, anisotropy = half angle
+    // Eye materials: clearCoat = limbal darkening, clearCoatRoughness = cornea roughness, anisotropy = half angle
     // of the iris (rad), anisotropyRotation = depth of the iris (eye radii), sheenColor.z = cavity strength.
     uint shadingModel;
     float clearCoat;
@@ -93,10 +93,10 @@ struct Material        // 160 bytes (matches AssetDatabase.cpp GpuMaterial)
     float porosity;
     uint thicknessTex;
     uint thicknessSlot;
-    uint heightTex;      // T8.5 parallax occlusion (bytes 144..159)
+    uint heightTex;      // parallax occlusion (bytes 144..159)
     uint heightSlot;
     float heightScale;
-    float layerWeight;   // T8.7: 0 = no moss/dust/snow/detail layers, 1 = full
+    float layerWeight;   // 0 = no moss/dust/snow/detail layers, 1 = full
 };
 
 struct Instance        // 176 bytes
@@ -116,23 +116,23 @@ struct Light           // 64 bytes
     float3 position;
     float range;
     float3 color;      // premultiplied by intensity
-    uint type;         // 0 directional, 1 point, 2 spot, 3 emissive triangle (T9.7, ManyLights.hlsli), 4 rectangle, 5 disk (T9.9, AreaLights.hlsli)
+    uint type;         // 0 directional, 1 point, 2 spot, 3 emissive triangle (ManyLights.hlsli), 4 rectangle, 5 disk (AreaLights.hlsli)
     float3 direction;  // direction the light travels
     float spotScale;
     float spotOffset;
-    uint shadowSlot;   // T9.1 local-light VSM slot (0..63), 0xFFFFFFFF = unshadowed
-    float2 pad;        // type 2: x = 1: a strike of lightning (T26.1): only for what is seen, not for what bounces.
-                       // types 1, 2: x = 2: throws a pattern (T26.8), y = asfloat(its place in g_View.lightPatterns)
+    uint shadowSlot;   // local-light VSM slot (0..63), 0xFFFFFFFF = unshadowed
+    float2 pad;        // type 2: x = 1: a strike of lightning: only for what is seen, not for what bounces.
+                       // types 1, 2: x = 2: throws a pattern, y = asfloat(its place in g_View.lightPatterns)
 };
 bool IsStrike(Light l) { return l.type == 2u && l.pad.x == 1.0; }
 
-struct Decal           // 112 bytes (T8.4)
+struct Decal           // 112 bytes
 {
     float4 sphere;      // world bounding sphere (clustering)
     float4 toLocal[3];  // rows: world -> unit box [-0.5, 0.5]^3, projects along local -y
     float4 color;       // rgb base colour, a opacity
     float4 emissive;    // rgb emissive (premultiplied by intensity, masked by the decal shape), w roughness
-    float4 params;      // x normal strength, y cos(max angle), z edge fade, w asuint flags: bit0 multiply, bit1 affect dynamic, bit2 baked into the ground (T11.2)
+    float4 params;      // x normal strength, y cos(max angle), z edge fade, w asuint flags: bit0 multiply, bit1 affect dynamic, bit2 baked into the ground
 };
 
 struct DrawCommand     // 24 bytes (ExecuteIndirect stride)
@@ -203,7 +203,7 @@ struct WorldView
     uint vsmFlags;              // bit0 enabled
     uint streamResidencySrv;    // StructuredBuffer<float>: per streamed texture LOD clamp (TextureStreaming.hlsli)
     uint streamFeedbackUav;     // RWByteAddressBuffer: per streamed texture, then per cell, max(16 - wanted mip)
-    uint streamTileSrv;         // T10.7: StructuredBuffer<uint>, textures that stream tiles
+    uint streamTileSrv;         // StructuredBuffer<uint>, textures that stream tiles
     uint streamPad;
     // ---- raytracing (DDGI + RT specular reflections) ----
     float4 ddgiOrigin;          // xyz: volume min corner, w: probe spacing
@@ -216,7 +216,7 @@ struct WorldView
     float  ddgiIntensity;
     float  rtReflectionStrength;
     uint   rtPad;
-    // ---- Phase 4: physical atmosphere, volumetric fog, ambient occlusion ----
+    // ---- Physical atmosphere, volumetric fog, ambient occlusion ----
     float4 sunIlluminance;      // rgb: sun illuminance at the top of the atmosphere, w: sun disk angular radius (rad)
     float4 atmoRayleigh;        // rgb: Rayleigh scattering (1/km), w: scale height (km)
     float4 atmoMie;             // x: scattering, y: absorption (1/km), z: scale height (km), w: phase g
@@ -238,9 +238,9 @@ struct WorldView
     uint   atmoFlags;           // kAtmo* bits
     uint   skyEnvMips;
     float  deltaTime;
-    uint   phase4Pad;
+    uint   lightingPad;
     int4   ddgiScroll;          // xyz: toroidal storage offset of the DDGI probe grid
-    // ---- Phase 5: volumetric clouds ----
+    // ---- Volumetric clouds ----
     float4 cloudLayer;          // x: base altitude (m), y: thickness (m), z: coverage, w: extinction (1/m) at density 1
     float4 cloudWind;           // xy: wind offset (m, wrapped), z: weather tile (m), w: cloud type (0 stratus .. 1 towering)
     float4 cloudShadow;         // xy: world xz of the shadow map corner (cloud base plane), z: extent (m), w: strength
@@ -249,98 +249,98 @@ struct WorldView
     uint   cloudDetailSrv;      // Texture3D RGBA8 32^3: 3 Worley octaves (tiling)
     uint   cloudWeatherSrv;     // Texture2D RGBA8 256^2: r coverage, g type (tiling)
     uint   cloudShadowSrv;      // Texture2D<float> 256^2: sun transmittance through the layer
-    // ---- Phase 7: sky capture double buffer ----
+    // ---- Sky capture double buffer ----
     uint   skyEnvPrevSrv;       // previous capture, blended out while skyBlend < 1
     uint   skyShPrevSrv;
     float  skyBlend;            // 0 = previous capture .. 1 = current only
-    uint   cirrusSrv;           // T7.3: Texture2D RGBA8 1024^2 + mips, high clouds (tiling), kInvalidIndex = off
+    uint   cirrusSrv;           // Texture2D RGBA8 1024^2 + mips, high clouds (tiling), kInvalidIndex = off
     float4 moonDirection;       // xyz towards the moon, w = lit fraction (0 new .. 1 full); 0 = no moon
     float4 moonColor;           // rgb moonlight illuminance, w = cloud dimming (coverage * strength)
-    float4 cirrusParams;        // T7.3: x coverage, yz wind offset (km), w layer altitude (km)
-    float4 cloudShadowFar;      // T7.4: far cloud shadow cascade: xy corner (world xz), z extent (m)
-    uint   cloudShadowFarSrv;   // T7.4: Texture2D<float> 256^2 over 64 km, kInvalidIndex = near only
-    uint   terrainHorizonSrv;   // T7.4: Texture2D<float> horizon tan map, kInvalidIndex = off
-    float  vsmPixelScale;       // T15.3: scales the pixel footprint that picks the sun shadow level
+    float4 cirrusParams;        // x coverage, yz wind offset (km), w layer altitude (km)
+    float4 cloudShadowFar;      // far cloud shadow cascade: xy corner (world xz), z extent (m)
+    uint   cloudShadowFarSrv;   // Texture2D<float> 256^2 over 64 km, kInvalidIndex = near only
+    uint   terrainHorizonSrv;   // Texture2D<float> horizon tan map, kInvalidIndex = off
+    float  vsmPixelScale;       // scales the pixel footprint that picks the sun shadow level
     uint   t74Pad;
-    float4 terrainHorizon;      // T7.4: horizon map xy corner (world xz), zw extent (m)
-    // ---- T7.9: local fog volumes + tiling fog noise ----
+    float4 terrainHorizon;      // horizon map xy corner (world xz), zw extent (m)
+    // ---- Local fog volumes + tiling fog noise ----
     uint   fogVolumeCount;      // <= kMaxFogVolumes
     uint   fogNoiseSrv;         // Texture3D<float> R8 64^3 tiling Perlin fBm, kInvalidIndex = ALU value noise
-    uint   giSrv;               // T9.6: Texture2D<float4> short-range GI at render resolution: rgb near irradiance / pi, a open share (kInvalidIndex = off)
-    uint   quality;             // T15.3: bits 0-3 AO slices, 4-7 AO steps, 8-14 contact shadow steps, 15-21 GI steps, 22-31 cloud steps
+    uint   giSrv;               // Texture2D<float4> short-range GI at render resolution: rgb near irradiance / pi, a open share (kInvalidIndex = off)
+    uint   quality;             // bits 0-3 AO slices, 4-7 AO steps, 8-14 contact shadow steps, 15-21 GI steps, 22-31 cloud steps
     float4 fogVolumes[8 * 5];   // per volume: 3 columns of world->unit-local (x,y,z = dot(float4(p,1), col)),
                                 // [3] density, edge falloff, noise scale (1/m), noise amount, [4] albedo rgb, shape (0 box, 1 sphere)
-    // ---- Phase 8 (T8.2): screen-space subsurface scattering ----
+    // ---- screen-space subsurface scattering ----
     uint   sssDiffuseUav;       // RWTexture2D<float4> R16G16B16A16_FLOAT: rgb unfiltered diffuse irradiance, a linear view depth
     uint   sssMaskUav;          // RWTexture2D<float4> R8G8B8A8_UNORM: rgb=sssColor, a=sssRadius (0 = non-SSS)
     uint   sssAlbedoUav;        // RWTexture2D<float4> R8G8B8A8_UNORM: rgb=albedo (post-scatter modulation)
     uint   sssFlags;            // bit0 = SSSS active
-    // ---- Phase 8 (T8.4): deferred decals (cells after the light cells in the cluster buffers) ----
+    // ---- Deferred decals (cells after the light cells in the cluster buffers) ----
     uint   decalSrv;            // StructuredBuffer<Decal>, CPU-sorted by sortOrder
     uint   decalCount;          // 0 = off
-    uint   localShadowViewSrv;  // T9.1: StructuredBuffer<LocalShadowView>[64] (0xFFFFFFFF = none)
-    uint   contactShadowSrv;    // T9.2: Texture2D<float> screen-space sun contact shadow (kInvalidIndex = off)
-    // ---- Phase 8 (T8.7): layered materials (all 0 = off) ----
+    uint   localShadowViewSrv;  // StructuredBuffer<LocalShadowView>[64] (0xFFFFFFFF = none)
+    uint   contactShadowSrv;    // Texture2D<float> screen-space sun contact shadow (kInvalidIndex = off)
+    // ---- Layered materials (all 0 = off) ----
     float4 surfaceLayers;       // x snow, y dust, z moss amount (0..1), w detail strength
-    // ---- Phase 9 (T9.2): local-light contact shadows ----
+    // ---- local-light contact shadows ----
     uint   contactDepthSrv;     // Texture2D<float> visibility depth for local-light contact shadows (kInvalidIndex = off)
-    uint   ddgiProbeSrv;        // T9.4: StructuredBuffer<float4> per probe (xyz relocation offset, w state) by storage index (kInvalidIndex = off)
-    uint   ddgiCascades;        // T9.5: number of nested DDGI cascades (0 or 1 = base volume only)
-    uint   terrainSkyVisSrv;    // T9.5: Texture2D<float> terrain sky visibility, used past the last cascade (kInvalidIndex = off)
-    float4 ddgiCascadeOrigin[4]; // T9.5: per cascade: xyz volume min corner, w probe spacing ([0] == ddgiOrigin)
-    int4   ddgiCascadeScroll[4]; // T9.5: per cascade: toroidal storage offset ([0] == ddgiScroll)
-    float4 terrainSkyVis;       // T9.5: sky visibility map xy corner (world xz), zw extent (m)
-    // ---- Phase 9 (T9.7): many lights (light grid + ReSTIR) ----
+    uint   ddgiProbeSrv;        // StructuredBuffer<float4> per probe (xyz relocation offset, w state) by storage index (kInvalidIndex = off)
+    uint   ddgiCascades;        // number of nested DDGI cascades (0 or 1 = base volume only)
+    uint   terrainSkyVisSrv;    // Texture2D<float> terrain sky visibility, used past the last cascade (kInvalidIndex = off)
+    float4 ddgiCascadeOrigin[4]; // per cascade: xyz volume min corner, w probe spacing ([0] == ddgiOrigin)
+    int4   ddgiCascadeScroll[4]; // per cascade: toroidal storage offset ([0] == ddgiScroll)
+    float4 terrainSkyVis;       // sky visibility map xy corner (world xz), zw extent (m)
+    // ---- Many lights (light grid + ReSTIR) ----
     uint   lightGridSrv;        // StructuredBuffer<uint2> (first, count) per world grid cell, layout in ManyLights.hlsli (kInvalidIndex = off)
     uint   lightListSrv;        // StructuredBuffer<uint> light indices
     uint   manyLightCount;      // local lights + emissive triangles in lightSrv (lightCount = local lights only)
     uint   manyLightFlags;      // bit0: ReSTIR lights this pass's opaque surfaces, the clustered loop skips them; bit1: the light grid exists this frame; bit2: some meshes show an area light (kInstanceAreaSource); bit3: there are area lights
     uint   restirSurfaceUav;    // RWTexture2D<uint2> packed surface for ReSTIR (kInvalidIndex = off)
     uint   restirAlbedoUav;     // RWTexture2D<unorm float4> sqrt(base colour), metallic
-    // ---- Phase 9 (T9.8): hybrid reflections ----
+    // ---- Hybrid reflections ----
     uint   reflSurfaceUav;      // RWTexture2D<uint2> packed reflecting surface (ReflectCommon.hlsli, kInvalidIndex = off)
     uint   reflFactorUav;       // RWTexture2D<float3> factor for the traced radiance
-    // ---- Phase 9 (T9.9): area lights ----
+    // ---- Area lights ----
     uint   ltcMatrixSrv;        // AreaLights.hlsli tables
     uint   ltcMagnitudeSrv;
-    uint   shadingTileSrv;      // T15.4: quarter-rate tiles, for the material classification (kInvalidIndex = none)
+    uint   shadingTileSrv;      // quarter-rate tiles, for the material classification (kInvalidIndex = none)
     float  ltcPad;
-    // ---- Phase 10 (T10.1): large-world coordinates (WorldViewConstants.h) ----
+    // ---- large-world coordinates (WorldViewConstants.h) ----
     float4 worldTile;           // xyz: render origin wrapped to 4096 m (absolute patterns: rel + worldTile), w: foliage wind phase of the origin (mod 20 pi)
     float4 cloudOrigin;         // xy: render origin xz wrapped to the cloud weather tile (m)
     int4   vsmAnchor;           // xy: VSM light-space anchor in coarsest-level pages (shader light space = absolute - anchor)
     float4 patternPhase;        // terrain colour sines: x 0.6 * origin.x, y 0.9 * origin.x, z 0.9 * origin.z (mod 2 pi)
     float4 originXZ;          // xy: render origin xz mod 10 m (editor grid), zw: render origin xz (float, exact: multiples of 256 m)
     float4 fogNoiseOrigin[9];   // render origin in fog noise cells, wrapped to the noise tile: [0] height fog, [1 + k] fog volume k
-    // ---- Phase 10 (T10.3): cluster LOD ----
+    // ---- Cluster LOD ----
     uint4  clusterLod;          // x per-instance cut table SRV (kInvalidIndex = off), y cut list SRV, z DagCluster SRV (debug view)
-    // ---- Phase 10 (T10.5): cluster page streaming ----
+    // ---- Cluster page streaming ----
     uint4  clusterStream;       // x page pool SRV (kInvalidIndex = nothing streams), y page table SRV
-    // ---- Phase 10 (T10.6): octahedral impostors ----
+    // ---- Octahedral impostors ----
     uint4  impostorSrv;         // Impostor.hlsli: x static records, y this view's entity records, z groups, w infos (kInvalidIndex = off)
     float4 impostorParams;      // x swap distance per metre of sphere radius, y share of it where the cross-fade starts, z 1 = temporal noise, w focal length (render px)
-    // ---- Phase 11 (T11.1): large terrain ----
+    // ---- Large terrain ----
     uint4  terrainSrv;          // Terrain.hlsli: x TerrainView (kInvalidIndex = none); TerrainVt.hlsli: y TerrainVtView (kInvalidIndex = off), z wanted pages UAV; Impostor.hlsli: w records of the biome
-    // ---- Phase 11 (T11.4): grass ----
+    // ---- Grass ----
     uint4  grassSrv;            // x GrassView (Grass.hlsli), y FurViews (Fur.hlsli), z number of them, w FurDrawn (kInvalidIndex = none)
-    float4 treeWind;            // T11.5: xy wind direction (xz plane), z strength, w: m before the lens without air (T25.7)
-    // ---- Phase 7 (T7.7): weather, wetness, puddles, rain occlusion ----
+    float4 treeWind;            // xy wind direction (xz plane), z strength, w: m before the lens without air
+    // ---- Weather, wetness, puddles, rain occlusion ----
     float4 weatherParams;       // x wetness (0..1), y rain intensity (0..1), z puddle level (0..1), w weather clock (s)
     float4 rainOcclBounds;      // xy snapped min corner XZ (rel renderOrigin), z extent (m), w topY (rel renderOrigin)
     uint   rainOcclSrv;         // Texture2D<float> 512^2 top-down depth (kInvalidIndex = off)
     uint   weatherFlags;        // bit0: rain occlusion active, bit1: splashes/ripples on, bit2: rain on camera
     float  rainOcclDepthRange;  // metres below topY covered by the top-down depth map
-    float  foliageNearFade;         // T16.2: plants nearer to the camera than this (m) dissolve, 0 = off
-    // T20.2: night. sunDirection / sunColor are the main light, which is the moon at night
+    float  foliageNearFade;         // plants nearer to the camera than this (m) dissolve, 0 = off
+    // night. sunDirection / sunColor are the main light, which is the moon at night
     float4 trueSun;                 // xyz towards the sun itself, w = 1: the main light is the moon
     float4 moonDisk;                // rgb radiance of the moon's lit side
     float4 nightSky;                // rgb radiance of the sky without sun and moon, w luminance below which the eye is used to the dark (0 = off)
-    // T16.5: the sun turned and some shadow levels still show its last direction (VsmCommon.hlsli)
+    // The sun turned and some shadow levels still show its last direction (VsmCommon.hlsli)
     float4x4 vsmLightOld;           // as vsmLight and vsmCamera, with the same vsmAnchor
     float4 vsmCameraOld;
     uint4  vsmOldLevels;            // x: bit per level: still the last direction
     float4x4 vsmTurn;               // from vsmLight's space to vsmLightOld's, less the identity
-    // T26.1: weather made in data
+    // Weather made in data
     float4 coverTint;               // rgb of the dust on things, w 1 = snow and dust fall from the sky: none below a roof
     float4 flash;                   // xyz where a strike lights up the clouds, w 1 / (how far that reaches)^2
     float4 flashColor;              // rgb radiance of the clouds there (0 = no strike), w 1 = one of the lights is a strike (type 2, pad.x = 1)
@@ -348,11 +348,11 @@ struct WorldView
     float4 auroraTop;               // rgb above, w clock (s)
     float4 greyLight;               // rgb what grey light looks like, w how grey the light of sun and sky is below the clouds
     uint4  roofs;                   // x as rainOcclSrv, but only what stays: no plants, nobody who moves. For flakes, snow and dust.
-    // ---- T26.3: one air for everything ----
+    // ---- One air for everything ----
     float4 airWind;                 // xyz m/s without gusts
     uint4  air;                     // x: map now, y: last frame's (kInvalidIndex = every plant and cloth has gusts of its own), z: AirPush SRV, w: AirBody SRV
     uint4  airCount;                // x: pushes, y: bodies that part plants
-    uint   lightPatterns;           // T26.8: LightPattern SRV
+    uint   lightPatterns;           // LightPattern SRV
     float  pixelAngle;              // rad a pixel covers
     float2 lightPad;
 };
@@ -366,13 +366,13 @@ static const uint kAtmoClouds      = 16u;
 static const uint kAtmoStars       = 32u;
 static const uint kAtmoCloudBilateral = 64u;
 static const uint kAtmoCloudFlyThrough = 128u;
-static const uint kAtmoBentNormal = 256u;  // T9.3: aoSrv is RGBA8: x = AO, yzw = view-space bent normal * 0.5 + 0.5
-static const uint kAtmoWeatherFlow = 512u; // T7.7: weather is transitioning -> smooth tiled double-buffered sky capture
+static const uint kAtmoBentNormal = 256u;  // aoSrv is RGBA8: x = AO, yzw = view-space bent normal * 0.5 + 0.5
+static const uint kAtmoWeatherFlow = 512u; // weather is transitioning -> smooth tiled double-buffered sky capture
 
 ConstantBuffer<WorldView> g_View : register(b2);
-float AirStart() { return g_View.treeWind.w; }  // T25.7: m before the lens without fog and haze (0 but for flat pictures)
+float AirStart() { return g_View.treeWind.w; }  // m before the lens without fog and haze (0 but for flat pictures)
 
-// T15.4: what the resolve writes per pixel. At quarter rate the shaded pixel stands for its 2x2 block.
+// What the resolve writes per pixel. At quarter rate the shaded pixel stands for its 2x2 block.
 #ifndef COARSE_SHADING
 #define COARSE_SHADING 0
 #endif
@@ -382,7 +382,7 @@ float AirStart() { return g_View.treeWind.w; }  // T25.7: m before the lens with
 #define WRITE_PIXEL(target, at, value) target[uint2(at)] = value
 #endif
 
-// ---- T10.3: an instance's meshlet list --------------------------------------------------
+// ---- An instance's meshlet list --------------------------------------------------
 // With the cluster LOD on and a mesh that has a hierarchy, an instance draws its cut
 // (ClusterLod.hlsl): the camera cut in the camera view, the shadow cut in shadow views. The
 // cut holds meshlet indices; the visibility bit of a cut meshlet is its cluster index, so it
@@ -393,7 +393,7 @@ struct DagCluster      // 32 bytes (AssetDatabase DagClusterGpu)
     float lodError;
     uint triangleCount;
     uint level;
-    uint generatingPage;  // T10.5: page code of the finer group it stands for (ClusterLod.hlsl PageResident)
+    uint generatingPage;  // page code of the finer group it stands for (ClusterLod.hlsl PageResident)
 };
 
 struct MeshletList
@@ -438,7 +438,7 @@ int SkinVertexDelta(Instance inst)
     return asint(inst.normal[1].w);
 }
 
-// ---- Cluster geometry (T10.5) -------------------------------------------------------------
+// ---- Cluster geometry -------------------------------------------------------------
 // A meshlet reads its vertices through the meshlet vertex list from the vertex pool. A cluster
 // of a streamed mesh (vertexOffset bit 31) reads them from its page: bits 15..30 are the page,
 // bits 0..14 the dword offset in it; the page table gives the 128 KiB slot of the page pool.
@@ -493,7 +493,7 @@ uint ClusterTriangle(ClusterGeometry g, uint t)
 
 // An animated mesh keeps last frame's positions behind its skinned vertices (SkinningCS), four to a vertex slot; the bounds of
 // its meshlets follow. `index` counts from the first vertex of the mesh.
-// T13.7: how many vertices the slice of a posed mesh has room for; last frame's positions and the bounds lie behind them.
+// How many vertices the slice of a posed mesh has room for; last frame's positions and the bounds lie behind them.
 uint SkinCapacity(Instance inst) { return asuint(inst.normal[2].w); }
 uint SkinPrevSlots(uint vertexCount) { return (vertexCount + 3u) / 4u; }
 float3 SkinPrevPosition(Instance inst, MeshInfo mesh, uint index)
@@ -521,7 +521,7 @@ void ClusterPrevPose(ClusterGeometry g, Instance inst, uint tri, inout Vertex a,
 }
 
 // Sway of a mesh-space point; root = xz of the object's world translation.
-// ---- T26.3 ------------------------------------------------------------------------------------
+// ---- ------------------------------------------------------------------------------------
 static const float kAirMapSize = 1024.0, kAirTexel = 4.0;  // m
 struct AirBody { float3 now; float radius; float3 before; float height; };
 
@@ -657,7 +657,7 @@ float3 FoliageLeans(float2 lean, float height, float strength)
 float3 FoliageWindOffset(float3 localPos, float2 root, float strength, float t)
 {
     const float h = max(localPos.y, 0.0);
-    const float phase = root.x * 0.73 + root.y * 0.59 + g_View.worldTile.w + t * 2.4;  // T10.1: + the origin's phase
+    const float phase = root.x * 0.73 + root.y * 0.59 + g_View.worldTile.w + t * 2.4;  // + the origin's phase
     const float gust = sin(phase) + 0.35 * sin(phase * 2.3 + localPos.x * 1.7);
     const float bend = h * h * strength * 0.14;
     return float3(gust * bend, 0.0, cos(phase * 0.8) * bend * 0.6);
@@ -685,7 +685,7 @@ float3 ApplyFoliageWind(Instance inst, float3 localPos, float t)
     return localPos + FoliageWindOffset(localPos, float2(inst.world[0].w, inst.world[2].w), inst.normal[2].w, t);
 }
 
-// ---- T11.5: trees sway in world space: the trunk bends, branches swing, leaves flutter -------
+// ---- Trees sway in world space: the trunk bends, branches swing, leaves flutter -------
 // Vertices carry their place in that hierarchy in |tangent.w| - 1 (TreeGenerator.h packTreeWind): 7 bits branch, 8 bits phase, 7 bits leaf.
 bool IsTree(Instance inst) { return inst.normal[2].w < 0.0 && (inst.flags & 4u) != 0u; }
 
@@ -752,7 +752,7 @@ float3 TreePart(float3 world, float3 root, float packed, bool before)
 // How far a branch or leaf leaves the trunk's motion, for culling bounds (0 = not a tree).
 float TreeMargin(Instance inst)
 {
-    const float parted = AirShared() && g_View.airCount.y > 0u && (inst.flags & 4u) != 0u ? kAirMostPart * 1.1 : 0.0;  // T26.3
+    const float parted = AirShared() && g_View.airCount.y > 0u && (inst.flags & 4u) != 0u ? kAirMostPart * 1.1 : 0.0;
     if (IsTree(inst)) return 0.45 * -inst.normal[2].w * TreeWindMost() + parted;
     if (parted == 0.0 && (g_View.airCount.x == 0u || !AirShared())) return 0.0;
     if ((inst.flags & 4u) == 0u) return 0.0;
@@ -792,7 +792,7 @@ float MaxScale(Instance inst)
 
 // World-space bounding sphere of a meshlet. An animated mesh keeps the spheres of its current pose behind the skinned
 // vertices of the instance and last frame's positions, one vertex each (SkinBoundsCS): position = centre, uv.x = radius, in mesh space.
-// The level of detail rays meet: the finest one, and for a posed mesh (T13.7) the one in bits 16..19 of the flags.
+// The level of detail rays meet: the finest one, and for a posed mesh the one in bits 16..19 of the flags.
 uint RayMesh(Instance inst)
 {
     return inst.mesh - ((inst.flags >> 4) & 15u) + (SkinVertexDelta(inst) != 0 ? (inst.flags >> 16) & 15u : 0u);
@@ -1004,7 +1004,7 @@ float3 SkyIrradiance(float3 n)
 
 // Sun transmittance through the cloud layer at a world position (1 = no cloud). The shadow
 // maps store transmittance along the sun direction from points on the cloud base plane, so a
-// receiver looks up where its sun ray crosses that plane. T7.4: a 16 km near map (62 m texels)
+// receiver looks up where its sun ray crosses that plane. a 16 km near map (62 m texels)
 // and a 64 km far map (250 m texels, mountains 10-30 km out); the near map fades into the far
 // one over its outer 10 %, the far one fades to no shadow over its outer 10 %.
 float CloudShadowMap(uint srv, float4 placement, float2 xz, out float weight)
@@ -1039,7 +1039,7 @@ float CloudShadow(float3 p)
 }
 
 
-// T7.4 swept-heightfield terrain sun shadow (1 = lit). The horizon map stores, per terrain texel, the
+// swept-heightfield terrain sun shadow (1 = lit). The horizon map stores, per terrain texel, the
 // max tan(elevation) of the terrain seen along the sun's azimuth; the sun is blocked when its own
 // elevation is below that. Faded in from 1.5 to 3 km so the VSM keeps the near detail.
 float TerrainShadow(float3 p)
@@ -1056,7 +1056,7 @@ float TerrainShadow(float3 p)
     return lerp(1.0, lit, fade);
 }
 
-// T9.5: sky irradiance past the last DDGI cascade, occluded by the terrain horizon. The map stores the
+// Sky irradiance past the last DDGI cascade, occluded by the terrain horizon. The map stores the
 // share of the cosine-weighted sky dome (relative to the open slope) that the terrain leaves visible; the
 // blocked share sees sunlit ground instead, taken as the sky capture below the horizon.
 float3 SkyIrradianceAt(float3 p, float3 n)
@@ -1070,7 +1070,7 @@ float3 SkyIrradianceAt(float3 p, float3 n)
 }
 
 
-// ---- T26.8: what a light throws ------------------------------------------------------------------------------------------
+// ---- What a light throws ------------------------------------------------------------------------------------------
 struct LightPattern    // 64 bytes
 {
     float3 right;      // of the light; the way it points is Light.direction

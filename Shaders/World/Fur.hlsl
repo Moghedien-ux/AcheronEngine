@@ -1,5 +1,5 @@
 // =====================================================================================
-// T13.3 fur: culling, compute line raster into the visibility buffer, and the density volume for its shadow on itself.
+// fur: culling, compute line raster into the visibility buffer, and the density volume for its shadow on itself.
 //
 //   FurArgsCS     : [phase 0] zero the counters, [phase 1] groups for the raster from the number of strands
 //   FurCullCS     : a group per chunk of 64 strands; frustum, facing, Hi-Z and the distance rule; appends strand ids

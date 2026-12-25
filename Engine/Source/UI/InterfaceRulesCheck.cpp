@@ -1,4 +1,4 @@
-// Second self-test of the interface assets (T24.4, review): the rules a designer relies on, each in a small screen of its own.
+// Second self-test of the interface assets (review): the rules a designer relies on, each in a small screen of its own.
 #include <Acheron/UI/Interface.h>
 
 #include <Acheron/Platform/AppWindow.h>

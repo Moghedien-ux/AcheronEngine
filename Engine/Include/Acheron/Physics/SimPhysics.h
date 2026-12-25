@@ -1,8 +1,8 @@
 #pragma once
 // =====================================================================================
 // SimPhysics — rigid bodies with box, ball, capsule, hull and mesh colliders, layers, materials,
-// joints and force zones (T25.1), the character controller, and questions to the scene: rays,
-// shapes on a way, what is inside. Docs/Gameplay/Phase25.md.
+// joints and force zones, the character controller, and questions to the scene: rays,
+// shapes on a way, what is inside.
 // =====================================================================================
 
 #include <Acheron/Platform/AppWindow.h>
@@ -26,7 +26,7 @@ namespace acheron::physics
         f32 impactSpeed{ 0.0f };
     };
 
-    // T21.5: something that moves came into a trigger volume (ColliderComponent::isTrigger) or left it. `other` may be gone by then.
+    // Something that moves came into a trigger volume (ColliderComponent::isTrigger) or left it. `other` may be gone by then.
     struct OverlapEvent
     {
         ecs::EntityId trigger{ ecs::kNullEntity }, other{ ecs::kNullEntity };
@@ -42,7 +42,7 @@ namespace acheron::physics
         Vec3 normal{ 0, 1, 0 };
     };
 
-    // T25.1: what a question looks at.
+    // What a question looks at.
     struct QueryFilter
     {
         ecs::EntityId ignore{ ecs::kNullEntity };
@@ -70,7 +70,7 @@ namespace acheron::physics
         u32 broadphasePairs{ 0 };  // candidate pairs surviving the sweep-and-prune axis test
         u32 characterControllers{ 0 };
         u32 substeps{ 0 };
-        u32 wheels{ 0 }, wings{ 0 }, floating{ 0 };  // T25.2
+        u32 wheels{ 0 }, wings{ 0 }, floating{ 0 };
         f32 milliseconds{ 0.0f };  // of the whole step
     };
 
@@ -82,16 +82,15 @@ namespace acheron::physics
         SimPhysics(const SimPhysics&) = delete;
         SimPhysics& operator=(const SimPhysics&) = delete;
 
-        void setJobs(JobSystem* jobs) noexcept { m_jobs = jobs; }  // T25.1: the result is the same without
+        void setJobs(JobSystem* jobs) noexcept { m_jobs = jobs; }  // the result is the same without
         void reset();
         void step(world::Scene& scene, f32 dt, const platform::InputState* input = nullptr, const Vec3& cameraForward = { 0, 0, 1 });
-        // T25.8: only this character, now, by `dt` seconds of its player; between two steps. givesWay: out of others it stands in.
+        // Only this character, now, by `dt` seconds of its player; between two steps. givesWay: out of others it stands in.
         void moveCharacter(world::Scene& scene, ecs::EntityId e, f32 dt, const platform::InputState* input, const Vec3& forward, bool givesWay);
 
         [[nodiscard]] static bool raycast(const world::Scene& scene, const Vec3& origin, const Vec3& dir, f32 maxDistance,
                                           RayHit& outHit, ecs::EntityId ignore = ecs::kNullEntity, bool ignoreParts = false);  // not trigger volumes
 
-        // T25.1
         [[nodiscard]] static f32 mass(const world::Scene& scene, ecs::EntityId body);  // kg, worked out if its component says 0
         [[nodiscard]] static bool raycast(const world::Scene& scene, const Vec3& origin, const Vec3& dir, f32 maxDistance, RayHit& outHit, const QueryFilter& filter);
         // The first collider on the way of a shape. Those it starts in do not count. Not the terrain.
@@ -103,7 +102,7 @@ namespace acheron::physics
         // Pushes bodies and characters away: `impulse` (Ns) in the middle, nothing at `radius`; `upward` 0 .. 1 lifts them. Nothing behind a wall. How many.
         static u32 explode(world::Scene& scene, const DVec3& centre, f32 radius, f32 impulse, f32 upward = 0.3f, ecs::EntityId ignore = ecs::kNullEntity);
 
-        // T21.6: colliders that a capsule touches on its way from a0-b0 to a1-b1, each where it is touched first (`distance`: 0 .. 1 of
+        // Colliders that a capsule touches on its way from a0-b0 to a1-b1, each where it is touched first (`distance`: 0 .. 1 of
         // the way). Not trigger volumes, not characters, not `ignore` and what hangs on it.
         static void sweepCapsule(const world::Scene& scene, const DVec3& a0, const DVec3& b0, const DVec3& a1, const DVec3& b1, f32 radius,
                                  ecs::EntityId ignore, std::vector<RayHit>& out);
@@ -118,7 +117,7 @@ namespace acheron::physics
     private:
         void applyZones(world::Scene& scene, f32 dt);
         void stepCharacters(world::Scene& scene, f32 dt, const platform::InputState* input, const Vec3& cameraForward, ecs::EntityId only = ecs::kNullEntity);
-        void separateCharacters(world::Scene& scene);  // T21.6
+        void separateCharacters(world::Scene& scene);
         void findOverlaps(world::Scene& scene);
 
         std::shared_ptr<World> m_world;
@@ -130,5 +129,5 @@ namespace acheron::physics
         SimPhysicsStats m_stats{};
     };
 
-    [[nodiscard]] std::string checkPhysics(JobSystem& jobs);  // T25.1: self-test, empty when everything is right
+    [[nodiscard]] std::string checkPhysics(JobSystem& jobs);  // self-test, empty when everything is right
 }

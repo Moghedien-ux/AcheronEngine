@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T14.4 physical bokeh depth of field (Shaders/World/DepthOfField.hlsl):
+// Internal to the world renderer: physical bokeh depth of field (Shaders/World/DepthOfField.hlsl):
 // thin-lens CoC -> half-res near/far separation + 16x16 tile min/max -> 3x3 / 5x5 tile dilation ->
 // quarter-res CoC-weighted mip -> concentric hex-lattice gather (37 / 61 taps, N-blade diaphragm,
 // cat's-eye vignetting, anamorphic) -> 3x3 tent post-filter -> full-res front-to-back composite.

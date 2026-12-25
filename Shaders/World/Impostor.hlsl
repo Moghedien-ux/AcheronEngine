@@ -1,11 +1,11 @@
 // =====================================================================================
-// T10.6 octahedral impostors - culling and drawing (see Impostor.hlsli).
+// Octahedral impostors - culling and drawing (see Impostor.hlsli).
 //   ImpostorArgsCS    one indirect draw per distance bucket, zero instances
 //   ImpostorCullCS    one group per chunk of 64 records: swap distance, frustum, Hi-Z; survivors go
 //                     to buckets by distance, so the draw runs front to back
 //   ImpostorVS / PS   a screen-space rectangle at the object's nearest depth; the pixel shader finds
 //                     the hit and only ever moves depth away (SV_DepthLessEqual), which keeps early-Z
-//   ImpostorCardVS / PS  T16.8: the same without a depth of its own: a card in the plane of one view, so the depth test rejects
+//   ImpostorCardVS / PS  the same without a depth of its own: a card in the plane of one view, so the depth test rejects
 //                     what is hidden before it is shaded. Forests are many layers deep: 50 times faster. Large ones are up to
 //                     three cards that share the pixels by noise.
 //   ImpostorShadowCullCS / VS / PS   casters for the sun's virtual shadow map pages
@@ -25,7 +25,7 @@ struct CullConstants
 };
 ConstantBuffer<CullConstants> g_Cull : register(b1);
 
-static const uint kImpostorBuckets = 8u;       // by distance; T16.8: and as many again for the cards
+static const uint kImpostorBuckets = 8u;       // by distance; and as many again for the cards
 static const float kImpostorOneCard = 40.0;  // diameter in pixels
 static const uint kImpostorViewShift = 28u;  // list entry of a card: 0 = the object picks a view, 1 .. 3 = this one of the three nearest
 static const float kImpostorBlendLod = 1.0;  // finer than this: three views per pixel
@@ -115,7 +115,7 @@ void ImpostorCullCS(uint3 gid : SV_GroupID, uint gi : SV_GroupIndex)
         return;
     }
     args.InterlockedAdd(bucket * 20 + 8, 1u, at);
-    if (at >= PushU(6)) { args.InterlockedMin(bucket * 20 + 8, PushU(6)); return; }  // T11.3: more than the list holds
+    if (at >= PushU(6)) { args.InterlockedMin(bucket * 20 + 8, PushU(6)); return; }  // more than the list holds
     list.Store((bucket * PushU(6) + at) * 4, (c.first + gi) | PushU(3));
     stats.InterlockedAdd(11 * 4, 1u, ignored);
 }
@@ -339,7 +339,7 @@ uint2 ImpostorCardPS(ImpostorCardVaryings i) : SV_Target0
 // Beyond the swap distance there is no mesh instance, so the impostor casts: a rectangle facing
 // the light for every dirty clipmap page it touches. Nearer objects cast as meshes (Vsm.hlsl).
 static const uint kVsmEntryMask = 0x3FFFFFFFu;
-static const uint kImpostorToLayer = 0x80000000u;  // T16.8: this bit in a pair's page entry: drawn into the static layer
+static const uint kImpostorToLayer = 0x80000000u;  // this bit in a pair's page entry: drawn into the static layer
 static const float kImpostorShadowBias = 0.05;  // of the radius, away from the light: atlas depth is 8 bits and blended between views
 
 uint ImpostorShadowChunks(uint chunkSrv, uint first, uint count, uint idBits, uint gi, uint entry, uint layer, float2 lo, float2 hi, float texel)
@@ -380,7 +380,7 @@ uint ImpostorShadowChunks(uint chunkSrv, uint first, uint count, uint idBits, ui
 
 // push: [1] dirty list SRV  [2] VSM counters UAV ([7]: pairs, for the stats)  [3] pairs UAV  [4] args UAV  [5] chunks SRV
 //       [6] chunk count  [7] pair capacity  [8] biome chunks SRV  [9] biome tiles SRV  [10] biome tiles
-//       [11] T16.8: 1 = plants are in the static shadow layer: pages that reuse it need none, a page that builds it sends its pairs there
+//       [11] 1 = plants are in the static shadow layer: pages that reuse it need none, a page that builds it sends its pairs there
 [numthreads(64, 1, 1)]
 void ImpostorShadowCullCS(uint3 gid : SV_GroupID, uint gi : SV_GroupIndex)
 {
@@ -398,7 +398,7 @@ void ImpostorShadowCullCS(uint3 gid : SV_GroupID, uint gi : SV_GroupIndex)
 
     uint added = 0;
     if (PushU(6) > 0u) added += ImpostorShadowChunks(PushU(5), 0u, PushU(6), 0u, gi, entry, layer, lo, hi, texel);
-    // T11.3: the biome's tiles first, then the chunks of those that touch the page.
+    // The biome's tiles first, then the chunks of those that touch the page.
     if (PushU(10) > 0u)
     {
         StructuredBuffer<ImpostorChunk> tiles  = ResourceDescriptorHeap[PushU(9)];

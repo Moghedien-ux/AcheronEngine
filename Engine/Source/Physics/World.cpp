@@ -52,7 +52,7 @@ namespace acheron::physics
     // =====================================================================================
     // Shapes of colliders
     // =====================================================================================
-    // T10.1: shapes live in float relative to an anchor near what moves (y = 0, so heights stay absolute); places are double.
+    // Shapes live in float relative to an anchor near what moves (y = 0, so heights stay absolute); places are double.
     DVec3 snapAnchor(const DVec3& p)
     {
         constexpr f64 kGrid = 256.0;
@@ -285,7 +285,7 @@ namespace acheron::physics
         for (Part& p : parts) { p.mass *= b.mass / total; middle += p.middle * (p.mass / b.mass); }
         Vec3 axes[3]{ b.rotation.rotate({ 1, 0, 0 }), b.rotation.rotate({ 0, 1, 0 }), b.rotation.rotate({ 0, 0, 1 }) };
         b.middle = { Vec3::dot(middle, axes[0]), Vec3::dot(middle, axes[1]), Vec3::dot(middle, axes[2]) };
-        b.middle += b.rb->massOffset;  // T25.2
+        b.middle += b.rb->massOffset;
         if (!b.dynamic || b.rb->freezeRotation) return;
         Sym3 sum;
         for (const Part& p : parts)
@@ -371,8 +371,8 @@ namespace acheron::physics
         colliders = 0;
         m_movingDirty |= shifted;
         reg.each<ColliderComponent, TransformComponent>([&](ecs::EntityId e, ColliderComponent& col, TransformComponent& tr) {
-            if (const auto* cc = reg.tryGet<CharacterControllerComponent>(e); cc && cc->seated) return;  // T25.2
-            if (const auto* b = reg.tryGet<BreakableComponent>(e); b && b->opened) return;  // T25.9: its pieces have their own
+            if (const auto* cc = reg.tryGet<CharacterControllerComponent>(e); cc && cc->seated) return;
+            if (const auto* b = reg.tryGet<BreakableComponent>(e); b && b->opened) return;  // its pieces have their own
             ++colliders;
             if (m_slotOf.size() <= e.index) m_slotOf.resize(static_cast<usize>(e.index) + 64, kNone);
             u32& at = m_slotOf[e.index];

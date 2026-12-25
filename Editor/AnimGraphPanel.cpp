@@ -1,4 +1,4 @@
-// Acheron Studio — Animation Graph Editor tab (T22.4).
+// Acheron Studio — Animation Graph Editor tab.
 // Reuses GraphCanvas.h (shared with LogicGraphPanel) for pan/zoom canvas, arrows/wires,
 // undo/redo, copy/paste, and search. Supports state machines, double-click 1D/2D blend
 // space editing with draggable points and live markers, layers, parameter preview sliders,
@@ -730,7 +730,7 @@ namespace acheron::editor
             statusText = std::format("Live: {} | State: {} ({:.0f}%){}",
                 entName, liveStateName, liveLayer->normalizedTime * 100.0f,
                 liveLayer->inTransition ? std::format(" [Transition {:.0f}%]", 100.0f * liveLayer->transitionElapsed / (std::max)(liveLayer->transitionDuration, 1e-4f)) : "");
-            if (const u32 at = liveLayer->currentState; at < liveLayer->matches.size() && liveLayer->matches[at])  // T26.11
+            if (const u32 at = liveLayer->currentState; at < liveLayer->matches.size() && liveLayer->matches[at])
                 if (const MatchRun& run = *liveLayer->matches[at]; run.set && run.clip >= 0)
                     if (const auto* clip = m_assets->animClip(run.set->clips[static_cast<usize>(run.clip)].id)) statusText = std::format("{}: {} {:.2f} s", entName, clip->name, run.time);
             statusCol = rgba(120, 235, 145);
@@ -1157,7 +1157,7 @@ namespace acheron::editor
                     }
                 }
 
-                else if (sd->kind == AnimStateKind::Match)  // T26.11
+                else if (sd->kind == AnimStateKind::Match)
                 {
                     MatchSettings& m = sd->match;
                     changed |= m_ui.checkbox("Clips Move The Character##mmMoves", m.moves);

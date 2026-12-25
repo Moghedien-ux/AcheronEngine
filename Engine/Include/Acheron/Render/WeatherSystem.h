@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T7.7 — Weather System: overcast, rain, wetness, puddles, splashes & rain on camera.
+// Weather System: overcast, rain, wetness, puddles, splashes & rain on camera.
 //
 // Owns:
 //   * Smooth state blending between Clear, Cloudy, Overcast, Rain and Storm without
@@ -32,7 +32,7 @@ namespace acheron::render
     struct WeatherValues
     {
         bool active{ false };          // true when weather overrides environment or wetness/rain > 0
-        bool transitioning{ false };   // true while blending between states or demo running
+        bool transitioning{ false };   // true while blending between states or cycle running
         f32  stateValue{ 0.0f };       // continuous 0 (Clear) .. 4 (Storm)
         f32  cloudCoverage{ 0.45f };
         f32  cloudType{ 0.50f };
@@ -47,8 +47,8 @@ namespace acheron::render
         f32  rainIntensity{ 0.0f };    // 0..1
         f32  wetness{ 0.0f };          // 0..1 (rises during rain, dries slowly after)
         f32  puddleLevel{ 0.0f };      // 0..1 (lags wetness slightly, drives puddle height threshold)
-        f32  weatherClock{ 0.0f };     // seconds (advances smoothly for ripples/drops/demo)
-        // ---- T26.1: only kinds made in data have these ----
+        f32  weatherClock{ 0.0f };     // seconds (advances smoothly for ripples/drops/cycle)
+        // ---- Only kinds made in data have these ----
         bool own{ false };             // a kind of the project takes part
         f32  share{ 1.0f };            // how far it has got
         u64  kind{ 0 }, kindBefore{ 0 };
@@ -66,7 +66,7 @@ namespace acheron::render
         Vec3 auroraColor{ 0.16f, 1.0f, 0.48f }, auroraTop{ 0.62f, 0.18f, 0.85f };
     };
 
-    // T26.1: what the Environment, a cycle or the command line asks for instead of one of the five states.
+    // What the Environment, a cycle or the command line asks for instead of one of the five states.
     struct WeatherGoal
     {
         const world::WeatherKind* kind{ nullptr };  // null = none
@@ -91,15 +91,15 @@ namespace acheron::render
     class WeatherBlender
     {
     public:
-        static constexpr f32 kDemoCycleSeconds = 60.0f;
+        static constexpr f32 kCycleSeconds = 60.0f;
 
         void reset() noexcept;
 
         // Evaluates the blended weather values for this frame.
         // Does NOT mutate `env`. When `weatherSwitch` is false, or when neither `env.weatherEnabled`
-        // nor `weatherOverride >= 0` nor `weatherDemo` is set, returns `active = false` (zero cost).
+        // nor `weatherOverride >= 0` nor `weatherCycle` is set, returns `active = false` (zero cost).
         WeatherValues step(const world::EnvironmentComponent& env, bool weatherSwitch, i32 weatherOverride,
-                           bool weatherDemo, f32 dt, bool deterministic, bool cameraCut, const WeatherGoal& goal = {});
+                           bool weatherCycle, f32 dt, bool deterministic, bool cameraCut, const WeatherGoal& goal = {});
 
         [[nodiscard]] const WeatherValues& current() const noexcept { return m_current; }
 
@@ -108,15 +108,15 @@ namespace acheron::render
 
     private:
         bool          m_initialized{ false };
-        bool          m_wasDemo{ false };
+        bool          m_wasCycle{ false };
         i32           m_lastOverride{ -1 };
         f32           m_currentState{ 0.0f };   // 0..4
         f32           m_wetness{ 0.0f };        // 0..1
         f32           m_puddle{ 0.0f };         // 0..1
-        f32           m_demoTime{ 0.0f };       // 0..60 s
+        f32           m_cycleTime{ 0.0f };       // 0..60 s
         f32           m_weatherClock{ 0.0f };   // monotonic seconds for ripples/drops
         WeatherValues m_current{};
-        // T26.1: from what was there to what is wanted; 0 = one of the five states
+        // From what was there to what is wanted; 0 = one of the five states
         u64           m_goal{ 0 }, m_goalBefore{ 0 };
         WeatherValues m_from{}, m_shown{};
         f32           m_fade{ 1.0f };
@@ -138,7 +138,7 @@ namespace acheron::render
 
     [[nodiscard]] RainOcclusionView buildRainOcclusionView(const DVec3& cameraWorld, const DVec3& renderOrigin, f64 snappedTopY) noexcept;
 
-    // Self-tests for T7.7 weather blending, wetness rise/dry, parsing and occlusion projection.
+    // Self-tests for weather blending, wetness rise/dry, parsing and occlusion projection.
     // Returns empty string on success, or an error description on failure.
     [[nodiscard]] std::string checkWeatherSystem();
 
@@ -155,7 +155,7 @@ namespace acheron::render
             u32                 instanceCount{ 0 };
             u64                 visibilityLayout{ 0 };
             bool                castersMoved{ false };
-            bool                stays{ false };  // T26.1: only what stays where it is: no plants, nobody who moves. For snow and dust.
+            bool                stays{ false };  // only what stays where it is: no plants, nobody who moves. For snow and dust.
             DVec3               cameraWorld{};
             DVec3               renderOrigin{};
             gfx::RGBuffer       terrainList{};
@@ -178,7 +178,7 @@ namespace acheron::render
             gfx::RGTexture sceneColor{};
             gfx::RGTexture sceneDepth{};
             gfx::RGTexture rainOccl{};
-            gfx::RGTexture roofs{};  // T26.1: the map of what stays, for flakes
+            gfx::RGTexture roofs{};  // the map of what stays, for flakes
             gfx::RGTexture shadowAtlas{};
             gfx::RGTexture vsmPool{};
             gfx::RGBuffer  vsmTable{};
@@ -218,7 +218,7 @@ namespace acheron::render
             WeatherValues update(const world::EnvironmentComponent& env, const RenderSettings& settings,
                                  f32 dt, bool cameraCut, const WeatherGoal& goal = {});
 
-            // T26.1: snow, ash and dust in the air, and the bolts of the strikes. Returns the number of flakes.
+            // Snow, ash and dust in the air, and the bolts of the strikes. Returns the number of flakes.
             u32 addAirPasses(gfx::RenderGraph& graph, const WorldViewCB& cb, const WeatherValues& w, const RainRenderInputs& in, std::span<const world::WeatherStrike> strikes,
                              const Vec3& boltLight, gfx::RGTexture& sceneColor, gfx::RGTexture& reactiveMask);
 
@@ -237,20 +237,20 @@ namespace acheron::render
             static void fillViewConstants(WorldViewCB& cb, const WeatherValues& w, const RenderSettings& settings,
                                           u32 rainOcclSrv, u32 roofsSrv, const Vec4& rainOcclBounds, f32 rainOcclDepthRange) noexcept;
 
-            [[nodiscard]] static Vec4 greyLight(const WeatherValues& w) noexcept;  // T26.1: rgb what grey light looks like, w how grey it is
+            [[nodiscard]] static Vec4 greyLight(const WeatherValues& w) noexcept;  // rgb what grey light looks like, w how grey it is
 
-            // T7.7 Slice 3: 512^2 top-down snapped rain occlusion depth map (dirty-updated only when
+            // Slice 3: 512^2 top-down snapped rain occlusion depth map (dirty-updated only when
             // camera moves >= 1 texel row, layout changes, or shadow casters moved). Zero passes when clear/dry.
             RainOcclusionFrame addOcclusionPass(gfx::RenderGraph& graph, const WorldViewCB& cb,
                                                 const WeatherValues& w, const RainOcclusionInputs& in);
 
-            // T7.7 Slices 4 & 5: GPU wrapping-box rain simulation, motion-blurred streaks, distant rain veil,
+            // Slices 4 & 5: GPU wrapping-box rain simulation, motion-blurred streaks, distant rain veil,
             // and occlusion-driven splash crown flipbook. Returns active drop count (0 when not raining).
             // Main viewport only: there is one set of drops, around its camera.
             u32 addRainPasses(gfx::RenderGraph& graph, const WorldViewCB& cb, const WeatherValues& w,
                               const RainRenderInputs& in, gfx::RGTexture& sceneColor, gfx::RGTexture& reactiveMask);
 
-            // T7.7 Slice 6: Optional refracting raindrops on the camera lens (off by default, zero passes when off).
+            // Slice 6: Optional refracting raindrops on the camera lens (off by default, zero passes when off).
             gfx::RGTexture addLensPass(gfx::RenderGraph& graph, const WorldViewCB& cb, const WeatherValues& w,
                                        gfx::RGTexture srcColor, gfx::RGTexture skyEnv, gfx::RGTexture skyEnvPrev,
                                        u32 outWidth, u32 outHeight);
@@ -270,7 +270,7 @@ namespace acheron::render
             gfx::GfxDevice&     m_device;
             WeatherBlender      m_blender;
             WeatherValues m_values{};
-            RoofMap             m_roofs[2];           // everything, what stays (T26.1)
+            RoofMap             m_roofs[2];           // everything, what stays
             f64                 m_roofTop{ 0.0 };     // of both
             bool                m_roofTopSet{ false };
 
@@ -278,7 +278,7 @@ namespace acheron::render
             bool                m_pipelinesCreated{ false };
             gfx::PipelineHandle m_rainClearArgs{}, m_rainSim{}, m_rainSplashSim{}, m_rainLens{};
             gfx::PipelineHandle m_rainDistant{}, m_rainStreak{}, m_rainSplash{};
-            gfx::PipelineHandle m_flakeClear{}, m_flakeSim{}, m_flakeDraw{}, m_boltDraw{};  // T26.1
+            gfx::PipelineHandle m_flakeClear{}, m_flakeSim{}, m_flakeDraw{}, m_boltDraw{};
             DVec3               m_flakeWay[2]{};      // how far they have come, in sizes of each box (mod 16)
             DVec3               m_flakeCamera{};
             bool                m_flakesSeen{ false };

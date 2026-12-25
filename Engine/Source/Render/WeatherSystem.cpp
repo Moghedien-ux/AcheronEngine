@@ -50,7 +50,7 @@ namespace acheron::render
         }
     }
 
-    // ---- T26.1: kinds made in data ----
+    // ---- Kinds made in data ----
     WeatherValues valuesOf(const world::WeatherKind& k, const world::EnvironmentComponent& env) noexcept
     {
         WeatherValues w{};
@@ -169,12 +169,12 @@ namespace acheron::render
     void WeatherBlender::reset() noexcept
     {
         m_initialized  = false;
-        m_wasDemo      = false;
+        m_wasCycle      = false;
         m_lastOverride = -1;
         m_currentState = 0.0f;
         m_wetness      = 0.0f;
         m_puddle       = 0.0f;
-        m_demoTime     = 0.0f;
+        m_cycleTime     = 0.0f;
         m_weatherClock = 0.0f;
         m_current      = {};
         m_goal = m_goalBefore = 0;
@@ -210,10 +210,10 @@ namespace acheron::render
     }
 
     WeatherValues WeatherBlender::step(const world::EnvironmentComponent& env, bool weatherSwitch, i32 weatherOverride,
-                                       bool weatherDemo, f32 dt, bool deterministic, bool cameraCut, const WeatherGoal& goal)
+                                       bool weatherCycle, f32 dt, bool deterministic, bool cameraCut, const WeatherGoal& goal)
     {
-        const bool own     = goal.kind && weatherOverride < 0 && !weatherDemo;
-        const bool enabled = weatherSwitch && (env.weatherEnabled || weatherOverride >= 0 || weatherDemo || own);
+        const bool own     = goal.kind && weatherOverride < 0 && !weatherCycle;
+        const bool enabled = weatherSwitch && (env.weatherEnabled || weatherOverride >= 0 || weatherCycle || own);
         if (!enabled)
         {
             reset();
@@ -221,7 +221,7 @@ namespace acheron::render
         }
 
         const f32 stepDt = std::clamp(dt, 0.0f, 0.25f);
-        const bool modeChanged = (weatherDemo != m_wasDemo) || (weatherOverride != m_lastOverride);
+        const bool modeChanged = (weatherCycle != m_wasCycle) || (weatherOverride != m_lastOverride);
 
         const u64 wanted = own ? goal.id : 0;
         const WeatherValues ours = own ? valuesOf(*goal.kind, env) : WeatherValues{};
@@ -249,11 +249,11 @@ namespace acheron::render
         if (!m_initialized || modeChanged)
         {
             m_initialized  = true;
-            m_wasDemo      = weatherDemo;
+            m_wasCycle      = weatherCycle;
             m_lastOverride = weatherOverride;
-            if (weatherDemo)
+            if (weatherCycle)
             {
-                m_demoTime     = 0.0f;
+                m_cycleTime     = 0.0f;
                 m_currentState = 0.0f;
                 m_wetness      = 0.0f;
                 m_puddle       = 0.0f;
@@ -273,16 +273,16 @@ namespace acheron::render
                 m_weatherClock = 0.0f;
             }
         }
-        else if (!cameraCut || weatherDemo)
+        else if (!cameraCut || weatherCycle)
         {
             m_weatherClock += stepDt;
             if (m_fade < 1.0f) m_fade = (std::min)(m_fade + stepDt / (std::max)(env.weatherTransitionSeconds, 0.25f), 1.0f);
-            if (weatherDemo)
+            if (weatherCycle)
             {
                 // Scripted 60 s cycle: 0..30 s Clear (0) -> Storm (4), 30..60 s Storm (4) -> Clear (0).
                 // Smooth raised-cosine envelope gives continuous derivatives across the entire 60 s cycle.
-                m_demoTime = std::fmod(m_demoTime + stepDt, kDemoCycleSeconds);
-                const f32 u = m_demoTime / kDemoCycleSeconds;  // 0..1
+                m_cycleTime = std::fmod(m_cycleTime + stepDt, kCycleSeconds);
+                const f32 u = m_cycleTime / kCycleSeconds;  // 0..1
                 const f32 stormFactor = 0.5f - 0.5f * std::cos(u * 2.0f * 3.14159265f);
                 m_currentState = 4.0f * stormFactor;
             }
@@ -321,8 +321,8 @@ namespace acheron::render
         }
 
         // Wetness rises while it rains, dries slowly afterwards.
-        // In static --deterministic non-demo mode we keep the seeded steady state so frame 0..N match.
-        if (!(deterministic && !weatherDemo && weatherOverride >= 0))
+        // In static --deterministic non-cycle mode we keep the seeded steady state so frame 0..N match.
+        if (!(deterministic && !weatherCycle && weatherOverride >= 0))
         {
             if (w.rainIntensity > 0.01f)
             {
@@ -335,8 +335,8 @@ namespace acheron::render
             }
             else if (m_wetness > 0.0f || m_puddle > 0.0f)
             {
-                // Dries slowly after rain stops (~28 s for full dry, faster in --weather-demo so 60 s returns dry).
-                const f32 drySeconds = weatherDemo ? 18.0f : 40.0f;
+                // Dries slowly after rain stops (~28 s for full dry, faster in --weather-cycle so 60 s returns dry).
+                const f32 drySeconds = weatherCycle ? 18.0f : 40.0f;
                 const f32 dryStep = stepDt / drySeconds;
                 m_wetness = (std::max)(m_wetness - dryStep, 0.0f);
                 m_puddle  = (std::max)(m_puddle - dryStep * 1.15f, 0.0f);
@@ -345,12 +345,12 @@ namespace acheron::render
             }
         }
 
-        const f32 target = weatherDemo
+        const f32 target = weatherCycle
             ? m_currentState
             : (weatherOverride >= 0 ? static_cast<f32>(weatherOverride) : static_cast<f32>(static_cast<i32>(env.weatherState)));
 
         w.active        = true;
-        w.transitioning = weatherDemo || (!own && std::abs(target - m_currentState) > 1e-4f) || m_fade < 1.0f;
+        w.transitioning = weatherCycle || (!own && std::abs(target - m_currentState) > 1e-4f) || m_fade < 1.0f;
         w.share         = m_fade;
         w.kind          = m_goal;
         w.kindBefore    = m_goalBefore;
@@ -412,7 +412,7 @@ namespace acheron::render
         constexpr f32 kDt = 1.0f / 60.0f;
         WeatherValues prev = b.step(env, true, -1, true, kDt, true, false);
         if (!prev.active || prev.stateValue > 0.01f || prev.rainIntensity > 0.0f || prev.wetness > 0.0f)
-            return "demo did not start clear and dry";
+            return "cycle did not start clear and dry";
 
         f32 maxRain = 0.0f, maxWet = 0.0f, maxCloudCov = 0.0f, minSun = 1.0f;
         f32 maxJumpCov = 0.0f, maxJumpWet = 0.0f;
@@ -421,7 +421,7 @@ namespace acheron::render
         {
             const WeatherValues cur = b.step(env, true, -1, true, kDt, true, false);
             if (!std::isfinite(cur.cloudCoverage) || !std::isfinite(cur.wetness) || !std::isfinite(cur.rainIntensity))
-                return "non-finite weather value during 60 s demo";
+                return "non-finite weather value during 60 s cycle";
             maxJumpCov = (std::max)(maxJumpCov, std::abs(cur.cloudCoverage - prev.cloudCoverage));
             maxJumpWet = (std::max)(maxJumpWet, std::abs(cur.wetness - prev.wetness));
             maxRain = (std::max)(maxRain, cur.rainIntensity);
@@ -432,15 +432,15 @@ namespace acheron::render
             prev = cur;
         }
         if (atMid.stateValue < 3.95f || atMid.rainIntensity < 0.95f)
-            return std::format("demo at 30 s did not reach storm (state={:.2f}, rain={:.2f})", atMid.stateValue, atMid.rainIntensity);
+            return std::format("cycle at 30 s did not reach storm (state={:.2f}, rain={:.2f})", atMid.stateValue, atMid.rainIntensity);
         if (maxWet < 0.70f || maxCloudCov < 0.95f || minSun > 0.20f)
-            return std::format("demo peak storm metrics too weak (wet={:.2f}, cov={:.2f}, sun={:.2f})", maxWet, maxCloudCov, minSun);
+            return std::format("cycle peak storm metrics too weak (wet={:.2f}, cov={:.2f}, sun={:.2f})", maxWet, maxCloudCov, minSun);
         if (prev.stateValue > 0.05f || prev.rainIntensity > 0.01f)
-            return std::format("demo at 60 s did not return to clear (state={:.2f}, rain={:.2f})", prev.stateValue, prev.rainIntensity);
+            return std::format("cycle at 60 s did not return to clear (state={:.2f}, rain={:.2f})", prev.stateValue, prev.rainIntensity);
         if (prev.wetness >= maxWet * 0.5f)
             return std::format("wetness did not dry after storm (end={:.2f}, peak={:.2f})", prev.wetness, maxWet);
         if (maxJumpCov > 0.02f || maxJumpWet > 0.02f)
-            return std::format("discontinuity in 60 s demo (dCov={:.4f}, dWet={:.4f})", maxJumpCov, maxJumpWet);
+            return std::format("discontinuity in 60 s cycle (dCov={:.4f}, dWet={:.4f})", maxJumpCov, maxJumpWet);
 
         // 4. Wetness rises during rain and dries slower than it wets
         b.reset();
@@ -509,7 +509,7 @@ namespace acheron::render
             m_rainSplashSim = pc.createCompute({ "Weather.RainSplashSim", { "World/Rain.hlsl", "RainSplashSimCS", "cs_6_6" } });
             m_rainLens      = pc.createCompute({ "Weather.RainLens",      { "World/Rain.hlsl", "RainLensCS",      "cs_6_6" } });
 
-            m_flakeClear    = pc.createCompute({ "Weather.FlakeClear",    { "World/Flakes.hlsl", "FlakeClearCS",  "cs_6_6" } });  // T26.1
+            m_flakeClear    = pc.createCompute({ "Weather.FlakeClear",    { "World/Flakes.hlsl", "FlakeClearCS",  "cs_6_6" } });
             m_flakeSim      = pc.createCompute({ "Weather.FlakeSim",      { "World/Flakes.hlsl", "FlakeSimCS",    "cs_6_6" } });
 
             auto makeRainGfx = [&](const char* name, const char* vsEntry, const char* psEntry, const char* file = "World/Rain.hlsl") {
@@ -1029,12 +1029,12 @@ namespace acheron::render
         WeatherValues WeatherSystem::update(const world::EnvironmentComponent& env, const RenderSettings& settings,
                                             f32 dt, bool cameraCut, const WeatherGoal& goal)
         {
-            m_values = m_blender.step(env, settings.weather, settings.weatherOverride, settings.weatherDemo,
+            m_values = m_blender.step(env, settings.weather, settings.weatherOverride, settings.weatherCycle,
                                       dt, settings.deterministic, cameraCut, goal);
             return m_values;
         }
 
-        // ---- T26.1: Flakes.hlsl ------------------------------------------------------------------------------------------
+        // ---- Flakes.hlsl ------------------------------------------------------------------------------------------
         namespace
         {
             struct FlakeCB
@@ -1243,7 +1243,7 @@ namespace acheron::render
             effectiveEnv.fogAlbedo        = w.fogAlbedo;
             effectiveEnv.cloudWindSpeed   = w.windSpeed;
             sunColor                      = sunColor * w.sunIntensityScale;
-            if (w.own)  // T26.1
+            if (w.own)
             {
                 sunColor = sunColor * w.sunTint;
                 effectiveEnv.exposureEV += w.brightness;

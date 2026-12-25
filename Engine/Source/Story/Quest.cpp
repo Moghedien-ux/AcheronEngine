@@ -1,4 +1,4 @@
-// T24.3: reading .achquest files.
+// Reading .achquest files.
 #include <Acheron/Story/Quest.h>
 #include <Acheron/Script/Expression.h>
 #include <Acheron/Script/TextLines.h>

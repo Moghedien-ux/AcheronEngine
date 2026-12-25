@@ -1,7 +1,7 @@
 #pragma once
 // =====================================================================================
 // Scripts of ScriptComponents and the hot reload of all script files. The language itself is
-// compiled to bytecode (T21.3, ScriptProgram.h); classes run it through ScriptLogic.h.
+// compiled to bytecode (ScriptProgram.h); classes run it through ScriptLogic.h.
 // =====================================================================================
 
 #include <Acheron/Audio/SpatialAudio.h>

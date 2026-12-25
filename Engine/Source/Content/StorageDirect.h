@@ -1,5 +1,5 @@
 #pragma once
-// One read of a file as DirectStorage requests (T15.2); shared by AsyncFileReader and readStored().
+// One read of a file as DirectStorage requests; shared by AsyncFileReader and readStored().
 
 #include <Acheron/Content/Storage.h>
 #include <Acheron/Gfx/GfxCommon.h>

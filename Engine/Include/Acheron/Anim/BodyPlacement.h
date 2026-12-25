@@ -1,5 +1,5 @@
 #pragma once
-// T26.4: bodies in the world. Feet that find the ground for any skeleton with any number of legs, a spine that aims a part of the
+// Bodies in the world. Feet that find the ground for any skeleton with any number of legs, a spine that aims a part of the
 // body at a place, and one-shot moves that are bent so that they end where and when they should.
 #include <Acheron/Anim/AnimSystem.h>
 #include <functional>

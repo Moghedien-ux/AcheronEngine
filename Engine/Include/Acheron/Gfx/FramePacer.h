@@ -11,7 +11,7 @@ namespace acheron::gfx
 
     enum class LatencyMode : u8
     {
-        Off = 0,   // the order before T15.6: input first, then the wait for the display
+        Off = 0,   // the order before input first, then the wait for the display
         Standard,  // wait first, read the input afterwards; up to two pictures queued
         Low,       // also starts the frame later: just before the GPU is free and, with vsync, just in time for its refresh
     };
@@ -33,7 +33,7 @@ namespace acheron::gfx
     };
 
     // ---------------------------------------------------------------------------------
-    // FramePacer (T15.6) — decides when a frame starts, and measures when it is seen.
+    // FramePacer — decides when a frame starts, and measures when it is seen.
     //
     //   pacer.waitForFrame();   // frame limit, display queue, GPU, low-latency delay
     //   window.update();        // read the input after every wait, so it is as new as possible

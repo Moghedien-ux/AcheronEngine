@@ -1,7 +1,7 @@
 #ifndef ACHERON_WORLD_GRASS_HLSLI
 #define ACHERON_WORLD_GRASS_HLSLI
 // =====================================================================================
-// T11.4 grass on the large terrain: blades generated in the mesh shader, nothing stored per blade.
+// Grass on the large terrain: blades generated in the mesh shader, nothing stored per blade.
 //
 // The world is divided into fixed cells of 1 m with up to 800 ranked blade places each. A blade's shape follows from its
 // cell and rank only. Further away, the places with high ranks drop out one by one and the remaining blades widen, so the

@@ -81,8 +81,8 @@ SkyOut SkyPS(FSOut i)
 //   [3] depth SRV (render res)                         [4] flags: bit0 grid, bit1 outline,
 //                                                          bit2 auto exposure, bit3 bloom
 //   [5] bloom SRV  [6] exposure buffer SRV  [7] bloom intensity  [8] sharpen  [9] render/output scale
-//   [10] T14.5 ColorCompositeParams SRV (kInvalidIndex = full default bypass, exact legacy ACES)
-//   [11] T14.5 32^3 RGBA16F 3D LUT SRV  [12] T14.5 quarter-res LensFlare SRV
+//   [10] ColorCompositeParams SRV (kInvalidIndex = full default bypass, exact legacy ACES)
+//   [11] 32^3 RGBA16F 3D LUT SRV  [12] quarter-res LensFlare SRV
 struct ColorCompositeParams
 {
     uint  tonemapMode;           // 0 = ACES Fitted (default), 1 = Filmic (inset Naka-Rushton)
@@ -170,7 +170,7 @@ float3 AcesFitted(float3 x)
     return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
 }
 
-// T14.5: From-scratch hue-preserving chromaticity-inset filmic tone curve (inspired by
+// From-scratch hue-preserving chromaticity-inset filmic tone curve (inspired by
 // Sobotka's AgX inset/outset concept, Stachowiak's stimulus-preserving highlight rolloff,
 // and the Naka-Rushton photoreceptor sigmoid; row-sum-1 inset + exact analytical inverse).
 float3 FilmicToneMap(float3 x, float contrast, float shoulder, float highlightDesat)
@@ -272,7 +272,7 @@ CompositeOut CompositePS(FSOut i)
 
     float3 c = hdr.Load(int3(px, 0)).rgb;
 
-    // T14.5: Radial lateral chromatic aberration (off by default: zero extra taps when 0).
+    // Radial lateral chromatic aberration (off by default: zero extra taps when 0).
     if (hasColorPipe && cp.chromaticAberration > 1e-4)
     {
         const float2 fromCenter = i.uv - 0.5;
@@ -302,7 +302,7 @@ CompositeOut CompositePS(FSOut i)
         c = lerp(c, bloom.SampleLevel(g_LinearClamp, i.uv, 0).rgb, PushF(7));
     }
 
-    // T14.5: Screen-space lens flare (ghosts + halo from the bloom chain; off by default).
+    // Screen-space lens flare (ghosts + halo from the bloom chain; off by default).
     if (hasColorPipe && (cp.flags & 2u) != 0u && PushU(12) != kInvalidIndex)
     {
         Texture2D<float4> flare = ResourceDescriptorHeap[PushU(12)];
@@ -319,7 +319,7 @@ CompositeOut CompositePS(FSOut i)
     {
         ByteAddressBuffer exposureState = ResourceDescriptorHeap[PushU(6)];
         exposure = asfloat(exposureState.Load(4));
-        // T20.2: in the dark the eye sees with its rods: little colour, red goes first, blue looks brighter (Purkinje). Only when it is used
+        // In the dark the eye sees with its rods: little colour, red goes first, blue looks brighter (Purkinje). Only when it is used
         // to the dark, and only what is dark itself, so lamps and fire keep their colours.
         if (g_View.nightSky.w > 0.0 && g_View.debugMode == 0)
         {
@@ -329,7 +329,7 @@ CompositeOut CompositePS(FSOut i)
             c = lerp(c, dot(c, float3(0.05, 0.6, 0.35)) * float3(0.78, 0.98, 1.3), rods);
         }
     }
-    if (g_View.debugMode == 0 && PushU(13) != kInvalidIndex)  // T20.2: local exposure, LocalExposure.hlsl
+    if (g_View.debugMode == 0 && PushU(13) != kInvalidIndex)  // local exposure, LocalExposure.hlsl
     {
         Texture2D<float2> regions = ResourceDescriptorHeap[PushU(13)];
         const float2 ab = regions.SampleLevel(g_LinearClamp, i.uv, 0);
@@ -356,7 +356,7 @@ CompositeOut CompositePS(FSOut i)
             ? FilmicToneMap(c, cp.filmicContrast, cp.filmicShoulder, cp.filmicHighlightDesat)
             : AcesFitted(c);
 
-        // T14.5: Optical vignette in display-linear space (off by default).
+        // Optical vignette in display-linear space (off by default).
         if (hasColorPipe && cp.vignetteIntensity > 1e-4)
         {
             const float2 d = (i.uv - 0.5) * 2.0;
@@ -373,7 +373,7 @@ CompositeOut CompositePS(FSOut i)
 
     float3 outColor = LinearToSrgb(c);
 
-    // T14.5: Post-TAA film grain (zero-mean midtone-weighted; stable when --deterministic sets grainSeed=0).
+    // Post-TAA film grain (zero-mean midtone-weighted; stable when --deterministic sets grainSeed=0).
     if (hasColorPipe && cp.filmGrainIntensity > 1e-4)
     {
         const float g0 = HashGrain(uint2(px), cp.grainSeed);
@@ -384,9 +384,9 @@ CompositeOut CompositePS(FSOut i)
         outColor = saturate(outColor + tri * (cp.filmGrainIntensity * 0.065 * midWeight));
     }
 
-    if (PushU(15) != 0u && g_View.debugMode == 0) outColor = PlayerDisplay(outColor, PushU(15));  // T25.10
+    if (PushU(15) != 0u && g_View.debugMode == 0) outColor = PlayerDisplay(outColor, PushU(15));
 
-    // T14.5: 8-bit output triangular IGN dither (ONLY when grading or filmic tone curve is active).
+    // 8-bit output triangular IGN dither (ONLY when grading or filmic tone curve is active).
     if (hasColorPipe && (cp.flags & 4u) != 0u)
     {
         const float n0 = InterleavedGradientNoise(i.position.xy);
@@ -412,7 +412,7 @@ CompositeOut CompositePS(FSOut i)
                 if (gridDepth >= sceneDepth)
                 {
                     const float fade = saturate(1.0 - t / 400.0) * saturate(abs(dir.y) * 8.0);
-                    // T10.1: hit is relative to the render origin: grid lines from origin mod 10 m, axes from the origin
+                    // Hit is relative to the render origin: grid lines from origin mod 10 m, axes from the origin
                     const float2 gridXZ = hit.xz + g_View.originXZ.xy;
                     const float minor = GridLine(gridXZ, 1.0) * 0.25;
                     const float major = GridLine(gridXZ, 10.0) * 0.5;
@@ -446,7 +446,7 @@ CompositeOut CompositePS(FSOut i)
         else if (center == g_View.selectedEntity) outColor = lerp(outColor, float3(1.0, 0.6, 0.2), 0.08);
     }
     CompositeOut o;
-    o.color = float4(outColor, (flags & 16) != 0 && sceneDepth <= 0.0 ? 0.0 : 1.0);  // T26.9: on a menu's stage only the thing itself
+    o.color = float4(outColor, (flags & 16) != 0 && sceneDepth <= 0.0 ? 0.0 : 1.0);  // on a menu's stage only the thing itself
     o.depth = sceneDepth;
     return o;
 }

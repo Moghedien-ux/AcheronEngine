@@ -1,8 +1,0 @@
-# Fetches the free models of the sample scene "Valley" (Content/Scenes/Valley.achscene), about 2.9 GB.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File Tools\samples\fetch_valley.ps1
-# Source: Poly Haven (https://polyhaven.com), licence CC0. The work is done by fetch_cove.ps1.
-param([string]$Only = '')
-& (Join-Path $PSScriptRoot 'fetch_cove.ps1') -Only $Only -List ([ordered]@{
-  '4k' = 'fern_02 shrub_02 nettle_plant periwinkle_plant celandine_01 grass_medium_02 flower_heliophila flower_ursinia shrub_sorrel_01 rock_moss_set_01 rock_moss_set_02 modular_factory_facade modular_urban_apartments_facade covered_car concrete_road_barrier searsia_lucida searsia_burchellii namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04'
-  '2k' = 'fir_tree_01 pine_tree_01 fir_sapling_medium tree_stump_01 tree_stump_02 dead_tree_trunk dry_branches_medium_01 modular_electricity_poles concrete_road_barrier_02 old_tyre rusted_wheel_rim_01 street_lamp_01 old_military_compressor wicker_basket_01 wicker_basket_02 wooden_axe wooden_stool_02 wooden_table_02 wooden_barrels_01 wooden_crate_01 wooden_crate_02 stone_fire_pit wooden_bucket_01 wooden_ladder spinning_wheel_01 brass_pot_01 ceramic_vase_01 kite_shield wooden_lantern_01 wine_barrel_01 Barrel_01'
-}) -Ground leafy_grass, forrest_ground_01, forest_leaves_02, forest_leaves_03, rock_boulder_dry, dark_rock_02, gray_rocks, aerial_rocks_02, forest_ground_04, rocks_ground_01, mud_forest, coast_sand_01, dirt, gravel_floor, mossy_cobblestone, worn_asphalt, thatch_roof_angled, wooden_rough_planks, concrete_moss, green_metal_rust, blue_metal_plate, metal_plate_02, cracked_concrete_wall, pine_bark, fabric_pattern_05, hessian_230 -GroundSize 2k -GroundMaps Diffuse, nor_gl, arm, Displacement

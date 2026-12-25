@@ -1,7 +1,7 @@
 #ifndef ACHERON_AREA_LIGHTS_HLSLI
 #define ACHERON_AREA_LIGHTS_HLSLI
 // =====================================================================================
-// T9.9 rectangle and disk (ellipse) area lights with Linearly Transformed Cosines.
+// Rectangle and disk (ellipse) area lights with Linearly Transformed Cosines.
 //   Heitz, Dupuy, Hill, Neubelt 2016: GGX as a cosine lobe under a linear map; the light's polygon goes through the
 //   inverse map and the cosine integral over it has a closed form (Lambert's edge sum).
 //   Hill, Heitz 2016: horizon clipping by a sphere light of the same form factor (table).

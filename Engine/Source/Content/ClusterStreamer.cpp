@@ -80,7 +80,7 @@ namespace acheron::content
         const u32 least  = (std::min)(m_rootTotal + 32u, kMaxSlots);
         const u32 budget = std::clamp(m_settings.budgetMB * (1048576u / kClusterPageBytes), least, kMaxSlots);
         const u32 slots  = (std::min)(total, budget);
-        // T15.5: the share of the video memory. A new size drops every page, so it moves in steps of 32 MiB.
+        // The share of the video memory. A new size drops every page, so it moves in steps of 32 MiB.
         constexpr u32 kStep = (32u << 20) / kClusterPageBytes;
         const u64 bytes = kClusterPageBytes;
         m_device.vram().report(m_vramPool, m_pool.isValid() ? (m_poolSlots + (m_frame < m_dyingUntil ? m_dyingSlots : 0)) * bytes : 0, (std::min)(least, slots) * bytes, slots * bytes, slots * bytes);

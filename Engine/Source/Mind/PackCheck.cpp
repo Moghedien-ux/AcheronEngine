@@ -1,4 +1,4 @@
-// T24.2: tasks, groups and the pack of Content/Classes/Library, played without a window.
+// Tasks, groups and the pack of Content/Classes/Library, played without a window.
 #include <Acheron/Anim/AnimSystem.h>
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/Core/Logger.h>
@@ -55,7 +55,7 @@ fn whole() { wait 0.5 }
             entity::EntityRuntime rt;
             rt.minds = &minds;
             const EntityId e = assets.classLibrary().spawn(scene, cls, {});
-            if (!scene.isValid(e)) { check(false, "T24.2: tasks"); return; }
+            if (!scene.isValid(e)) { check(false, "tasks"); return; }
             scene.updateTransforms();
             rt.begin(scene, assets);
             const auto value = [&](std::string_view name) { const script::Value* v = script::scriptVariable(rt, e, name); return v ? v->toString() : std::string("?"); };
@@ -73,7 +73,7 @@ fn whole() { wait 0.5 }
             run(0.5f);
             const bool ate = value("hungry") == "false" && value("log").find("whole:done eat:done ") != std::string::npos;
             if (!digs || !after || !finishes || !ate) ACH_LOG_WARN("Mind", "tasks: {} {} {} {}: '{}' busy {} now {}", digs, after, finishes, ate, value("log"), value("busy"), minds.task(e));
-            check(digs && after && finishes && ate, "T24.2: tasks wait, end with what they started, hand on, finish before something better begins");
+            check(digs && after && finishes && ate, "tasks wait, end with what they started, hand on, finish before something better begins");
 
             minds.know(e, "free", {});
             set("log", script::Value(""));
@@ -85,7 +85,7 @@ fn whole() { wait 0.5 }
             run(0.3f);
             const bool stopped = value("log").find("idle:stopped eat:done") != std::string::npos && minds.task(e) == "idle";
             if (!failed || !stopped) ACH_LOG_WARN("Mind", "failing: {} ({} early) {}: '{}' tries {}", failed, early, stopped, value("log"), value("tries"));
-            check(failed && stopped, "T24.2: a task that fails rests a little; a better one stops the one that runs");
+            check(failed && stopped, "a task that fails rests a little; a better one stops the one that runs");
 
             // Saved in the middle of a task: afterwards it runs once, not twice.
             const JsonValue saved = rt.saveState();
@@ -113,7 +113,7 @@ fn whole() { wait 0.5 }
             run(1.0f);
             const bool says = minds.why(e, w) && w.error.find("nothingLikeThis") != std::string::npos;
             if (!once || !fresh || !kept || !says) ACH_LOG_WARN("Mind", "plans: once {} fresh {} kept {} says {}: '{}' ({}), now {}", once, fresh, kept, says, w.error, w.plan, minds.task(e));
-            check(once && fresh && kept && says, "T24.2: tasks after loading, a plan changed while it runs, a plan with mistakes");
+            check(once && fresh && kept && says, "tasks after loading, a plan changed while it runs, a plan with mistakes");
             rt.end();
         }
 
@@ -147,7 +147,7 @@ fn whole() { wait 0.5 }
             const script::Value* v = script::scriptVariable(rt, e, "steps");
             const bool fine = made && v && v->toNumber() == 6.0 && minds.task(e) == "rest";
             if (!fine) ACH_LOG_WARN("Mind", "graph: {} '{}', steps {}, task '{}'", made, error, v ? v->toString() : "?", minds.task(e));
-            check(fine, "T24.2: a function of a graph is a task");
+            check(fine, "a function of a graph is a task");
             rt.end();
         }
     }
@@ -281,9 +281,9 @@ fn whole() { wait 0.5 }
             for (const std::string& s : told) ACH_LOG_WARN("Mind", "{}", s);
         }
         ACH_LOG_INFO("Mind", "a pack of 4 for {:.0f} s: strikes {} {} {} {}, widest gap around the player {:.0f} degrees on average, {:.4f} ms a frame", rt.time(), strikes[0], strikes[1], strikes[2], strikes[3], widest, ms / frames);
-        check(calm && noticed, "T24.2: a pack that saw nothing patrols; one sees the player and the others know");
-        check(turns && two && widest < 190.0, "T24.2: they surround the player and take turns: one, then two at once, everybody gets one");
-        check(searches && gone, "T24.2: out of sight they search, give up and go home");
+        check(calm && noticed, "a pack that saw nothing patrols; one sees the player and the others know");
+        check(turns && two && widest < 190.0, "they surround the player and take turns: one, then two at once, everybody gets one");
+        check(searches && gone, "out of sight they search, give up and go home");
         rt.end();
     }
 
@@ -327,7 +327,7 @@ fn whole() { wait 0.5 }
         }
         scene.registry().each<SensesComponent>([&](EntityId, const SensesComponent& s) { knowing += scene.isValid(s.enemy); });
         ACH_LOG_INFO("Mind", "100 hunters among 300 colliders: {:.3f} ms a frame ({:.3f} at most), {:.1f} rays and {:.1f} thoughts a frame, {} put off, {} of them know the player", sum / 300.0, most, rays / 300.0, thoughts / 300.0, late, knowing);
-        check(knowing > 90 && sum / 300.0 < 2.0, "T24.2: 100 minds");
+        check(knowing > 90 && sum / 300.0 < 2.0, "100 minds");
         rt.end();
     }
 }

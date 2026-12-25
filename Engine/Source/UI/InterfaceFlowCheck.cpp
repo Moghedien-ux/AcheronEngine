@@ -1,5 +1,5 @@
-// Third self-test of the interface assets (T24.4): random rows, columns, grids, scrolls and overlays in each other against a
-// second, slow implementation of the rules in Docs/Gameplay/Phase24.md, and the rectangles an editor writes.
+// Third self-test of the interface assets: random rows, columns, grids, scrolls and overlays in each other against a
+// second, slow implementation of the rules in, and the rectangles an editor writes.
 #include <Acheron/UI/Interface.h>
 
 #include <Acheron/Core/JsonWriter.h>

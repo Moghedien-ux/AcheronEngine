@@ -1,5 +1,5 @@
 // =====================================================================================
-// T11.1 world generator (Engine/Source/World/TerrainGenerator.cpp), all on the GPU:
+// World generator (Engine/Source/World/TerrainGenerator.cpp), all on the GPU:
 //   TerrainBaseCS       mountains and plains on a coarse grid: domain-warped ridged fBm (Musgrave 1994)
 //   TerrainFluxCS ..    hydraulic erosion with virtual pipes (Mei, Decaudin & Hu 2007, "Fast Hydraulic
 //   TerrainMoveCS       Erosion Simulation and Visualization on GPU") and thermal erosion (talus creep),
@@ -31,7 +31,7 @@ struct GenParams
     uint  splatSide;
     int   splatX;
     int   splatZ;
-    uint  mapSrv;         // T16.8: heights and layers from pictures, or kInvalidIndex
+    uint  mapSrv;         // heights and layers from pictures, or kInvalidIndex
     uint  layerSrv;
 };
 ConstantBuffer<GenParams> g_Gen : register(b1);
@@ -105,7 +105,7 @@ float SplineBed(Texture2D<float> t, float2 at, float size)
     return s;
 }
 
-// T16.8: the height map at a place in metres from the corner (0 without one). Its outer texels lie on the world's border.
+// The height map at a place in metres from the corner (0 without one). Its outer texels lie on the world's border.
 float MapAt(float2 metres)
 {
     if (g_Gen.mapSrv == kInvalidIndex) return 0.0;
@@ -252,7 +252,7 @@ void TerrainMoveCS(uint3 id : SV_DispatchThreadID)
 
 
 
-// T16.8: A becomes what the erosion added to the height map.
+// A becomes what the erosion added to the height map.
 // push: [1] A  [2] A out
 [numthreads(8, 8, 1)]
 void TerrainDeltaCS(uint3 id : SV_DispatchThreadID)

@@ -1,5 +1,5 @@
 #pragma once
-// The visual form of AcheronScript (T21.4): a file of nodes (.achgraph) that becomes the same syntax tree as text, and so the
+// The visual form of AcheronScript: a file of nodes (.achgraph) that becomes the same syntax tree as text, and so the
 // same bytecode. Everything that takes a script takes a graph: classes, inheritance, reloading, packages.
 #include <Acheron/Core/Json.h>
 #include <Acheron/ECS/Entity.h>

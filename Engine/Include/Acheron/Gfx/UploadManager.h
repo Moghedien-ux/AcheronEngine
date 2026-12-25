@@ -41,11 +41,11 @@ namespace acheron::gfx
         // Uploads `subresources.size()` subresources starting at `firstSubresource`
         // (subresource = mip + arraySlice * mipLevels).
         void uploadTexture(TextureHandle dst, std::span<const SubresourceData> subresources, u32 firstSubresource = 0, bool inUse = false);
-        // inUse (T11.1): frames in flight read other subresources of the texture. Then the graphics queue copies, in order with them
+        // inUse: frames in flight read other subresources of the texture. Then the graphics queue copies, in order with them
         // (D3D12 allows a copy-queue write next to such reads only with ALLOW_SIMULTANEOUS_ACCESS).
         void uploadTexture(Texture& dst, std::span<const SubresourceData> subresources, u32 firstSubresource = 0, bool inUse = false);
 
-        // T13.7: buffer to buffer on the graphics queue, in order with the frames. `src` and `dst` keep their states.
+        // Buffer to buffer on the graphics queue, in order with the frames. `src` and `dst` keep their states.
         void copyBuffer(Buffer& dst, u64 dstOffset, Buffer& src, u64 srcOffset, u64 size);
 
         // Submits all recorded copies. Returns the copy-queue sync point (invalid if none).

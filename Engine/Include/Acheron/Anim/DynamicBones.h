@@ -1,11 +1,10 @@
 #pragma once
 // =====================================================================================
-// T23.1: Dynamic Bones — CPU XPBD secondary-motion simulation for bone chains
+// Dynamic Bones — CPU XPBD secondary-motion simulation for bone chains
 // (garments, capes, skirts, coats, hair, tails, straps, chains).
 //
 // Runs in AnimSystem after the animated pose (clip, graph, IK, look-at, HeroComponent)
 // and before the GPU skinning palette, parallelised per character on JobSystem.
-// Docs/Gameplay/Phase23.md.
 // =====================================================================================
 
 #include <Acheron/Content/AssetDatabase.h>
@@ -173,7 +172,7 @@ namespace acheron::anim
                                  f32 dt, bool advanceTime, bool inPlayMode,
                                  const DVec3* cameraPos, JobSystem* jobs);
 
-    // ---- T23.1 Demo garment (--dynamic-bones-demo): 8-chain x 4-bone skinned battle coat for the hero ----
+    // ---- Sample garment: 8-chain x 4-bone skinned battle coat for the hero ----
     inline constexpr const char* kHeroCoatMesh     = "builtin://mesh/hero_coat";
     inline constexpr const char* kHeroCoatSkeleton = "builtin://skeleton/hero_coat";
     inline constexpr const char* kHeroCoatMaterial = "builtin://material/Hero Coat";

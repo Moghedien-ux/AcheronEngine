@@ -1,6 +1,0 @@
-{
-  "format" : "AcheronClass",
-  "name" : "Thrower",
-  "settings" : { "logic" : "Content/Classes/Examples/Thrower.achscript" },
-  "version" : 1
-}

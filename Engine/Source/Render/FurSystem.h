@@ -1,7 +1,7 @@
 #pragma once
-// Internal to the world renderer: T13.3 fur and hair as strands (Shaders/World/Fur.hlsl*).
+// Internal to the world renderer: fur and hair as strands (Shaders/World/Fur.hlsl*).
 //   * strands are grown on the CPU once per mesh and count (Engine/Source/World/Fur.cpp), on another thread
-//   * T13.4: every 64th strand is a guide with two particles, moved on the GPU (FurSim.hlsl); the others bend with the guides near them
+//   * every 64th strand is a guide with two particles, moved on the GPU (FurSim.hlsl); the others bend with the guides near them
 //   * per view: a density volume around each furry thing, culling, a compute line raster and a merge into the visibility buffer
 #include "WorldViewConstants.h"
 #include <Acheron/Gfx/GfxDevice.h>
@@ -49,9 +49,9 @@ namespace acheron::render::detail
             Mat4 world{};
             u64 entity{ 0 };
             u32 instance{ 0 }, entityId{ 0 }, skinnedVertex{ kInvalidIndex };   // skinnedVertex: first vertex of the posed copy
-            f32 share{ 1.0f };       // T13.8: of the strands that grow
+            f32 share{ 1.0f };       // of the strands that grow
         };
-        struct CoatSource       // T13.8: fur without strands; also what rays see of fur with strands
+        struct CoatSource       // fur without strands; also what rays see of fur with strands
         {
             const world::FurComponent* fur{ nullptr };
             const content::MeshAsset* mesh{ nullptr };
@@ -67,7 +67,7 @@ namespace acheron::render::detail
         {
             gfx::TextureHandle volume;
             u32 strands{ 0 };
-            gfx::BufferHandle guides, sway;       // T13.4; invalid = not simulated
+            gfx::BufferHandle guides, sway;       // invalid = not simulated
             u32 guideCount{ 0 }, job{ kInvalidIndex };
         };
         struct Frame
@@ -101,8 +101,8 @@ namespace acheron::render::detail
             u32 wanted{ 0 }, count{ 0 };         // wanted: what `buffer` or `growing` was asked for
             f32 longest{ 0.0f };
             gfx::BufferHandle buffer, links, coat;
-            f32 area{ 0.0f };                       // T13.8: skin under it, m^2
-            std::vector<world::BodyCapsule> body;   // T13.4: of the rest pose
+            f32 area{ 0.0f };                       // skin under it, m^2
+            std::vector<world::BodyCapsule> body;   // of the rest pose
             u32 stamp{ 0 };                         // counts new strands
             std::future<Grown> growing;
         };
@@ -117,13 +117,13 @@ namespace acheron::render::detail
             gfx::TextureHandle volume;
             Vec3 wind{};
             u64 frame{ 0 };
-            gfx::BufferHandle guides, sway;         // T13.4
+            gfx::BufferHandle guides, sway;
             u32 guideCount{ 0 }, stamp{ 0 };
             u64 stepped{ 0 };                       // frame of the last step
             DVec3 origin{};                         // render origin then
         };
         const Groom* groom(const content::MeshAsset& mesh, u32 strands, bool wait);
-        f32 shareOf(const content::MeshAsset& mesh);  // T23.3: how much of its body a mesh without covered parts still has
+        f32 shareOf(const content::MeshAsset& mesh);  // how much of its body a mesh without covered parts still has
         std::unordered_map<u64, f32> m_shares;
 
         gfx::GfxDevice& m_device;

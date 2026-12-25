@@ -1,7 +1,7 @@
 #ifndef ACHERON_WORLD_IMPOSTOR_HLSLI
 #define ACHERON_WORLD_IMPOSTOR_HLSLI
 // =====================================================================================
-// T10.6 octahedral impostors - shared by the bake, the culling, the draw and the material resolve.
+// Octahedral impostors - shared by the bake, the culling, the draw and the material resolve.
 //
 // Frames sit on a (hemi-)octahedral grid of directions (Brucks 2018). A pixel picks the three
 // frames around the direction camera -> object and walks its ray to the depth stored in each one
@@ -65,11 +65,11 @@ struct ImpostorChunk     // 32 bytes, up to 64 neighbouring records
 
 static const uint kImpostorVis     = 0x80000000u;  // visibility y: this pixel is an impostor, bits 0..23 = hit depth
 static const uint kImpostorDynamic = 0x80000000u;  // record id / visibility x: record of the per-frame list
-static const uint kImpostorBiome   = 0x40000000u;  // the same: record of the biome's pool (T11.3)
+static const uint kImpostorBiome   = 0x40000000u;  // the same: record of the biome's pool
 static const float kImpostorDepthRange = 1.5;      // hit depths are stored within +- this many radii of the centre
 static const uint kInstanceImpostor = 8192u;       // Instance.flags bit13: fades into its impostor (detail in bits 24..31)
 
-bool IsImpostor(uint2 vis) { return vis.x != 0u && vis.x < 0xFFFFFFFDu && (vis.y & kImpostorVis) != 0u; }  // ~0 = large terrain (T11.1), ~1 = grass (T11.4), ~2 = fur (T13.3)
+bool IsImpostor(uint2 vis) { return vis.x != 0u && vis.x < 0xFFFFFFFDu && (vis.y & kImpostorVis) != 0u; }  // ~0 = large terrain, ~1 = grass, ~2 = fur
 
 // ---- swap distance and cross-fade ------------------------------------------------------
 // 0 = mesh only, 1 = impostor only. Both sides compare the same noise with the same fade, so
@@ -87,7 +87,7 @@ float InstanceImpostorFade(Instance inst)
     return ImpostorFade(length(inst.sphere.xyz - g_View.cameraPos.xyz), inst.sphere.w, detail);
 }
 
-// T16.2: share of the pixels a plant keeps at a distance from the camera plane (g_View.foliageNearFade).
+// Share of the pixels a plant keeps at a distance from the camera plane (g_View.foliageNearFade).
 float NearFoliage(float depth) { return saturate((depth - 0.75 * g_View.foliageNearFade) / max(0.25 * g_View.foliageNearFade, 1e-4)); }
 bool NearFoliageInstance(Instance inst)
 {
@@ -213,12 +213,12 @@ float3 ImpostorSway(ImpostorObject o, float3 p, float time)
     if (o.group.wind == 0.0) return 0.0;
     const float scale = o.radius / o.info.radius;
     const float3 root = o.center - Rotate(o.rotation, o.info.center * scale);
-    if (o.group.wind < 0.0)  // T11.5: a tree; the trunk's part of what its mesh does
+    if (o.group.wind < 0.0)  // a tree; the trunk's part of what its mesh does
     {
         const TreeSway s = MakeTreeSway(root.xz, -o.group.wind, time);
         return RotateInverse(o.rotation, float3(s.trunk.x, 0.0, s.trunk.y)) * (TreeBend((o.info.center.y + p.y * o.info.radius) * scale) / o.radius);
     }
-    if (AirShared())  // T26.3
+    if (AirShared())
     {
         const float4 lean = FoliageLean(root.xz, time);
         const float3 at = o.info.center + p * o.info.radius;
@@ -232,7 +232,7 @@ float4 ImpostorSwayParams(ImpostorObject o, float time)
 {
     if (o.group.wind == 0.0) return 0.0;
     const float3 root = o.center - Rotate(o.rotation, o.info.center * (o.radius / o.info.radius));
-    if (o.group.wind < 0.0)  // T11.5: w = -(100 + scale)
+    if (o.group.wind < 0.0)  // w = -(100 + scale)
     {
         const TreeSway s = MakeTreeSway(root.xz, -o.group.wind, time);
         return float4(RotateInverse(o.rotation, float3(s.trunk.x, 0.0, s.trunk.y)) / o.radius, -100.0 - o.radius / o.info.radius);

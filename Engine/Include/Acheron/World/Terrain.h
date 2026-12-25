@@ -18,9 +18,9 @@ namespace acheron::world
     [[nodiscard]] Vec3 sampleTerrainNormal(const TerrainComponent& tc, const Mat4& world, f32 wx, f32 wz);
 
     // Searches `scene` for the first TerrainComponent overlapping (wx, wz).
-    [[nodiscard]] bool sampleSceneTerrain(const Scene& scene, f64 wx, f64 wz, f32& outHeight, Vec3& outNormal);  // T10.1: double world xz
+    [[nodiscard]] bool sampleSceneTerrain(const Scene& scene, f64 wx, f64 wz, f32& outHeight, Vec3& outNormal);  // double world xz
 
-    // T26.10: the ground for something whose feet are (or were, one step ago) at `feet`. The same, but in a hole and in a cave - more than
+    // The ground for something whose feet are (or were, one step ago) at `feet`. The same, but in a hole and in a cave - more than
     // kUnderLand below the surface of a terrain that has holes - there is none: height kNoGround. False: no terrain at this place at all.
     inline constexpr f32 kUnderLand = 1.0f, kNoGround = -1.0e6f;
     [[nodiscard]] bool groundFor(const Scene& scene, const DVec3& feet, f32& outHeight, Vec3& outNormal);

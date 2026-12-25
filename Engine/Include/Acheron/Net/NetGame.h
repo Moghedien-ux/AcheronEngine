@@ -1,5 +1,5 @@
 #pragma once
-// A game on several computers (T25.8). Docs/Gameplay/Phase25.md, section T25.8.
+// A game on several computers.
 //   * One program is the server; it plays, too. It decides everything: the logic of shared classes runs only there. The others show what it
 //     says: they get each change of a component, each action of a script that is seen or heard, and the messages a class lets through.
 //   * A player's own character does not wait for the server: it moves at once, and when the server disagrees it is put right and walks the

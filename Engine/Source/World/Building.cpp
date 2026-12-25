@@ -273,7 +273,7 @@ namespace acheron::world
     void updateSplineFollowers(Scene& scene, f32 dt)
     {
         scene.registry().each<SplineFollowerComponent, TransformComponent>([&](EntityId e, SplineFollowerComponent& f, TransformComponent& t) {
-            if (scene.localPlayer() > 0 && scene.registry().has<NetworkComponent>(e)) return;  // T25.8
+            if (scene.localPlayer() > 0 && scene.registry().has<NetworkComponent>(e)) return;
             const EntityId spline = scene.find(f.spline);
             if (!f.moving || !scene.isValid(spline)) return;
             const SplineCurve c = splineOf(scene, spline);

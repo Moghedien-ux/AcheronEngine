@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T11.1: the tile pyramid of a large terrain.
+// The tile pyramid of a large terrain.
 //   * Level 0 holds one sample every 0.5 m; every coarser level halves the resolution, up to one tile for
 //     the whole world. A tile covers 256 x 256 quads of its level and stores one more sample on every side.
 //   * Heights are integers (1/256 m), so tiles that share an edge agree on it bit for bit.
@@ -52,7 +52,7 @@ namespace acheron::content
         std::vector<i32> heights;   // kTerrainSide^2, rows along x, in height steps
         std::vector<u32> splat;     // kTerrainSplatSide^2, RGBA8: grass, rock, dirt, snow
         std::vector<i32> bounds;    // kTerrainPatches^2 x (lowest, highest)
-        // T26.10: distance to the edge of the nearest hole at every height sample, in 1/32 m, above 0 inside of one; at most 4 m. Empty: no hole.
+        // Distance to the edge of the nearest hole at every height sample, in 1/32 m, above 0 inside of one; at most 4 m. Empty: no hole.
         std::vector<i8> holes;
 
         [[nodiscard]] i32 height(i32 lx, i32 lz) const { return heights[static_cast<usize>(lz + 1) * kTerrainSide + static_cast<usize>(lx + 1)]; }
@@ -104,7 +104,7 @@ namespace acheron::content
 
         // Terrain space: x, z in metres from the world's low corner.
         [[nodiscard]] f32 height(f64 x, f64 z, u32 level = 0);                   // the drawn triangles
-        [[nodiscard]] bool hole(f64 x, f64 z);                                   // T26.10: no ground here
+        [[nodiscard]] bool hole(f64 x, f64 z);                                   // no ground here
         [[nodiscard]] bool holesIn(f64 x0, f64 z0, f64 x1, f64 z1);              // may there be one in this area? Ask this before many places
         [[nodiscard]] bool anyHoles() const noexcept { return m_holes.load(std::memory_order_relaxed); }
         // A ray that starts below the ground hits nothing, unless there are holes: then it comes from a cave and stops at the ground above.

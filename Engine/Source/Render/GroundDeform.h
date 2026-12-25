@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T11.6 deformable snow and mud on the large terrain (Shaders/World/GroundDeform.hlsl*).
+// Internal to the world renderer: deformable snow and mud on the large terrain (Shaders/World/GroundDeform.hlsl*).
 //   * per view: a map of 64 m around the camera (3 cm texels) of how far the cover is pressed down, and which 0.5 m tiles were touched
 //   * feet, rolling and sliding bodies press into it; it fills up again
 //   * touched tiles near the camera are drawn with a vertex per texel

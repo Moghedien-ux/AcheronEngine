@@ -67,7 +67,7 @@ namespace acheron::render
             u32 particleFogUav;
             u32 emitterIndex;
             u32 emitterBoundsUav;
-            // T14.2 fields (224 B)
+            // Fields (224 B)
             Vec4 collisionParams;  // x = bounce, y = friction, z = killChance, w = thickness
             Vec4 vortexAxisStr;    // xyz = normalized axis, w = vortexStrength
             Vec4 vortexParams;     // x = pull, y = radius, z = falloff, w = curlFrequency
@@ -388,7 +388,7 @@ namespace acheron::render
         alpha.blend[0] = BlendState::premultiplied();
         m_renderAlpha  = pc.createGraphics(alpha);
 
-        // T14.2 Ribbons & trails
+        // Ribbons & trails
         GraphicsPipelineDesc ribAdd = add;
         ribAdd.name = "World.ParticlesRibbonAdditive";
         ribAdd.vs   = { "World/Particles.hlsl", "RibbonVS", "vs_6_6" };
@@ -400,7 +400,7 @@ namespace acheron::render
         ribAlpha.blend[0] = BlendState::premultiplied();
         m_ribbonAlpha     = pc.createGraphics(ribAlpha);
 
-        // T14.2 Mesh particles (opaque depth-writing lit, additive energy shards, or premultiplied)
+        // Mesh particles (opaque depth-writing lit, additive energy shards, or premultiplied)
         GraphicsPipelineDesc meshOp = add;
         meshOp.name       = "World.ParticlesMeshOpaque";
         meshOp.vs         = { "World/Particles.hlsl", "MeshParticleVS", "vs_6_6" };
@@ -422,7 +422,7 @@ namespace acheron::render
         meshAlp.blend[0] = BlendState::premultiplied();
         m_meshAlpha      = pc.createGraphics(meshAlp);
 
-        // T8.3 weighted blended OIT
+        // Weighted blended OIT
         GraphicsPipelineDesc oitDesc = add;
         oitDesc.name                   = "World.ParticlesOit";
         oitDesc.ps                     = { "World/Particles.hlsl", "ParticleOitPS", "ps_6_6" };
@@ -522,7 +522,7 @@ namespace acheron::render
 
     namespace
     {
-        // Emitters of entities and layers of effects (T25.5).
+        // Emitters of entities and layers of effects.
         template <typename Fn>
         void eachEmitter(Scene& scene, Fn&& fn)
         {
@@ -651,7 +651,7 @@ namespace acheron::render
         return e;
     }
 
-    // ---- T25.5: the programs of effect layers ------------------------------------------------
+    // ---- The programs of effect layers ------------------------------------------------
     static ShaderDesc programDesc(const vfx::Program& p)
     {
         ShaderDesc d;
@@ -710,7 +710,7 @@ namespace acheron::render
 
         const u64 frameIdx = m_device.frameIndex();
 
-        // Map emitter names -> EntityId for GPU event targeting (T14.2)
+        // Map emitter names -> EntityId for GPU event targeting
         std::unordered_map<std::string, u64> emitterByName;
         std::unordered_map<u64, bool> receivesEvents;
         bool anyEvents = false;  // the names cost allocations: only look them up when an emitter really sends events
@@ -738,7 +738,7 @@ namespace acheron::render
             ParticleCB cb{};
             RGBuffer particles, aliveList, drawArgs, trailBuf;
             RGBuffer readEvent, writeEvent;
-            RGBuffer look;                   // T25.5
+            RGBuffer look;
             PipelineHandle program;          // of an effect layer
             u32 ahead{ 0 };                  // steps before it is first seen
             f32 aheadRate{ 0.0f }, aheadStep{ 0.0f };
@@ -772,7 +772,7 @@ namespace acheron::render
         struct OfEffect { vfx::LayerState& layer; vfx::EffectState& state; PipelineHandle program; u64 target; };
         auto emit = [&](u64 key, u32 seed, ParticleEmitterComponent& pe, TransformComponent& tr, bool spray, const OfEffect* fx) {
 
-            // T14.2: EmitterStrip ribbon (sword slash / moving strip with sub-frame Hermite + SLERP arc interpolation)
+            // EmitterStrip ribbon (sword slash / moving strip with sub-frame Hermite + SLERP arc interpolation)
             if (!spray && in.particleFeatures && pe.ribbonMode == ParticleRibbonMode::EmitterStrip)
             {
                 RibbonState& rs = m_ribbons[key];
@@ -950,7 +950,7 @@ namespace acheron::render
             EmitterGpu& gpu = ensureEmitter(key, cap, isTrail, recvEv, fx != nullptr);
             gpu.lastFrame = frameIdx;
 
-            // Resolve optional mesh & material for mesh particles (T14.2)
+            // Resolve optional mesh & material for mesh particles
             const content::MeshAsset* meshAsset = nullptr;
             u32 matIndex = 0xFFFFu;
             if (!spray && in.particleFeatures && in.assets && pe.mesh.id != 0)
@@ -1080,7 +1080,7 @@ namespace acheron::render
             j.cb.particleFogUav   = kInvalidIndex;
             j.cb.emitterIndex     = kInvalidIndex;
             j.cb.emitterBoundsUav = kInvalidIndex;
-            // T14.2 fields
+            // fields
             j.cb.collisionParams  = Vec4(std::clamp(pe.collisionBounce, 0.0f, 1.0f), std::clamp(pe.collisionFriction, 0.0f, 1.0f),
                                          std::clamp(pe.collisionKillChance, 0.0f, 1.0f), (std::max)(pe.collisionThickness, 0.05f));
             j.cb.vortexAxisStr    = Vec4(vAxis, pe.vortexStrength);
@@ -1377,7 +1377,7 @@ namespace acheron::render
                                 cmd.uavBarrier(ctx.buffer(j.particles).resource.Get());
                             }
                         }
-                        // T25.5: what happened before it is first seen
+                        // What happened before it is first seen
                         f32 aheadCarry = 0.0f;
                         for (u32 step = 0; step < j.ahead; ++step)
                         {
@@ -1457,7 +1457,7 @@ namespace acheron::render
             }
         }
 
-        // 2. T14.2: GPU Top-N Particle Light Selection (zero readback, rank-faded, runs before LightGrid & Light Clusters)
+        // 2. GPU Top-N Particle Light Selection (zero readback, rank-faded, runs before LightGrid & Light Clusters)
         if (hasCombinedLights)
         {
             const BufferHandle combinedH = m_combinedLights[m_device.frameSlot()];
@@ -1545,7 +1545,7 @@ namespace acheron::render
             }
         }
 
-        // 3. T14.1: Order-independent particle & ribbon froxel fog splatting (runs before FogMediaCS)
+        // 3. Order-independent particle & ribbon froxel fog splatting (runs before FogMediaCS)
         if (anyFogSplat)
         {
             constexpr u32 kCellCount = kPartFogX * kPartFogY * kPartFogZ;
@@ -1689,7 +1689,7 @@ namespace acheron::render
             return cb;
         };
 
-        // 0. T14.2: Opaque Mesh Particles (depth-writing, GPU ExecuteIndirect DrawIndexed, before translucent billboards)
+        // 0. Opaque Mesh Particles (depth-writing, GPU ExecuteIndirect DrawIndexed, before translucent billboards)
         if (anyOpaqueMesh && lighting.indices.isValid())
         {
             struct MeshPassData
@@ -1889,7 +1889,7 @@ namespace acheron::render
             if (reactiveMask) *reactiveMask = reactiveTex;
         }
 
-        // 2. T8.3 option: weighted blended OIT for premultiplied billboard emitters
+        // 2. option: weighted blended OIT for premultiplied billboard emitters
         if (!useOit) return;
         struct OitData
         {
@@ -1975,7 +1975,7 @@ namespace acheron::render
         if (reactiveMask) *reactiveMask = res.reactive;
     }
 
-    // ---- T14.2 CPU Self-Tests (invoked by --selftest) --------------------------------------
+    // ---- CPU Self-Tests (invoked by --selftest) --------------------------------------
     bool ParticleSystem::runSelfTests(std::string& report)
     {
         bool ok = true;

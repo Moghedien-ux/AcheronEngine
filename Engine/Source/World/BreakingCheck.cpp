@@ -1,4 +1,4 @@
-// Self-test of things that break (T25.9).
+// Self-test of things that break.
 #include <Acheron/Core/JobSystem.h>
 #include <Acheron/Physics/CollisionShapes.h>
 #include <Acheron/World/Breaking.h>

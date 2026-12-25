@@ -366,7 +366,7 @@ namespace acheron::anim
                 p.setRestPose(skel);
                 const auto t0 = std::chrono::steady_clock::now();
                 for (i32 i = 0; i < 2000; ++i) applyGoals(skel, s.goals, p);
-                ACH_LOG_INFO("SelfTest", "T22.3: a hand goal costs {:.2f} us on {} bones", std::chrono::duration<f64, std::micro>(std::chrono::steady_clock::now() - t0).count() / (2000.0 * static_cast<f64>(s.goals.size())), skel.bones.size());
+                ACH_LOG_INFO("SelfTest", "A hand goal costs {:.2f} us on {} bones", std::chrono::duration<f64, std::micro>(std::chrono::steady_clock::now() - t0).count() / (2000.0 * static_cast<f64>(s.goals.size())), skel.bones.size());
             }
             return worst > 5e-3f ? std::format("the second hand is {:.1f} mm from the grip", worst * 1000.0f) : std::string();
         }

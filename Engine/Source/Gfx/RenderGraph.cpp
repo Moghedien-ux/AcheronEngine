@@ -485,7 +485,7 @@ namespace acheron::gfx
 
             // 3) Grow the category heap if needed (old heap + its resources retire safely).
             TransientHeap& heap = m_heaps[c];
-            // T15.5: a heap that was needed for a larger picture is given back, sooner when memory is short.
+            // A heap that was needed for a larger picture is given back, sooner when memory is short.
             const u64 fitSize = alignUp((std::max)(heapSize + heapSize / 4, kMinTransientHeap), 64ull * 1024ull);
             if (!heap.heap || fitSize > heap.size - heap.size / 4) heap.fitsSince = m_frame;
             const bool shrink = heap.heap && m_frame > heap.fitsSince + (m_device.vram().pressure() > 0 ? 30u : 600u);
@@ -833,7 +833,7 @@ namespace acheron::gfx
     // =================================================================================
     void RenderGraph::record()
     {
-        // T18.2: reserve one barrier scope per recorded batch and link same-queue neighbours,
+        // Reserve one barrier scope per recorded batch and link same-queue neighbours,
         // so a batch's wait for the previous batch is timed from the end of that batch's list
         // (the queue-level fence wait happens outside any command list). Scopes are reserved
         // here, serially, because the two timestamps of that first segment are written by two

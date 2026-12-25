@@ -24,19 +24,19 @@ namespace acheron::render
         // Optional skinned vertex slice in the global vertex buffer (kInvalidIndex = use mesh rest pose).
         u32 dynamicVertexOffset{ kInvalidIndex };
         u64 dynamicKey{ 0 };
-        u32 lod{ 0 };                // T13.7: level of detail of the mesh rays meet
+        u32 lod{ 0 };                // level of detail of the mesh rays meet
         bool moved{ true };          // its skinned vertices are not where they were last frame
-        bool transformMoved{ true }; // T18.4: world transform changed since last frame (or unknown)
+        bool transformMoved{ true }; // world transform changed since last frame (or unknown)
         u64 owner{ 0 };              // whose instance it is: transformMoved speaks of the owner, not of the place in the list
-        bool cutout{ false };        // T16.7: rays ask its texture at every triangle
-        bool shadows{ true };        // T26.8: off = rays towards a light go through it (mask bit 1, kRtMaskShadow in RtHit.hlsli)
+        bool cutout{ false };        // rays ask its texture at every triangle
+        bool shadows{ true };        // off = rays towards a light go through it (mask bit 1, kRtMaskShadow in RtHit.hlsli)
     };
 
     struct RtBuildOptions
     {
-        bool refit{ true };                // T13.7: refit skinned BLASes
-        bool incremental{ true };          // T18.4: compaction, displacement rebuild, multi-buffered TLAS/BLAS, GPU descs
-        bool originChanged{ false };       // T10.1: camera-relative render origin shifted this frame
+        bool refit{ true };                // refit skinned BLASes
+        bool incremental{ true };          // compaction, displacement rebuild, multi-buffered TLAS/BLAS, GPU descs
+        bool originChanged{ false };       // camera-relative render origin shifted this frame
         u32  instanceSrv{ kInvalidIndex }; // GPU StructuredBuffer<Instance> SRV for compute descriptor build/patch
     };
 
@@ -68,7 +68,7 @@ namespace acheron::render
         [[nodiscard]] u64 tlasBuilds() const noexcept { return m_tlasBuilds; }
         [[nodiscard]] u64 tlasUpdates() const noexcept { return m_tlasUpdates; }
         [[nodiscard]] u64 tlasSkips() const noexcept { return m_tlasSkips; }
-        // T18.4: static BLAS compaction savings + dynamic BLAS build/refit counters.
+        // Static BLAS compaction savings + dynamic BLAS build/refit counters.
         [[nodiscard]] u32 compactedBlasCount() const noexcept { return m_compactedBlasCount; }
         [[nodiscard]] u64 blasUncompactedBytes() const noexcept { return m_blasUncompactedBytes; }
         [[nodiscard]] u64 blasCompactedBytes() const noexcept { return m_blasCompactedBytes; }
@@ -164,7 +164,7 @@ namespace acheron::render
 
         gfx::GfxDevice& m_device;
         content::AssetDatabase& m_assets;
-        static constexpr u32 kAheadPerFrame = 16;  // T25.9
+        static constexpr u32 kAheadPerFrame = 16;
         bool m_supported{ false };
         gfx::PipelineHandle m_instanceDescsPso{};
         gfx::PipelineHandle m_patchDescsPso{};
@@ -188,7 +188,7 @@ namespace acheron::render
         std::array<gfx::BufferHandle, gfx::kMaxFramesInFlight> m_compactionReadback{};
         std::array<u32, gfx::kMaxFramesInFlight> m_compactionCaps{};
 
-        // Persistent GPU instance-descriptor buffer (T18.4).
+        // Persistent GPU instance-descriptor buffer.
         gfx::BufferHandle m_gpuInstanceDescs{};
         u32 m_gpuInstanceCap{ 0 };
         bool m_gpuDescsValid{ false };

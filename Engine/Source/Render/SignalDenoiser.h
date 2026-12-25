@@ -1,6 +1,6 @@
 #pragma once
 // Internal to the world renderer: spatiotemporal denoiser for half-resolution lighting signals
-// (T9.6, Shaders/World/Denoise.hlsl): temporal accumulation with variance clamping, a-trous wavelet
+// (Shaders/World/Denoise.hlsl): temporal accumulation with variance clamping, a-trous wavelet
 // filter, plane-aware upsample to render resolution. The caller owns one DenoiserHistory per view and signal.
 #include "WorldViewConstants.h"
 #include <Acheron/Gfx/RenderGraph.h>

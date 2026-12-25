@@ -1,5 +1,5 @@
 // =====================================================================================
-// T7.7 — GPU Weather Rain, Splashes, Distant Rain Veil & Optional Camera Lens Drops
+// GPU Weather Rain, Splashes, Distant Rain Veil & Optional Camera Lens Drops
 //
 // Passes:
 //   RainClearArgsCS   resets indirect DrawInstanced args for drops & splashes

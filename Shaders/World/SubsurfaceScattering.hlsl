@@ -1,5 +1,5 @@
 // =====================================================================================
-// Screen-Space Subsurface Scattering (Phase 8, T8.2)
+// Screen-Space Subsurface Scattering
 // Separable 2-pass compute filter using Burley's Normalized Diffusion profile:
 //   * Christensen & Burley 2015 ("Approximate Reflectance Profiles for Efficient SSS")
 //   * Jimenez et al. 2015 ("Separable Subsurface Scattering")
@@ -17,7 +17,7 @@
 // 3.5*d diffusion footprint extends ~11.5 cm along the surface (soft red bleeding).
 static const float kSssWorldRadiusScale = 0.035;
 static const float kSssMaxPixelRadius   = 48.0;
-static const uint  kSssPairCount        = 4u;  // 1 center + 4 pairs = 9 taps per pass (T8.2 budget: was 6)
+static const uint  kSssPairCount        = 4u;  // 1 center + 4 pairs = 9 taps per pass (budget: was 6)
 
 // Normalized quadratic bin centers u_k = (k / 4)^2, k = 0..4
 static const float kSssU[5] = {

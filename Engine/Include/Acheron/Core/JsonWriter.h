@@ -55,7 +55,7 @@ namespace acheron
                 char buf[32];
                 if (std::isfinite(n) && n == std::floor(n) && std::fabs(n) < 1e15) std::snprintf(buf, sizeof(buf), "%.0f", n);
                 else if (std::isfinite(n) && static_cast<f64>(static_cast<f32>(n)) == n) std::snprintf(buf, sizeof(buf), "%.9g", n);  // a float: 9 digits round-trip
-                else if (std::isfinite(n)) std::snprintf(buf, sizeof(buf), "%.17g", n);  // T10.1: doubles (positions far out) keep every digit
+                else if (std::isfinite(n)) std::snprintf(buf, sizeof(buf), "%.17g", n);  // doubles (positions far out) keep every digit
                 else std::snprintf(buf, sizeof(buf), "0");
                 out += buf;
                 return;

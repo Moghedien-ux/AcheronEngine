@@ -86,7 +86,7 @@ namespace acheron::render::detail
         m_rayMarch      = cs("GodRays.March", "World/GodRays.hlsl", "GodRayMarchCS");
         m_rayFilter     = cs("GodRays.Filter", "World/GodRays.hlsl", "GodRayFilterCS");
         m_rayApply      = cs("GodRays.Apply", "World/GodRays.hlsl", "GodRayApplyCS");
-        m_fogLocalShadow = cs("Fog.LocalShadow", "World/Atmosphere.hlsl", "FogLocalShadowCS");  // T9.1
+        m_fogLocalShadow = cs("Fog.LocalShadow", "World/Atmosphere.hlsl", "FogLocalShadowCS");
         m_fogIntegrate  = cs("Fog.Integrate", "World/Atmosphere.hlsl", "FogIntegrateCS");
         m_apply         = cs("Atmo.Apply", "World/Atmosphere.hlsl", "AtmosphereApplyCS");
         m_gtao          = cs("World.Gtao", "World/Gtao.hlsl", "GtaoCS");
@@ -239,14 +239,14 @@ namespace acheron::render::detail
 
         m_frameParamHash = hashFloats({ cb.atmoRayleigh.x, cb.atmoRayleigh.y, cb.atmoRayleigh.z, cb.atmoMie.x, cb.atmoMie.y, cb.atmoOzone.x,
                                         env.ground.x, env.ground.y, env.ground.z });
-        // T7.1: the sun direction is hashed on a ~0.1 degree grid (1/573 rad), so a flowing sun
+        // The sun direction is hashed on a ~0.1 degree grid (1/573 rad), so a flowing sun
         // rebuilds the sky-view LUT and the capture only when it has moved that far
         const Vec3 sunQ(std::round(sunDir.x * 573.0f), std::round(sunDir.y * 573.0f), std::round(sunDir.z * 573.0f));
         m_frameEnvHash = hashCombine(m_frameParamHash, hashFloats({ sunQ.x, sunQ.y, sunQ.z, sunIlluminance.x, sunIlluminance.y,
                                                                     sunIlluminance.z, std::round(altitudeKm * 100.0f), cb.atmoMie.w,
                                                                     hasSun ? 1.0f : 0.0f, cb.nightSky.x, cb.nightSky.y, cb.nightSky.z,
                                                                     cb.greyLight.w * cb.greyLight.x, cb.greyLight.w * cb.greyLight.z, cb.greyLight.w,
-                                                                    cb.aurora.x, cb.aurora.w * std::floor(cb.auroraTop.w * 0.25f) }));  // T26.1: the northern lights move slowly
+                                                                    cb.aurora.x, cb.aurora.w * std::floor(cb.auroraTop.w * 0.25f) }));  // the northern lights move slowly
         vs.fogThisFrame = fogOn;
         if (cameraCut || !fogOn) vs.fogValid = false;
 
@@ -255,7 +255,7 @@ namespace acheron::render::detail
             cb.atmoFlags       |= kAtmoPhysicalSky | (perspective ? kAtmoAerial : 0u);
             cb.transmittanceSrv = m_device.get(m_transmittanceLut).srv;
             cb.multiScatterSrv  = m_device.get(m_multiScatterLut).srv;
-            // T7.1: advance the old->new capture blend once per frame (the first view of a frame sees a new time)
+            // Advance the old->new capture blend once per frame (the first view of a frame sees a new time)
             if (cameraTime != m_blendTime)
             {
                 if (m_blendTime >= 0.0f) m_skyBlend = (std::min)(m_skyBlend + std::clamp(cameraTime - m_blendTime, 0.0f, 0.25f) / kSkyBlendSeconds, 1.0f);
@@ -279,7 +279,7 @@ namespace acheron::render::detail
         cb.cloudShapeSrv = cb.cloudDetailSrv = cb.cloudWeatherSrv = cb.cloudShadowSrv = cb.cloudShadowFarSrv = kInvalidIndex;
         vs.cloudsThisFrame = cloudsOn;
         if (cameraCut || !cloudsOn) vs.cloudValid = false;
-        if (!cloudsOn) m_cloudShadowFarAge = kCloudShadowFarInterval;  // T7.4: re-trace the far map when clouds return
+        if (!cloudsOn) m_cloudShadowFarAge = kCloudShadowFarInterval;  // re-trace the far map when clouds return
         if (cloudsOn)
         {
             const f32 base = std::clamp(env.cloudBase, 200.0f, 8000.0f);
@@ -287,7 +287,7 @@ namespace acheron::render::detail
             const f32 heading = env.cloudWindHeading * kDegToRad;
             const f32 speed = (std::max)(env.cloudWindSpeed, 0.0f);
             const f32 cSpeed = (std::max)(env.cirrusWind, 0.0f);
-            // T7.7: integrate wind incrementally so changing cloudWindSpeed during weather transitions
+            // Integrate wind incrementally so changing cloudWindSpeed during weather transitions
             // accelerates clouds smoothly without phase jumps or temporal history smearing.
             if (m_windTime < 0.0f || cameraTime <= 0.0f || cameraTime < m_windTime)
             {
@@ -313,7 +313,7 @@ namespace acheron::render::detail
             {
                 // centre the shadow map where the camera's sun ray crosses the cloud base, snapped to texels
                 m_cloudShadowPlaced = true;
-                // T10.1: placed in absolute world xz (double), so it stays put when the render origin moves
+                // Placed in absolute world xz (double), so it stays put when the render origin moves
                 DVec3 c = renderOrigin + DVec3(cameraPos);
                 const Vec3 s = sunDir.normalized();
                 if (hasSun && s.y > 0.01f)
@@ -322,7 +322,7 @@ namespace acheron::render::detail
                     c += DVec3(s.x * t, 0.0, s.z * t);
                 }
                 const f64 texel = kCloudShadowExtent / static_cast<f32>(kCloudShadowSize);
-                // T7.4 far cascade: re-placed and re-traced only every kCloudShadowFarInterval frames (250 m
+                // Far cascade: re-placed and re-traced only every kCloudShadowFarInterval frames (250 m
                 // texels; the wind moves a texel in ~25 s), so the origin always matches the stored content
                 if (cameraCut || !m_cloudShadowFarOn) m_cloudShadowFarAge = kCloudShadowFarInterval;
                 m_cloudShadowFarUpdate = m_cloudShadowFarOn && ++m_cloudShadowFarAge >= kCloudShadowFarInterval;
@@ -339,7 +339,7 @@ namespace acheron::render::detail
             cb.cloudLayer  = Vec4(base, thickness, std::clamp(env.cloudCoverage, 0.0f, 1.0f), std::clamp(env.cloudDensity, 0.001f, 0.2f));
             cb.cloudWind   = Vec4(windX, windZ, kCloudWeatherTile, std::clamp(env.cloudType, 0.0f, 1.0f));
             const Vec3 shadowCorner = (m_cloudShadowOrigin - renderOrigin).toFloat();
-            // T10.1: noise lookups add the render origin, wrapped to the weather tile (every cloud noise tile divides it)
+            // Noise lookups add the render origin, wrapped to the weather tile (every cloud noise tile divides it)
             cb.cloudOrigin = Vec4(static_cast<f32>(std::fmod(renderOrigin.x, static_cast<f64>(kCloudWeatherTile))), static_cast<f32>(std::fmod(renderOrigin.z, static_cast<f64>(kCloudWeatherTile))), 0.0f, 0.0f);
             cb.cloudShadow = Vec4(shadowCorner.x, shadowCorner.z, kCloudShadowExtent, std::clamp(env.cloudShadowStrength, 0.0f, 1.0f));
             cb.cloudParams = Vec4(std::clamp(env.cloudDetail, 0.0f, 1.0f), std::clamp(env.cloudAmbient, 0.0f, 4.0f), kCloudMaxDistance, 0.0f);
@@ -361,7 +361,7 @@ namespace acheron::render::detail
         }
         m_stats.clouds = m_stats.clouds || cloudsOn;
 
-        // ---- T7.3 cirrus: 2D layer at kCirrusAltitudeKm, in the sky background and the capture ----
+        // ---- cirrus: 2D layer at kCirrusAltitudeKm, in the sky background and the capture ----
         const bool cirrusOn = cirrus && physical && ready(m_cirrusNoise) && ready(m_skyEnvDown) && env.cirrusCoverage > 0.0f;
         cb.cirrusSrv = cirrusOn ? m_device.get(m_cirrusTex).srv : kInvalidIndex;
         if (cirrusOn)
@@ -375,7 +375,7 @@ namespace acheron::render::detail
                 cwx = std::cos(heading) * travelKm;
                 cwz = std::sin(heading) * travelKm;
             }
-            // T10.1: plus the render origin (the shader only adds the relative camera), wrapped in double
+            // Plus the render origin (the shader only adds the relative camera), wrapped in double
             cb.cirrusParams = Vec4(std::clamp(env.cirrusCoverage, 0.0f, 1.0f), static_cast<f32>(std::fmod(cwx + renderOrigin.x * 0.001, tile)),
                                    static_cast<f32>(std::fmod(cwz + renderOrigin.z * 0.001, tile)), kCirrusAltitudeKm);
             // the capture follows the drifting cirrus twice a second, like the volumetric clouds
@@ -462,7 +462,7 @@ namespace acheron::render::detail
             f.cloudShadowFar = m_frameClouds.shadowFar;
         }
 
-        // ---- T7.3 cirrus noise: imported once per frame, generated once ---------------------
+        // ---- Cirrus noise: imported once per frame, generated once ---------------------
         if (cb.cirrusSrv != kInvalidIndex)
         {
             if (!m_frameCirrus.isValid())
@@ -498,7 +498,7 @@ namespace acheron::render::detail
         }
 
         // ---- sky capture (octahedral) + mip chain + SH irradiance: primary view, on change ----
-        // T7.1: with time of day flowing (kAtmoStars) a change is captured in 4 quadrant tiles, one per
+        // With time of day flowing (kAtmoStars) a change is captured in 4 quadrant tiles, one per
         // frame, into the back slot with constants frozen at the first tile; the 4th frame adds the
         // mips + SH, then the slots swap and the shaders crossfade old->new over kSkyBlendSeconds. A
         // new tiled build starts only after the blend has finished. Otherwise: one full capture.
@@ -660,7 +660,7 @@ namespace acheron::render::detail
         vs.fogJitter = std::fmod(static_cast<f32>(vs.frame) * 0.61803399f, 1.0f);
         ++vs.frame;
 
-        // T7.9: fog noise texture, imported once per frame (shared by every view), generated once
+        // Fog noise texture, imported once per frame (shared by every view), generated once
         if (cbIn.fogNoiseSrv != kInvalidIndex && !m_frameFogNoise.isValid())
         {
             m_frameFogNoise = graph.importTexture(m_fogNoiseTex);
@@ -683,13 +683,13 @@ namespace acheron::render::detail
         }
         const RGTexture fogNoise = cbIn.fogNoiseSrv != kInvalidIndex ? m_frameFogNoise : RGTexture{};
 
-        // T17.4: half the slices per frame (a full pass when the history is not valid yet).
+        // Half the slices per frame (a full pass when the history is not valid yet).
         const bool amortize = m_fogAmortize && vs.fogValid;
 
         struct MediaData { RGTexture out, ddgiIrr, ddgiVis; RGBuffer grid, list, ddgiProbe, particleFog; };
         const MediaData& md = graph.addPass<MediaData>("Volumetric Fog Media", RGQueue::Graphics,
             [&](RGBuilder& b, MediaData& d) {
-                b.computePass();  // async here starves the GPU-culling chain it would overlap (see Phase4.md)
+                b.computePass();  // async here starves the GPU-culling chain it would overlap
                 RGTextureDesc t{};
                 t.dimension        = TextureDimension::Texture3D;
                 t.width            = m_fogGrid[0];
@@ -702,7 +702,7 @@ namespace acheron::render::detail
                 {
                     d.ddgiIrr = b.read(in.ddgiIrr);
                     d.ddgiVis = b.read(in.ddgiVis);
-                    if (in.ddgiProbe.isValid()) d.ddgiProbe = b.read(in.ddgiProbe);  // T9.4
+                    if (in.ddgiProbe.isValid()) d.ddgiProbe = b.read(in.ddgiProbe);
                 }
                 if (in.clusterGrid.isValid())
                 {
@@ -731,7 +731,7 @@ namespace acheron::render::detail
                 u32 a[4] = { ctx.uav(d.out), 0, d.particleFog.isValid() ? ctx.srv(d.particleFog) : kInvalidIndex, amortize ? 1u | (half << 1) : 0u };
                 std::memcpy(&a[1], &jitter, 4);
                 cmd.setPushConstants(a, 4);
-                if (amortize) cmd.dispatch(m_fogGrid[0] / 4, (m_fogGrid[1] + 3) / 4, m_fogGrid[2] / 8);  // T17.4: packed half
+                if (amortize) cmd.dispatch(m_fogGrid[0] / 4, (m_fogGrid[1] + 3) / 4, m_fogGrid[2] / 8);  // packed half
                 else          cmd.dispatch(m_fogGrid[0] / 4, (m_fogGrid[1] + 3) / 4, m_fogGrid[2] / 4);
             });
         return md.out;
@@ -771,11 +771,11 @@ namespace acheron::render::detail
             const RGTexture curTex  = graph.importTexture(vs.fog[cur]);
             const RGTexture prevTex = graph.importTexture(vs.fog[prev]);
             const bool historyValid = vs.fogValid;
-            const bool amortize = m_fogAmortize && historyValid;  // T17.4: half the slices; the other half comes from prev
+            const bool amortize = m_fogAmortize && historyValid;  // half the slices; the other half comes from prev
 
-            const bool localShadows = cbIn.localShadowViewSrv != kInvalidIndex && in.clusterGrid.isValid();  // T9.1
+            const bool localShadows = cbIn.localShadowViewSrv != kInvalidIndex && in.clusterGrid.isValid();
 
-            // T9.1: shadow visibility of the VSM-shadowed local lights on a half-resolution froxel grid (see
+            // Shadow visibility of the VSM-shadowed local lights on a half-resolution froxel grid (see
             // FogLocalShadowCS). Without the pool (CSM path) the slotted lights stay unshadowed in the fog.
             RGTexture localVis{};
             if (localShadows && in.vsmPool.isValid() && ready(m_fogLocalShadow))
@@ -860,7 +860,7 @@ namespace acheron::render::detail
                                  d.smokeBounds.isValid() ? smokeCount : 0u };
                     std::memcpy(&a[3], &jitter, 4);
                     cmd.setPushConstants(a, 9);
-                    if (amortize) cmd.dispatch(m_fogGrid[0] / 4, (m_fogGrid[1] + 3) / 4, m_fogGrid[2] / 8);  // T17.4: packed half
+                    if (amortize) cmd.dispatch(m_fogGrid[0] / 4, (m_fogGrid[1] + 3) / 4, m_fogGrid[2] / 8);  // packed half
                     else          cmd.dispatch(m_fogGrid[0] / 4, (m_fogGrid[1] + 3) / 4, m_fogGrid[2] / 4);
                 });
 
@@ -1117,7 +1117,7 @@ namespace acheron::render::detail
         }
 
         // ---- sun transmittance through the layer around the camera (every frame: wind) -----
-        // cascade 0: 16 km near map; cascade 1 (T7.4): 64 km far map for terrain 10-30 km out
+        // cascade 0: 16 km near map; cascade 1: 64 km far map for terrain 10-30 km out
         struct ShadowData { RGTexture shape, detail, weather, out; };
         auto shadowPass = [&](const char* name, RGTexture target, u32 cascade) -> RGTexture {
             return graph.addPass<ShadowData>(name, RGQueue::Graphics,
@@ -1195,7 +1195,7 @@ namespace acheron::render::detail
         const u32 offset = kOffsetOrder[cbIn.frameIndex & 3u];
 
         // Ray march: async compute. Its only consumer is the apply pass at the end of the
-        // frame, so it overlaps reflections, shading and everything in between. T7.5: on the
+        // frame, so it overlaps reflections, shading and everything in between. on the
         // graphics queue when the view is mostly sky (nothing left to hide the join behind).
         const RGQueue queue = asyncQueue();
         struct TraceData { RGTexture color, depth, sceneDepth, t; };
@@ -1263,7 +1263,7 @@ namespace acheron::render::detail
         RGTextureDesc t{};
         t.width  = width;
         t.height = height;
-        t.format = bentNormals ? DXGI_FORMAT_R8G8B8A8_UNORM : DXGI_FORMAT_R8_UNORM;  // T9.3: yzw = view-space bent normal
+        t.format = bentNormals ? DXGI_FORMAT_R8G8B8A8_UNORM : DXGI_FORMAT_R8_UNORM;  // yzw = view-space bent normal
         struct FarData { RGTexture depth, result; };
         const FarData& fp = graph.addPass<FarData>("GTAO Far Depth", RGQueue::Graphics,
             [&](RGBuilder& b, FarData& d) {

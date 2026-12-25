@@ -286,7 +286,7 @@ namespace acheron::render::detail
                 cmd.dispatch(kMapSide / 8, kMapSide / 8);
             });
         struct WindData { RGTexture wind; };
-        const WindData& wd = graph.addPass<WindData>("Grass Wind", RGQueue::Graphics,  // T26.3: reads the height of the ground, for pushes
+        const WindData& wd = graph.addPass<WindData>("Grass Wind", RGQueue::Graphics,  // reads the height of the ground, for pushes
             [&](RGBuilder& b, WindData& d) { b.computePass(); b.read(m.height); d.wind = b.write(windIn, RGAccess::UnorderedAccess); },
             [this, cb, f](const WindData& d, RGContext& ctx) {
                 CommandList& cmd = ctx.cmd;

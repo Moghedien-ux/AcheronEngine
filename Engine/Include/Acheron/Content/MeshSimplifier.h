@@ -24,7 +24,7 @@ namespace acheron::content
     //    or degenerate a triangle are rejected, and the error is tracked so the renderer
     //    can pick LODs by projected screen-space error.
     //  * `locked` (optional, one byte per vertex): non-zero vertices never move, and neither
-    //    does any vertex at the same position. The cluster hierarchy builder (T10.2) locks
+    //    does any vertex at the same position. The cluster hierarchy builder locks
     //    the borders between cluster groups so neighbouring groups stay watertight.
     //  * `manifold`: also reject collapses that break the link condition (the two ends share
     //    a neighbour that no dying triangle explains), which would fold two triangles onto

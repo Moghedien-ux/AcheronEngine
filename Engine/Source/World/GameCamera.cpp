@@ -20,7 +20,7 @@ namespace acheron::world
             const TransformComponent& tr = scene.registry().get<TransformComponent>(best);
             const Vec3 f = tr.world.transformVector({ 0, 0, 1 }).normalized();
             wanted = { tr.worldPosition, std::atan2(f.x, f.z), std::asin(std::clamp(f.y, -0.99f, 0.99f)), camera->fovDegrees };
-            if (camera->flat)  // T25.7: from far behind through a long lens
+            if (camera->flat)  // from far behind through a long lens
             {
                 const f32 seen = (std::max)(camera->flatHeight, 0.05f), away = seen * 0.5f / std::tan(2.5f * kDegToRad);
                 wanted.fovDegrees = 5.0f;

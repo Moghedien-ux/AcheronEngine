@@ -380,7 +380,7 @@ namespace acheron::render
             m_staticCache[tidx] = { mesh->id, mesh->revision, blasGpu };
             return blasGpu;
         };
-        // T25.9: of meshes that will be drawn sooner or later, a few in each frame, so that a wall that breaks finds those of its pieces.
+        // Of meshes that will be drawn sooner or later, a few in each frame, so that a wall that breaks finds those of its pieces.
         for (u32 n = 0; n < kAheadPerFrame;)
         {
             const u64 id = m_assets.takeSoon();
@@ -887,7 +887,7 @@ namespace acheron::render
     }
 
     // =================================================================================
-    // Pre-T18.4 legacy path (--no-incremental-rt): uncompacted static BLASes, CPU
+    // Pre-legacy path (--no-incremental-rt): uncompacted static BLASes, CPU
     // instance descriptor build + upload, single-buffered TLAS.
     // =================================================================================
     RGBuffer RaytracingWorld::buildPassesLegacy(RenderGraph& graph, RGBuffer vertices, RGBuffer indices,
@@ -948,7 +948,7 @@ namespace acheron::render
             auto it = table.find(key);
             const bool stale = (it == table.end()) || (it->second.revision != mesh->revision) || (it->second.firstVertex != firstVert) ||
                                (it->second.vertexCount != vertCount) || (it->second.firstIndex != firstIdx) || (it->second.indexCount != idxCount);
-            // T13.7: a character keeps its hierarchy and only moves its boxes. They grow loose, so each is built anew
+            // A character keeps its hierarchy and only moves its boxes. They grow loose, so each is built anew
             // now and then, not all in one frame.
             const bool update = dynamic && refit && !stale && it->second.refittable && it->second.refits < 120u + static_cast<u32>((key * 0x9E3779B97F4A7C15ull) >> 58);
             const bool needsBuild = stale || (dynamic && (!refit || inst.moved));

@@ -49,7 +49,7 @@ namespace acheron::gfx
         void setVSync(bool enabled) noexcept { m_desc.vsync = enabled; }
         [[nodiscard]] bool vsync() const noexcept { return m_desc.vsync; }
 
-        // T15.6: the newest picture that reached the display, and when (performance counter; 0 = DXGI does not say).
+        // The newest picture that reached the display, and when (performance counter; 0 = DXGI does not say).
         struct Shown { u32 presentId{ 0 }; i64 time{ 0 }; };
         [[nodiscard]] Shown lastShown() const;
         [[nodiscard]] f64 refreshRate() const noexcept { return m_refreshRate; }  // of the monitor the window is on

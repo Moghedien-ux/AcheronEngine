@@ -1,7 +1,7 @@
 #ifndef ACHERON_WORLD_HAIR_HLSLI
 #define ACHERON_WORLD_HAIR_HLSLI
 // =====================================================================================
-// T13.3 light on a hair fibre.
+// Light on a hair fibre.
 //
 // A fibre is a rough, coloured glass cylinder (Marschner et al., "Light Scattering from Human Hair Fibers", SIGGRAPH 2003).
 // Three paths matter: R reflects off the surface, TT goes through, TRT reflects once inside and comes back coloured. The

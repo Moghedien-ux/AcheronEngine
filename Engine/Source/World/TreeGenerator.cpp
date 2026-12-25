@@ -760,7 +760,7 @@ namespace acheron::world
 
     void loadReferencedTrees(Scene& scene, AssetDatabase& assets)
     {
-        // T15.1: most objects share a few assets; those seen a moment ago need no lookup.
+        // Most objects share a few assets; those seen a moment ago need no lookup.
         std::array<u64, 256> meshes{}, materials{};
         const auto want = [&](u64 mesh, u64 material) {
             if (meshes[mesh & 255u] == mesh && materials[material & 255u] == material) return;

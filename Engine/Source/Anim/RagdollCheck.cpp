@@ -12,7 +12,7 @@
 #include <cmath>
 #include <format>
 
-// T23.4: self-test. Every fall is watched frame by frame: no joint opens or bends too far, nothing goes through the ground, nothing jumps.
+// self-test. Every fall is watched frame by frame: no joint opens or bends too far, nothing goes through the ground, nothing jumps.
 
 namespace acheron::anim
 {
@@ -178,7 +178,7 @@ namespace acheron::anim
             const f32 steep = 20.0f * kDegToRad;
             (void)box(s.scene, { 0, 0, 0 }, { 10.0f, 1.0f, 12.0f }, 0.0f, { 20.0f, 0, 0 });
             const EntityId block = box(s.scene, { 40, 0.75, 0 }, { 3.0f, 0.75f, 3.0f });
-            if (made != ColliderShape::Box)  // T25.1: the same as a hull and as triangles
+            if (made != ColliderShape::Box)  // the same as a hull and as triangles
                 s.scene.registry().each<ColliderComponent, TransformComponent>([&](EntityId, ColliderComponent& c, TransformComponent& t) { c.shape = made; c.mesh.id = assets.cube; t.scale = c.halfExtents * 2.0f; });
             s.actors.reserve(2);
             s.add({ 0, 1.0 / std::cos(steep), 0 }, 90.0f, false);
@@ -314,7 +314,7 @@ namespace acheron::anim
             wrong = checkModel(*m, skel);
             std::string list;
             for (const RagdollBody& b : m->bodies) list += std::format(" {} {:.1f}kg {:.0f}/{:.0f}/{:.0f}", skel.bones[static_cast<usize>(b.bone)].name, b.mass, b.range.x * kRadToDeg, b.range.y * kRadToDeg, b.range.z * kRadToDeg);
-            ACH_LOG_INFO("Ragdoll", "T23.4 body: {} parts, {:.0f} kg, {} pairs apart:{}", m->bodies.size(), m->mass, m->apart.size(), list);
+            ACH_LOG_INFO("Ragdoll", "body: {} parts, {:.0f} kg, {} pairs apart:{}", m->bodies.size(), m->mass, m->apart.size(), list);
 
             // The rig file keeps joints, and they win.
             content::RigAsset rig;
@@ -348,7 +348,7 @@ namespace acheron::anim
         if (wrong.empty()) wrong = checkFalls(assets, jobs, 1.0f / 60.0f, 1000u, more);
         if (wrong.empty()) wrong = checkFalls(assets, jobs, 1.0f / 144.0f, 2954u, more);
         if (wrong.empty()) wrong = checkFalls(assets, jobs, 1.0f / 30.0f, 1977u, more);
-        ACH_LOG_INFO("Ragdoll", "T23.4:{}", said);
+        ACH_LOG_INFO("Ragdoll", "{}", said);
         setRagdollsEnabled(was);
         return wrong;
     }

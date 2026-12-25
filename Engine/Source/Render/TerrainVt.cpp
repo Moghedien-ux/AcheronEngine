@@ -342,7 +342,7 @@ namespace acheron::render::detail
         m_stats.decals = static_cast<u32>(std::count_if(m_decals.begin(), m_decals.end(), [](const auto& d) { return d.second.baked; }));
     }
 
-    // T16.8: which layers come from textures. The computed ones show until the pictures have arrived.
+    // Which layers come from textures. The computed ones show until the pictures have arrived.
     void TerrainVt::updateLayers(Scene& scene)
     {
         const GroundTexturesComponent* from = nullptr;
@@ -626,7 +626,7 @@ namespace acheron::render::detail
                     const u32 a[2] = { ctx.uav(d.colour), ctx.uav(d.relief) };
                     cmd.setPushConstants(a, 2);
                     cmd.dispatch(kLayerSide / 8, kLayerSide / 8, kLayers);
-                    if (!m_scans.empty())  // T16.8
+                    if (!m_scans.empty())
                     {
                         cmd.uavBarrier();
                         cmd.setPipeline(m_scanPso);

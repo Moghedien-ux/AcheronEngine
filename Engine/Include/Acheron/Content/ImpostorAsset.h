@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T10.6 octahedral impostors - the baked asset (.achimp).
+// Octahedral impostors - the baked asset (.achimp).
 //
 // An impostor stands in for one (mesh, material) pair far away. It holds the object seen from
 // frames x frames directions, laid out on a (hemi-)octahedral map (R. Brucks, "Octahedral
@@ -72,8 +72,8 @@ namespace acheron::content
         const MeshAsset* mesh;
         const MaterialAsset* material;
         bool fullSphere;
-        std::vector<ImpostorPart> more{};  // T16.8: the other parts of the same plant; the picture has all of them, under the first pair's name
-        u64 pictures{ 0 };                  // T16.8: contents of the textures of all parts
+        std::vector<ImpostorPart> more{};  // the other parts of the same plant; the picture has all of them, under the first pair's name
+        u64 pictures{ 0 };                  // contents of the textures of all parts
     };
     [[nodiscard]] Vec4 sphereAround(const Vec4& a, const Vec4& b);
     [[nodiscard]] u64 impostorSourceHash(const ImpostorRequest& r);

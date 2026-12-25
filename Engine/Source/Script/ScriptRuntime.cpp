@@ -206,8 +206,8 @@ fn onUpdate(dt) {
             const std::string before = s->source;
             if (!readScriptFile(*s)) continue;
             std::string error;
-            const bool plan = s->path.ends_with(mind::kPlanExtension);  // T24.2: the minds look for themselves
-            if (story::isStoryPath(s->path))  // T24.3: as the stories do
+            const bool plan = s->path.ends_with(mind::kPlanExtension);  // the minds look for themselves
+            if (story::isStoryPath(s->path))  // as the stories do
             {
                 if (story::checkStoryFile(s->path, s->source, error)) { ++m_stats.hotReloads; reloaded.push_back(s->path); }
                 else { ACH_LOG_WARN("Story", "{}: {} (the last version stays in use)", s->path, error); s->source = before; }

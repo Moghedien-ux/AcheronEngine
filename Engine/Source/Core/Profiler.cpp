@@ -21,7 +21,7 @@ namespace acheron
 
     void Profiler::recordCpuSample(std::string_view name, f32 durationMs)
     {
-        std::scoped_lock lock(m_mutex);  // T17.5: called from worker threads (PSO warm-up, async builds)
+        std::scoped_lock lock(m_mutex);  // called from worker threads (PSO warm-up, async builds)
         m_currentCpu.push_back(ProfileSample{ std::string(name), durationMs, false });
     }
 

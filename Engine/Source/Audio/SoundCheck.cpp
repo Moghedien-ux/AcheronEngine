@@ -1,4 +1,4 @@
-// Self-test of sounds in a world (T25.6): a small scene is played frame by frame, and what comes out of the mixer is measured.
+// Self-test of sounds in a world: a small scene is played frame by frame, and what comes out of the mixer is measured.
 #include <Acheron/Audio/SpatialAudio.h>
 #include <algorithm>
 #include <chrono>
@@ -268,7 +268,7 @@ namespace acheron::audio
             w.run(0.5f);
             if (w.peak(0.1f) > 4) return "music does not stop";
         }
-        {   // T26.1: weather
+        {   // weather
             World w(assets);
             WeatherNow& now = w.scene.weatherNow();
             now.active = true;
@@ -297,7 +297,7 @@ namespace acheron::audio
             if (!(heard > 1.95f && heard < 2.3f)) return std::format("thunder from 686 m is heard after {} s", heard);
             report += std::format(" | rain {} to {}, thunder after {:.2f} s", little, much, heard);
         }
-        {   // T26.13: a line in the language that is spoken; a bang lowers the wind, not a voice
+        {   // a line in the language that is spoken; a bang lowers the wind, not a voice
             const std::string line = level(assets, 3000, 0.3f), german = spokenPath(line, "de");
             if (german != "selftest://level_3000_300.de.wav" || !spokenPath("no.folder/file", "de").empty()) return "the German file is looked for at " + german;
             content::AudioClipAsset copy = *assets.audioClip(content::AssetDatabase::idFromPath(level(assets, 9000, 0.3f)));

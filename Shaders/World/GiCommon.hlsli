@@ -1,7 +1,7 @@
 #ifndef ACHERON_GI_COMMON_HLSLI
 #define ACHERON_GI_COMMON_HLSLI
 // =====================================================================================
-// T9.6 helpers shared by the short-range GI trace (Ssgi.hlsl) and the denoiser (Denoise.hlsl).
+// Helpers shared by the short-range GI trace (Ssgi.hlsl) and the denoiser (Denoise.hlsl).
 // Half-res texel q covers the full-res 2x2 block at 2q and stands for its pixel 2q + 1.
 // Positions are world space relative to the camera.
 //   guide:  xy octahedral world normal, z view depth (m, 0 = sky), w 1 = screen radiance valid

@@ -1,5 +1,5 @@
 #pragma once
-// Saved games (T21.7). Docs/Gameplay/Phase21.md, section T21.7.
+// Saved games.
 //   * A save holds the facts and, for every level that was visited, the difference between the level as it is in the game's files
 //     and as the player left it. A newer version of the level therefore still arrives in an old save.
 //   * What running things know (variables and waiting handlers of scripts, velocities, health, actions) is saved next to it.
@@ -38,7 +38,7 @@ namespace acheron::game
         u32 format{ kSaveFormat };
         u32 gameVersion{ 0 };    // GameProject::version of the game that wrote it
         bool fromBackup{ false };
-        std::vector<std::string> needs;  // T26.14: add-ons whose levels were visited
+        std::vector<std::string> needs;  // add-ons whose levels were visited
     };
     [[nodiscard]] bool validSlot(std::string_view slot) noexcept;  // letters, digits, - and _
     // False with the reason in `error`.

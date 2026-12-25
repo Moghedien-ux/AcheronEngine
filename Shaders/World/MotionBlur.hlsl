@@ -1,5 +1,5 @@
 // =====================================================================================
-// T14.3 — Per-object + camera motion blur (SM 6.6 bindless compute).
+// Per-object + camera motion blur (SM 6.6 bindless compute).
 // Ported from v15 Shaders/MotionBlur.hlsl and upgraded to:
 //   * Reversed-Z infinite-far depth (d = near / z, sky d == 0)
 //   * Separate camera vs per-object velocity scaling + physical shutter-angle control

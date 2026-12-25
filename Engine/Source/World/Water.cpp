@@ -1,4 +1,4 @@
-// T25.2: water for the physics. The sea is drawn from about 9,000 waves (Ocean.hlsl); here the largest of them are added up, four at a time,
+// Water for the physics. The sea is drawn from about 9,000 waves (Ocean.hlsl); here the largest of them are added up, four at a time,
 // longest first in effect: everything above some 5 m of length. What is left out is short chop of up to 10 cm (one sigma), which lifts no boat.
 
 #include <Acheron/World/Water.h>

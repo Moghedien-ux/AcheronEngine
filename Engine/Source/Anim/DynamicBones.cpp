@@ -1,5 +1,4 @@
-// T23.1: Dynamic Bones — CPU XPBD secondary-motion solver, presets, baking, demo coat & self-tests.
-// Docs/Gameplay/Phase23.md.
+// Dynamic Bones — CPU XPBD secondary-motion solver, presets, baking, sample coat & self-tests.
 
 #include <Acheron/Anim/DynamicBones.h>
 #include <Acheron/Anim/AnimSystem.h>
@@ -895,7 +894,7 @@ namespace acheron::anim
             Mat4 worldLinear{ Mat4::identity() };
             DVec3 worldPos{};
             Vec3 windWorld{};
-            bool sharedAir{ false };     // T26.3
+            bool sharedAir{ false };
             Vec3 windGust{}, push{};     // the wind with the gust that is here now; force zones, blasts and what flies past (m/s)
             f32 dt{ 0.0f };
             bool simulate{ true };
@@ -963,7 +962,7 @@ namespace acheron::anim
             computeModelMatrices(skel, rt.animatedPose, rt.animModelScratch);
             const std::vector<Mat4>& animModel = rt.animModelScratch;
 
-            // Maintain local simulation origin for large-world double precision (T10.1)
+            // Maintain local simulation origin for large-world double precision
             if (!rt.initialized)
             {
                 rt.simOrigin     = job.worldPos;
@@ -1577,7 +1576,7 @@ namespace acheron::anim
             windWorld = Vec3{ std::cos(hRad), 0.0f, std::sin(hRad) } * (speed * 0.28f);  // gentle cloth/garment wind scale
         });
 
-        const AirNow& air = scene.air();  // T26.3
+        const AirNow& air = scene.air();
         if (air.shared) windWorld = Vec3{ air.wind.x, 0.0f, air.wind.z } * 0.28f;
 
         // Persistent scratch vectors -> zero per-frame allocations
@@ -1822,7 +1821,7 @@ namespace acheron::anim
     }
 
     // =================================================================================
-    // T23.1 Demo Garment: 8-chain x 4-bone Skinned Battle Coat for the Hero
+    // Sample Garment: 8-chain x 4-bone Skinned Battle Coat for the Hero
     // =================================================================================
     namespace
     {

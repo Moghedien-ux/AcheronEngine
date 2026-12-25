@@ -1,7 +1,7 @@
 #ifndef ACHERON_MANY_LIGHTS_HLSLI
 #define ACHERON_MANY_LIGHTS_HLSLI
 // =====================================================================================
-// T9.7 many lights: the world-space light grid and light sampling, shared by the ReSTIR passes
+// Many lights: the world-space light grid and light sampling, shared by the ReSTIR passes
 // (ReStir.hlsl) and by everything that shades a ray hit (RtHit.hlsli, RtReflections.hlsl).
 // Grid: 4 nested levels of 32 x 12 x 32 cells centred on the camera, cells of 8 / 16 / 32 / 64 m.
 // Each cell lists every light whose range touches it (built by LightGrid.hlsl); a point uses the

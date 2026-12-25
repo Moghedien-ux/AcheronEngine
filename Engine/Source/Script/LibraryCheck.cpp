@@ -1,4 +1,4 @@
-// T21.5: the predefined classes of Content/Classes/Library, played with physics but without a window.
+// The predefined classes of Content/Classes/Library, played with physics but without a window.
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/World/Breaking.h>
 #include <Acheron/Core/JobSystem.h>
@@ -20,7 +20,7 @@ namespace acheron::script
     using ecs::EntityId;
     using namespace world;
 
-    // T25.2: a player gets into a car, a boat and a glider with the keys, drives, and gets out.
+    // A player gets into a car, a boat and a glider with the keys, drives, and gets out.
     static std::string checkVehicleClasses(content::AssetDatabase& assets)
     {
         entity::ClassLibrary& lib = assets.classLibrary();
@@ -114,7 +114,7 @@ namespace acheron::script
             else (void)compileClass(assets, *cls, error);
             if (!error.empty()) { allFine = false; ACH_LOG_WARN("Script", "{}: {}", f.path().stem().string(), error); }
         }
-        check(allFine, "T21.5: every class of the library compiles");
+        check(allFine, "every class of the library compiles");
         if (!allFine) return;
 
         Scene scene;
@@ -163,9 +163,9 @@ namespace acheron::script
         physics::RayHit hit{};
         const bool panel = physics::SimPhysics::raycast(scene, { 0.5f, 1.0f, 0.0f }, { 0, 0, 1 }, 10.0f, hit, player, true) && std::abs(hit.distance - 2.97f) < 0.01f;
         const bool through = !physics::SimPhysics::raycast(scene, { 0.0f, 1.0f, -30.0f }, { 0, 0, 1 }, 20.0f, hit);
-        check(panel && through, "T21.5: colliders of parts are where the parts are, rays pass trigger volumes");
+        check(panel && through, "colliders of parts are where the parts are, rays pass trigger volumes");
 
-        // ---- damage(amount, from, point) of any weapon breaks what is Breakable, without a class (T25.9) ----
+        // ---- damage(amount, from, point) of any weapon breaks what is Breakable, without a class ----
         {
             const EntityId wall = scene.createEntity("Breakable Wall");
             scene.transform(wall).position = { 100, 1.5, 0 };
@@ -189,7 +189,7 @@ namespace acheron::script
             const std::vector<EntityId> pieces = scene.childrenOf(wall);
             if (!pieces.empty()) blow(pieces.back(), 60.0f, scene.transform(pieces.back()).worldPosition.toFloat());  // a ray hits a piece, not the wall
             frames(2);
-            check(weak == 0 && strong > 0 && share > 0.0f && share < 1.0f && off > strong, std::format("T25.9: damage messages break things: {} pieces, then {}, then {}, {:.0f} %", weak, strong, off, share * 100.0f).c_str());
+            check(weak == 0 && strong > 0 && share > 0.0f && share < 1.0f && off > strong, std::format("damage messages break things: {} pieces, then {}, then {}, {:.0f} %", weak, strong, off, share * 100.0f).c_str());
             scene.destroyEntity(wall);
         }
 
@@ -225,8 +225,8 @@ namespace acheron::script
             for (u32 i = 0; i < 300; ++i) p.step(s, 1.0f / 60.0f);
             const f64 second = s.transform(crates[1]).position.y;
             if (std::abs(second - 0.5) > 0.1) ACH_LOG_WARN("Script", "Stack: the second crate is at {:.3f}", second);
-            check(std::abs(second - 0.5) <= 0.1, "T21.5: sleeping crates fall when the lowest one is taken away");
-            check(moved <= 0.05f && tilt <= 0.001f && sunk <= 0.06f && asleep == 6, "T21.5: six crates on top of each other stand still");
+            check(std::abs(second - 0.5) <= 0.1, "sleeping crates fall when the lowest one is taken away");
+            check(moved <= 0.05f && tilt <= 0.001f && sunk <= 0.06f && asleep == 6, "six crates on top of each other stand still");
         }
 
         // ---- what it costs: 125 stacks of 4 crates and 1,000 colliders that never move (a number for the log, not a check) ----
@@ -257,7 +257,7 @@ namespace acheron::script
             (void)time(150);
             const f64 asleep = time(30);
             ACH_LOG_INFO("Physics", "500 crates on 1,000 tiles: {:.2f} ms a step while they settle ({} contact points), {:.2f} ms with {} still awake", falling, contacts, asleep, p.stats().activeBodies);
-            check(p.stats().activeBodies == 0, "T21.5: 125 stacks fall asleep and stay asleep");
+            check(p.stats().activeBodies == 0, "125 stacks fall asleep and stay asleep");
         }
 
         // ---- things to use ----
@@ -272,13 +272,13 @@ namespace acheron::script
         const bool focus = value(player, "focus") != "nil";
         send(door, "interact");
         run(1.0f);
-        check(locked && taken && focus && std::abs(angle(door) - 90.0f) < 0.01f, "T21.5: a pickup is collected and opens the locked door; the player sees what it can use");
+        check(locked && taken && focus && std::abs(angle(door) - 90.0f) < 0.01f, "a pickup is collected and opens the locked door; the player sees what it can use");
         send(lever, "interact");
         run(1.5f);
-        check(std::abs(angle(other) - 90.0f) < 0.01f, "T21.5: a lever opens a door elsewhere");
+        check(std::abs(angle(other) - 90.0f) < 0.01f, "a lever opens a door elsewhere");
         send(chest, "interact");
         run(1.0f);
-        check(instances("Pickup") >= 1 + 3 && value(spawner, "made") == "3", "T21.5: spawner and chest make instances");
+        check(instances("Pickup") >= 1 + 3 && value(spawner, "made") == "3", "spawner and chest make instances");
 
         // ---- the platform takes the player along ----
         walk(player, scene.transform(lift).position + DVec3(Vec3{ 0.5f, 0.15f, 0.5f }));
@@ -290,7 +290,7 @@ namespace acheron::script
             off = (std::max)(off, std::abs(static_cast<f32>(scene.transform(player).position.y - scene.transform(lift).position.y) - 0.15f));
             top = (std::max)(top, static_cast<f32>(scene.transform(player).position.y));
         }
-        check(off < 0.06f && top > 3.0f && std::abs(scene.transform(player).position.x - 20.5) < 0.05, "T21.5: a lift carries the player");
+        check(off < 0.06f && top > 3.0f && std::abs(scene.transform(player).position.x - 20.5) < 0.05, "a lift carries the player");
 
         // ---- zones ----
         GameCamera view;
@@ -307,12 +307,12 @@ namespace acheron::script
         walk(player, { 30, 0, 30 });
         run(0.1f);
         for (u32 i = 0; i < 30; ++i) (void)view.update(scene, own, 0.1f);
-        check(shown && !view.overridden(), "T21.5: a camera zone takes the view, follows the player and gives it back");
+        check(shown && !view.overridden(), "a camera zone takes the view, follows the player and gives it back");
         walk(player, { 30, -60, 30 });
         send(player, "respawn");
         run(0.1f);
-        check((scene.transform(player).position - scene.transform(save).position).toFloat().length() < 0.1f, "T21.5: respawn at the last checkpoint");
-        prop(told, "fact", std::string("near"));  // T25.6
+        check((scene.transform(player).position - scene.transform(save).position).toFloat().length() < 0.1f, "respawn at the last checkpoint");
+        prop(told, "fact", std::string("near"));
         const auto isNear = [&] { const game::FactValue* f = rt.facts.find("near"); return f && *f == game::FactValue(true); };
         walk(player, { -40, 0, 0 });
         run(1.2f);
@@ -320,16 +320,16 @@ namespace acheron::script
         const f32 bright = scene.registry().get<LightComponent>(scene.childrenOf(lamp)[0]).intensity;
         walk(player, { 0, 0, 1.5 });
         run(1.2f);
-        check(bright == 40.0f && scene.registry().get<LightComponent>(scene.childrenOf(lamp)[0]).intensity == 0.0f, "T21.5: a light zone fades in and out");
-        check(near1 && !isNear(), "T25.6: a fact zone says whether somebody is in it");
+        check(bright == 40.0f && scene.registry().get<LightComponent>(scene.childrenOf(lamp)[0]).intensity == 0.0f, "a light zone fades in and out");
+        check(near1 && !isNear(), "a fact zone says whether somebody is in it");
 
         // ---- shooting ----
         rt.send(player, gun, rt.declareMessage("activate"), { true });
         run(3.0f);
         rt.send(player, gun, rt.declareMessage("activate"), { false });
-        check(!scene.isValid(crate) && instances("Debris") == 10, "T21.5: a weapon shoots a crate to pieces");
+        check(!scene.isValid(crate) && instances("Debris") == 10, "a weapon shoots a crate to pieces");
         run(12.0f);
-        check(instances("Debris") == 0 && instances("Projectile") == 0, "T21.5: pieces and shots clean up after themselves");
+        check(instances("Debris") == 0 && instances("Projectile") == 0, "pieces and shots clean up after themselves");
 
         // ---- characters ----
         const DVec3 home{ -60, 0, 0 };
@@ -341,13 +341,13 @@ namespace acheron::script
             walked += (scene.transform(npc).position - was).toFloat().length();
             strayed = (std::max)(strayed, (scene.transform(npc).position - home).toFloat().length());
         }
-        check(walked > 2.0f && strayed < 7.5f, "T21.5: an Npc strolls around its place");
+        check(walked > 2.0f && strayed < 7.5f, "an Npc strolls around its place");
         const EntityId beast = make("Creature", { 0, 0, 14 });
         run(6.0f);
         const f32 gap = (scene.transform(beast).position - scene.transform(player).position).toFloat().length();
-        check(gap > 2.5f && gap < 6.0f, "T21.5: a creature follows the player and keeps its distance");
+        check(gap > 2.5f && gap < 6.0f, "a creature follows the player and keeps its distance");
         rt.end();
         const std::string fault = checkVehicleClasses(assets);
-        check(fault.empty(), fault.empty() ? "T25.2: a player drives a car, a boat and a glider" : ("T25.2: vehicle classes: " + fault).c_str());
+        check(fault.empty(), fault.empty() ? "a player drives a car, a boat and a glider" : ("vehicle classes: " + fault).c_str());
     }
 }

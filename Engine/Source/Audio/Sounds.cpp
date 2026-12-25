@@ -69,7 +69,7 @@ namespace acheron::audio
             for (Bus& b : m.buses) b.window = b.name == "World" || b.name == "Ambience" || b.name == "Music";  // voices and the menu stay as they are
             m.ducks = { { "Music", "Voice" }, { "World", "Voice", -36.0f, -4.0f } };
             m.snapshots = { { "Paused", 0.25f, { { "World", -80.0f }, { "Voice", -80.0f }, { "Music", -8.0f, 900.0f } } }, { "Under Water", 0.15f, { { "World", -4.0f, 500.0f }, { "Music", -4.0f, 1200.0f } } },
-                            { "Film", 0.3f, { { "World", -80.0f }, { "Voice", -80.0f }, { "Music", -80.0f } } } };  // T26.9: one over the whole screen
+                            { "Film", 0.3f, { { "World", -80.0f }, { "Voice", -80.0f }, { "Music", -80.0f } } } };  // one over the whole screen
             return m; }();
         return kMix;
     }

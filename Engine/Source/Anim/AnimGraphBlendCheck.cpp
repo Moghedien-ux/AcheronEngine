@@ -1,4 +1,4 @@
-// T22.4 — Self-test of what a graph shows while it blends. The clips move one bone in a way that tells what is played:
+// Self-test of what a graph shows while it blends. The clips move one bone in a way that tells what is played:
 // "at 1", "at 2", ... keep it at x = 1, 2, ...; "ramp" moves it from 0 to 1 while it plays.
 #include <Acheron/Anim/AnimGraphAsset.h>
 #include <Acheron/Content/AssetDatabase.h>
@@ -310,7 +310,7 @@ namespace acheron::anim
                 if (b.wrong.size() > 2000) break;
             }
         }
-        if (b.wrong.empty()) ACH_LOG_INFO("AnimGraph", "T22.4 blending: ok, {} of 1500 damaged files still played", taken);
+        if (b.wrong.empty()) ACH_LOG_INFO("AnimGraph", "blending: ok, {} of 1500 damaged files still played", taken);
         return b.wrong;
     }
 }

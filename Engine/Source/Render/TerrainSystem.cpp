@@ -175,7 +175,7 @@ namespace acheron::render::detail
                 r->normals[static_cast<usize>(z * side + x) * 2 + 1] = static_cast<i16>(std::lround(nz * inv));
             }
         }
-        // T26.10: samples inside of a hole say so and how deep: 16384 m lower for each third of a quad to its edge (TerrainHeld, Terrain.hlsli).
+        // Samples inside of a hole say so and how deep: 16384 m lower for each third of a quad to its edge (TerrainHeld, Terrain.hlsli).
         if (holes && !tile->holes.empty())
         {
             const f32 thirds = 3.0f * kTerrainHoleStep / (kTerrainSpacing * static_cast<f32>(1u << tile->level));
@@ -503,7 +503,7 @@ namespace acheron::render::detail
     // Worker: 4 m quads that never rise above the drawn surface, or rays leaving that surface would start under the mesh.
     namespace
     {
-        // T26.10: a quad of the ray mesh (corners a b / c d) in quads of level 0 when a hole reaches into it. Its border stays on the edges of
+        // A quad of the ray mesh (corners a b / c d) in quads of level 0 when a hole reaches into it. Its border stays on the edges of
         // the large quad, so that it meets its neighbours.
         bool quadWithHole(TerrainStore& store, MeshData& m, i32 tx, i32 tz, u32 qx, u32 qz, u32 a, u32 b, u32 c, u32 d, f32 cell)
         {
@@ -718,7 +718,7 @@ namespace acheron::render::detail
             g.children = s.children;
             g.minY     = static_cast<f32>(s.minY) * kTerrainHeightStep;
             g.maxY     = static_cast<f32>(s.maxY) * kTerrainHeightStep;
-            g.used     = m_holes && !s.tile->holes.empty() ? 3u : 1u;  // T26.10: bit 1: has holes
+            g.used     = m_holes && !s.tile->holes.empty() ? 3u : 1u;  // bit 1: has holes
             pages[s.level * 256 + (s.z & 15) * 16 + (s.x & 15)] = i | (s.x << 8) | (s.z << 16) | 0x80000000u;
 
             const f64 size = static_cast<f64>(kTerrainQuads * kTerrainSpacing) * (1u << s.level);

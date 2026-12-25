@@ -1,6 +1,6 @@
 #pragma once
-// What levels are built of (T25.3): curves and things along them, block-out shapes, and rays against everything that is
-// visible. Docs/Gameplay/Phase25.md, section T25.3.
+// What levels are built of: curves and things along them, block-out shapes, and rays against everything that is
+// visible.
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/World/Scene.h>
 #include <memory>
@@ -89,7 +89,7 @@ namespace acheron::world
         struct Slot { u64 uuid{ 0 }, hash{ 0 }, data{ 0 }, mesh{ 0 }, seen{ 0 }; };
         struct Shape { u64 hash{ 0 }, mesh{ 0 }, seen{ 0 }; };
         std::vector<Slot> m_slots;
-        std::vector<Shape> m_shapes;                 // T16.8: blocks of the same size, texture and openings share one mesh
+        std::vector<Shape> m_shapes;                 // blocks of the same size, texture and openings share one mesh
         std::unordered_map<u64, u32> m_shapeOf;      // hash -> index
         std::unordered_map<u64, u32> m_of;
         u64 m_frame{ 0 }, m_groundRevision{ 0 };

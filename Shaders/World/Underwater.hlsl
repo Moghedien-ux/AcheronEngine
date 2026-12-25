@@ -1,4 +1,4 @@
-// T12.4: what a camera in the water sees. Per pixel: is the near plane below the surface here? Then everything up to the
+// What a camera in the water sees. Per pixel: is the near plane below the surface here? Then everything up to the
 // nearest thing in the depth buffer (a rock, the bed, or the surface from below) lies in water.
 //   colour   Beer-Lambert absorption along the view and along the light's way down (same coefficients as Water.hlsl)
 //   shafts   a short march; sunlight at each step is what the waves above focus there, behind the scene's shadow maps

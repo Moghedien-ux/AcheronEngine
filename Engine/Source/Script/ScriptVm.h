@@ -1,5 +1,5 @@
 #pragma once
-// Runs the bytecode of ScriptProgram.h (T21.3).
+// Runs the bytecode of ScriptProgram.h.
 //
 // Every call of a handler runs on a Fiber: its own registers and frames. A handler that waits keeps its fiber, everything else
 // goes on; the instance knows when it is due. Fibers without a job are used again, so a handler allocates nothing.
@@ -20,7 +20,7 @@ namespace acheron::script
         entity::EntityRuntime* runtime{ nullptr };  // null for scripts of a ScriptComponent
         f64 time{ 0.0 };
         std::vector<ecs::EntityId>* doomed{ nullptr };  // without runtime: what destroy() was called for
-        Vec3 cameraForward{ 0, 0, 1 };                  // T21.6: what "forward" means to the player
+        Vec3 cameraForward{ 0, 0, 1 };                  // what "forward" means to the player
         bool quiet{ false };  // whoever runs it says what went wrong
     };
 
@@ -33,7 +33,7 @@ namespace acheron::script
         ecs::EntityId sender{ ecs::kNullEntity };
         bool nextFrame{ false };
         bool stoppable{ true };  // at a breakpoint; false: somebody waits for the result
-        u32 task{ 0 };           // T24.2: belongs to this task of a plan
+        u32 task{ 0 };           // belongs to this task of a plan
         bool taskItself{ false };  // its result is the task's
         bool outlives{ false };    // an "after": it still happens when the task has ended
     };
@@ -48,7 +48,7 @@ namespace acheron::script
         // Runs a function until it returns, waits or fails. A waiting one goes on in resume(). False = failed, see error().
         bool run(ScriptHost& host, u32 code, std::span<const Value> args, ecs::EntityId sender = ecs::kNullEntity, Value* result = nullptr);
         void resume(ScriptHost& host);
-        // T24.2: a function as a task of a plan. What it starts with every ends with it; what it
+        // A function as a task of a plan. What it starts with every ends with it; what it
         // starts with after still happens, so that functions which put something right later can be called from a task.
         void beginTask(ScriptHost& host, u32 code, std::span<const Value> args);
         void endTask();
@@ -58,7 +58,7 @@ namespace acheron::script
 
         // Takes over the variables of the same names; what waited is dropped, its code may be gone.
         void adopt(ScriptInstance& before);
-        // T21.7: saved games.
+        // Saved games.
         void save(const ScriptHost& host, JsonValue::Object& out) const;
         void load(const ScriptHost& host, const JsonValue& saved);
         [[nodiscard]] bool takeLost() noexcept { return std::exchange(m_lost, false); }  // handlers that waited could not go on

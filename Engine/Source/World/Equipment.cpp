@@ -13,7 +13,7 @@
 #include <future>
 #include <unordered_map>
 
-// T23.3: clothes and armour hide the body below them. What nobody can see is taken out of the mesh, once per outfit: it costs no triangles, no
+// Clothes and armour hide the body below them. What nobody can see is taken out of the mesh, once per outfit: it costs no triangles, no
 // fur and no shadows, and it cannot come through the cloth. The body itself stays whole for everything but the picture.
 
 namespace acheron::world

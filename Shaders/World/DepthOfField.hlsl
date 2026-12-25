@@ -1,5 +1,5 @@
 // =====================================================================================
-// T14.4 — Physical Bokeh Depth of Field (SM 6.6 bindless compute).
+// Physical Bokeh Depth of Field (SM 6.6 bindless compute).
 // Ported from v15 Shaders/BokehDof.hlsl (thin-lens optics, foreground protection,
 // cat's-eye vignetting, anamorphic squeeze) and upgraded to Jimenez 2014 style:
 //   * Reversed-Z infinite-far exact linear CoC: CoC(d) = d * slope + bias (sky d==0 -> +bias)

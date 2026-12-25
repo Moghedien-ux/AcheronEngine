@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T10.6 octahedral impostors (Shaders/World/Impostor*.hlsl*).
+// Internal to the world renderer: octahedral impostors (Shaders/World/Impostor*.hlsl*).
 //   * bakes and loads the atlases of the (mesh, material) pairs that ask for one
 //   * keeps one 32-byte record per foliage instance on the GPU; meshes exist only up to the swap distance
 //   * GPU culling, the visibility-buffer draw and the sun shadow casters
@@ -42,7 +42,7 @@ namespace acheron::render::detail
     };
     static_assert(sizeof(GpuImpostorChunk) == 32);
 
-    inline constexpr u32 kBiomeGroups = 32u;            // T11.3: groups 0 .. 31 belong to the biome species
+    inline constexpr u32 kBiomeGroups = 32u;            // groups 0 .. 31 belong to the biome species
     void packRotation(const Quat& q, u32 out[2]);
     inline constexpr u32 kInstanceImpostor = 8192u;     // Instance.flags bit13, detail in bits 24..31
     inline constexpr f32 kImpostorFadeStart = 0.85f;    // share of the swap distance where the cross-fade starts
@@ -79,12 +79,12 @@ namespace acheron::render::detail
         u32 staticRecords{ 0 }, staticChunks{ 0 };
         u32 dynamicChunkSrv{ kInvalidIndex };
         u32 srv[4]{ kInvalidIndex, kInvalidIndex, kInvalidIndex, kInvalidIndex };  // WorldViewCB::impostorSrv
-        // T11.3: records and chunks in the biome's pool. Tiles in sight (first chunk, count), and all of them with their bounds.
+        // Records and chunks in the biome's pool. Tiles in sight (first chunk, count), and all of them with their bounds.
         u32 biomeRecordSrv{ kInvalidIndex }, biomeChunkSrv{ kInvalidIndex }, biomeRecords{ 0 };
         std::vector<std::pair<u32, u32>> biomeVisible;
         std::vector<GpuImpostorChunk> biomeTiles;
         u32 biomeTileSrv{ kInvalidIndex };
-        bool cards{ true };  // T16.8: false = every one finds its own depth (slow)
+        bool cards{ true };  // false = every one finds its own depth (slow)
         [[nodiscard]] u32 records() const { return staticRecords + static_cast<u32>(dynamicRecords.size()) + biomeRecords; }
         [[nodiscard]] u32 listCapacity() const { return staticRecords + static_cast<u32>(dynamicRecords.size()) + (std::min)(biomeRecords, 1u << 18); }  // per distance bucket
     };
@@ -112,7 +112,7 @@ namespace acheron::render::detail
         ImpostorFrame beginView(world::Scene& scene, const DVec3& renderOrigin, f32 focalPx) const;
         // An object with its own record this frame. Returns false when it cannot be shown as an impostor (non-uniform scale).
         bool addObject(ImpostorFrame& f, const content::ImpostorAsset& a, const Mat4& world, const Vec4& sphere, u32 material, u32 entityId, f32 detail, bool only) const;
-        // T11.3: fills one of the first groups. False while the pair has no impostor.
+        // Fills one of the first groups. False while the pair has no impostor.
         bool setGroup(ImpostorFrame& f, u32 index, u64 meshId, u64 materialId, u64 shownAs, const Vec3& origin, u32 entityId, f32 wind, f32 detail, f32 maxDistance, bool castShadows) const;
         void upload(ImpostorFrame& f) const;
 

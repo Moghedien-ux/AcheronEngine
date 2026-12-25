@@ -1,4 +1,4 @@
-// T21.3: self-test of AcheronScript and of scripted classes.
+// self-test of AcheronScript and of scripted classes.
 #include "ScriptNatives.h"
 #include "ScriptVm.h"
 #include <Acheron/Content/AssetDatabase.h>
@@ -116,18 +116,18 @@ namespace acheron::script
             check(got.starts_with("error") && got.find(part) != std::string::npos, what);
         };
         // ---- the language ----
-        is("fn f() { return 1 + 2 * 3 - 4 / 2 % 3 }", "5", "T21.3: precedence");
-        is("fn f() { var a = 5; var b = a + (a = 1); return b * 10 + a }", "61", "T21.3: values are read from left to right");
-        is("fn f() { var a = 1; a = a > 0 && a < 5; return a }", "true", "T21.3: a variable in its own condition");
-        is("fn f() { var s = 0; for (var i = 0; i < 10; i += 1) { if (i == 3) { continue } if (i == 6) { break } s += i } return s }", "12", "T21.3: break and continue");
-        is("fn f() { var s = 0; for (x in [1, 2, 3]) { for (y in 3) { if (y == 2) { continue } s += x * y } } return s }", "6", "T21.3: loops over lists and numbers");
-        is("fn f() { var v = vec3(1, 2, 3); v.y = 7; v.z += 1; v *= 2; return v }", "(2.000, 14.000, 8.000)", "T21.3: parts of a vec3");
-        is("fn f() { var l = [1, [2, 3], \"x\"]; l[1][0] = 9; l.add(vec3(1).x); return str(l[1]) + l.count + l.contains(\"x\") }", "[9, 3]4true", "T21.3: lists");
-        is("fn fib(n) { return n < 2 ? n : fib(n - 1) + fib(n - 2) } fn f() { return fib(15) }", "610", "T21.3: recursion");
-        is("var a = 2; var b = a * 3; a = b + 1; fn g(x, y) { return y == nil ? x : y } fn f() { return g(a) * 100 + g(1, b) }", "706", "T21.3: starting values in order, missing arguments");
-        is("fn f() { if (true) q = 4; for (var i = 0; i < 2; i = i + 1) q = q + 1; return q }", "6", "T21.3: old scripts make variables by assigning");
-        is("fn f() { return clamp(5, 1, 3) + lerp(0, 10, 0.5) + max(1, 2) + (5).abs() }", "15", "T21.3: functions and their dotted form");
-        // ---- effects (T25.5) ----
+        is("fn f() { return 1 + 2 * 3 - 4 / 2 % 3 }", "5", "precedence");
+        is("fn f() { var a = 5; var b = a + (a = 1); return b * 10 + a }", "61", "values are read from left to right");
+        is("fn f() { var a = 1; a = a > 0 && a < 5; return a }", "true", "a variable in its own condition");
+        is("fn f() { var s = 0; for (var i = 0; i < 10; i += 1) { if (i == 3) { continue } if (i == 6) { break } s += i } return s }", "12", "break and continue");
+        is("fn f() { var s = 0; for (x in [1, 2, 3]) { for (y in 3) { if (y == 2) { continue } s += x * y } } return s }", "6", "loops over lists and numbers");
+        is("fn f() { var v = vec3(1, 2, 3); v.y = 7; v.z += 1; v *= 2; return v }", "(2.000, 14.000, 8.000)", "parts of a vec3");
+        is("fn f() { var l = [1, [2, 3], \"x\"]; l[1][0] = 9; l.add(vec3(1).x); return str(l[1]) + l.count + l.contains(\"x\") }", "[9, 3]4true", "lists");
+        is("fn fib(n) { return n < 2 ? n : fib(n - 1) + fib(n - 2) } fn f() { return fib(15) }", "610", "recursion");
+        is("var a = 2; var b = a * 3; a = b + 1; fn g(x, y) { return y == nil ? x : y } fn f() { return g(a) * 100 + g(1, b) }", "706", "starting values in order, missing arguments");
+        is("fn f() { if (true) q = 4; for (var i = 0; i < 2; i = i + 1) q = q + 1; return q }", "6", "old scripts make variables by assigning");
+        is("fn f() { return clamp(5, 1, 3) + lerp(0, 10, 0.5) + max(1, 2) + (5).abs() }", "15", "functions and their dotted form");
+        // ---- effects ----
         {
             std::string wrong;
             const u64 id = assets.addEffect("selftest://ScriptSpark", {});
@@ -140,14 +140,14 @@ namespace acheron::script
                         s = std::format("{} {} {} {} {} {} {}", c.effect.id == id, scene.transform(e).position.y, c.scale * scene.transform(e).scale.x, v.size(), v.empty() ? 0.0f : v[0].second.x, c.playing && c.restart, c.removeWhenDone); });
                     return s; });
             if (got != "true 2 2 2 3 true true") ACH_LOG_WARN("Script", "effects by script: {}", got);
-            check(got == "true 2 2 2 3 true true", "T25.5: a script plays an effect and changes it");
-            fails("fn f() { playEffect(\"selftest://None\", vec3(0)) }", "there is no effect", "T25.5: a script asks for an effect that is not there");
+            check(got == "true 2 2 2 3 true true", "a script plays an effect and changes it");
+            fails("fn f() { playEffect(\"selftest://None\", vec3(0)) }", "there is no effect", "a script asks for an effect that is not there");
         }
-        fails("fn f() { while (true) { } }", "step limit", "T21.3: endless loops end");
-        fails("fn f() { return [1, 2][5] }", "Line 1: the list has 2", "T21.3: a wrong index is an error with its line");
-        fails("fn f() {\n\n return nothing }", "Line 3", "T21.3: an unknown name is an error with its line");
-        fails("fn f() { return clamp(1) }", "clamp(x, low, high)", "T21.3: wrong arguments show the right ones");
-        fails("fn f() { var x = (1 + ; }", "not expected", "T21.3: a syntax error is reported");
+        fails("fn f() { while (true) { } }", "step limit", "endless loops end");
+        fails("fn f() { return [1, 2][5] }", "Line 1: the list has 2", "a wrong index is an error with its line");
+        fails("fn f() {\n\n return nothing }", "Line 3", "an unknown name is an error with its line");
+        fails("fn f() { return clamp(1) }", "clamp(x, low, high)", "wrong arguments show the right ones");
+        fails("fn f() { var x = (1 + ; }", "not expected", "a syntax error is reported");
 
         // ---- classes ----
         (void)addScript(assets, "selftest://Interactable.achscript", kInteractableScript);
@@ -162,7 +162,7 @@ namespace acheron::script
         const bool compiled = door && compileClass(assets, *door, error);
         if (!compiled) ACH_LOG_WARN("Script", "{}", error);
         const reflect::FieldInfo* angle = door ? door->properties->field("openAngle") : nullptr;
-        check(compiled && door->logic.size() == 2 && door->properties->fields.size() == 6 && angle && angle->max == 180.0f && !angle->tooltip.empty(), "T21.3: a script's properties belong to its class");
+        check(compiled && door->logic.size() == 2 && door->properties->fields.size() == 6 && angle && angle->max == 180.0f && !angle->tooltip.empty(), "a script's properties belong to its class");
         if (!compiled) return;
 
         Scene scene;
@@ -175,33 +175,33 @@ namespace acheron::script
         rt.begin(scene, assets);
         const auto run = [&](f32 seconds) { for (i32 i = 0; i < static_cast<i32>(std::lround(seconds * 20.0f)); ++i) rt.tick(0.05f, {}); };
         rt.tick(0.05f, {});
-        check(scene.registry().get<world::LightComponent>(leaf).color.y == 0.5f && value(d, "state") == "closed", "T21.3: start, fields of a part's component");
+        check(scene.registry().get<world::LightComponent>(leaf).color.y == 0.5f && value(d, "state") == "closed", "start, fields of a part's component");
         const entity::MessageType interact = rt.declareMessage("interact");
         rt.send(who, d, interact, { reflect::EntityRef{ scene.uuid(who) } });
         rt.send(who, s, interact, { reflect::EntityRef{ scene.uuid(who) } });
         rt.tick(0.05f, {});
         check(value(d, "state") == "opening" && std::abs(scene.transform(leaf).rotation.toEulerDegrees().y - 40.0f) < 0.01f && *property(d, "uses") == 1 && value(d, "last") != "nil",
-              "T21.3: a message reaches the script of the parent class, then the own one");
-        check(value(s, "state") == "closed" && *property(s, "uses") == 0, "T21.3: override keeps a message from the parent class");
+              "a message reaches the script of the parent class, then the own one");
+        check(value(s, "state") == "closed" && *property(s, "uses") == 0, "override keeps a message from the parent class");
         run(0.25f);
         const f32 half = scene.transform(leaf).rotation.toEulerDegrees().y;
         run(0.3f);
-        check(std::abs(half - 80.0f) < 0.01f && value(d, "state") == "open", "T21.3: a handler waits and goes on");
-        check(value(d, "ticks") == "2", "T21.3: every 0.25 seconds");
+        check(std::abs(half - 80.0f) < 0.01f && value(d, "state") == "open", "a handler waits and goes on");
+        check(value(d, "ticks") == "2", "every 0.25 seconds");
         run(1.1f);
-        check(value(d, "state") == "closed" && value(d, "log2") == "[1, false, true]" && value(d, "ticks") == "4", "T21.3: a delayed message, break ends 'every'");
+        check(value(d, "state") == "closed" && value(d, "log2") == "[1, false, true]" && value(d, "ticks") == "4", "a delayed message, break ends 'every'");
 
         *scene.registry().get<entity::ClassInstanceComponent>(s).values.find<bool>("locked") = false;
         rt.send(who, s, interact, {});
         rt.tick(0.05f, {});
-        check(value(s, "state") == "opening" && *property(s, "uses") == 1, "T21.3: super passes a message on");
+        check(value(s, "state") == "opening" && *property(s, "uses") == 1, "super passes a message on");
         {
             // Another entity's functions, variables and properties.
             ScriptInstance* i = instanceOf(rt, d);
             ScriptHost host{ &scene, &assets, nullptr, nullptr, &rt, rt.time(), nullptr };
             Value v;
             (void)i->run(host, i->program().functions.at("whoAmI"), {}, ecs::kNullEntity, &v);
-            check(v.toString() == "Iron door, not a thing!", "T21.3: functions of a later class are called by the earlier one, super.f()");
+            check(v.toString() == "Iron door, not a thing!", "functions of a later class are called by the earlier one, super.f()");
             const std::string other = R"(
                 property target : Entity
                 var got = []
@@ -226,21 +226,21 @@ namespace acheron::script
             const auto tell = [&](const char* m) { rt.send(who, o, rt.declareMessage(m)); rt.tick(0.05f, {}); };
             tell("look");
             check(value(o, "got") == "[false, closed, 80, 2, true]" && value(d, "ticks") == "14" && scene.transform(o).position.x == 5.0 &&
-                  *scene.registry().get<entity::ClassInstanceComponent>(d).values.find<f32>("openAngle") == 33.0f, "T21.3: functions, variables and properties of another entity");
+                  *scene.registry().get<entity::ClassInstanceComponent>(d).values.find<f32>("openAngle") == 33.0f, "functions, variables and properties of another entity");
             rt.collided(leaf, o, 3.0f);
             rt.tick(0.05f, {});
-            check(value(o, "hits") == "3", "T21.3: collisions arrive as messages");
+            check(value(o, "hits") == "3", "collisions arrive as messages");
             tell("make");
             const Value* made = scriptVariable(rt, o, "made");
-            check(made && scene.isValid(made->toEntity()) && value(made->toEntity(), "state") == "closed", "T21.3: a script makes an entity, an error in it stops only the handler");
+            check(made && scene.isValid(made->toEntity()) && value(made->toEntity(), "state") == "closed", "a script makes an entity, an error in it stops only the handler");
             tell("follow");
             rt.send(who, d, interact);
             rt.tick(0.05f, {});
             const std::string first = value(o, "got");
             rt.tick(0.05f, {});
-            check(first == "seen at once" && value(o, "got") == "a frame later", "T21.3: waiting for a condition and for a frame");
+            check(first == "seen at once" && value(o, "got") == "a frame later", "waiting for a condition and for a frame");
             tell("bye");
-            check(!scene.isValid(o), "T21.3: a script ends its entity");
+            check(!scene.isValid(o), "a script ends its entity");
             run(3.0f);
         }
 
@@ -252,7 +252,7 @@ namespace acheron::script
         (void)lib.refresh(scene);
         rt.send(who, d, rt.declareMessage("poke"));
         rt.tick(0.05f, {});
-        check(value(d, "ticks") == "108" && value(d, "log2") == logBefore && *property(d, "uses") == 7 && rt.stats().reloaded == 3, "T21.3: a script is exchanged while it runs");
+        check(value(d, "ticks") == "108" && value(d, "log2") == logBefore && *property(d, "uses") == 7 && rt.stats().reloaded == 3, "a script is exchanged while it runs");
 
         // A broken version: the old one goes on.
         (void)addScript(assets, "selftest://Door.achscript", std::string(kDoorScript) + "\non poke() { nonsense = 1 }");
@@ -260,12 +260,12 @@ namespace acheron::script
         (void)lib.refresh(scene);
         rt.send(who, d, rt.declareMessage("poke"));
         rt.tick(0.05f, {});
-        check(value(d, "ticks") == "108" && value(d, "fresh") == "5", "T21.3: a script that does not compile does not stop the old one");
+        check(value(d, "ticks") == "108" && value(d, "fresh") == "5", "a script that does not compile does not stop the old one");
         rt.end();
         (void)addScript(assets, "selftest://Door.achscript", kDoorScript);
         lib.forgetLogic("selftest://Door.achscript");
 
-        // ---- T26.1: a script asks for weather and for a strike ----
+        // ---- A script asks for weather and for a strike ----
         if (const u64 lights = world::findWeather(assets, "Northern Lights"), snow = world::findWeather(assets, "snow"); lights != 0 && snow != 0)
         {
             world::Scene outside;
@@ -285,7 +285,7 @@ namespace acheron::script
             u32 chance = 1;
             world::stepStrikes(strikes, {}, {}, 0.0f, chance);
             check(value(maker, "seen") == "Snow 0.25" && env.weatherKind.id == lights && env.weatherEnabled && env.weatherTransitionSeconds == 2.0f && !outside.registry().get<world::WeatherCycleComponent>(sky).enabled &&
-                  strikes.size() == 1 && strikes[0].bolt && std::abs(strikes[0].distance - 500.0f) < 0.1f, "T26.1: a script asks for weather and for a strike of lightning");
+                  strikes.size() == 1 && strikes[0].bolt && std::abs(strikes[0].distance - 500.0f) < 0.1f, "a script asks for weather and for a strike of lightning");
             rt.end();
         }
 
@@ -302,7 +302,7 @@ namespace acheron::script
         const u64 bellId = addClass(assets, "selftest://BellDoor", R"({ "format": "AcheronClass", "version": 1, "name": "BellDoor", "parent": "selftest://CppDoor", "settings": { "logic": "selftest://Bell.achscript" } })");
         const auto cpp = lib.find(cppId);
         const reflect::FieldInfo* cppAngle = cpp ? cpp->properties->field("openAngle") : nullptr;
-        check(loaded && cppAngle && cppAngle->max == 180.0f && !cpp->properties->field("open") && cpp->properties->field("uses"), "T21.3: C++ logic from the game module has its fields as properties");
+        check(loaded && cppAngle && cppAngle->max == 180.0f && !cpp->properties->field("open") && cpp->properties->field("uses"), "C++ logic from the game module has its fields as properties");
         if (!cppAngle) return;
         const EntityId x = lib.spawn(scene, cppId, {}), y = lib.spawn(scene, bellId, {});
         rt.begin(scene, assets);
@@ -313,7 +313,7 @@ namespace acheron::script
         const auto leafAngle = [&](EntityId e) { return scene.transform(scene.childrenOf(e)[0]).rotation.toEulerDegrees().y; };
         const f32 onWay = leafAngle(x);
         check(onWay > 25.0f && onWay < 45.0f && *property(x, "uses") == 1 && *property(y, "uses") == 1 && value(y, "rings") == "11" && std::abs(leafAngle(y) - onWay) < 0.01f,
-              "T21.3: script below C++ and C++ below script get the same message");
+              "script below C++ and C++ below script get the same message");
 
         // The module is loaded again (another copy, as after a build) while the doors move.
         entity::GameModule again;
@@ -327,7 +327,7 @@ namespace acheron::script
         const bool exchanged = rt.logicOf(x) != before && rt.stats().reloaded >= 2;
         const f32 next = leafAngle(x);
         run(0.5f);
-        check(exchanged && next > onWay && next < onWay + 10.0f && std::abs(leafAngle(x) - 60.0f) < 0.01f && value(y, "rings") == "11", "T21.3: the module is exchanged while its doors move, they go on");
+        check(exchanged && next > onWay && next < onWay + 10.0f && std::abs(leafAngle(x) - 60.0f) < 0.01f && value(y, "rings") == "11", "the module is exchanged while its doors move, they go on");
         rt.end();
     }
 }

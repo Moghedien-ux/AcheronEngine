@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T14.3 McGuire-style per-object + camera motion blur
+// Internal to the world renderer: McGuire-style per-object + camera motion blur
 // (Shaders/World/MotionBlur.hlsl): half-res prep + 16x16 tile max -> 3x3 neighbor max ->
 // 12-tap IGN-jittered half-res gather -> full-res joint-bilateral depth-aware reconstruction.
 #include "WorldViewConstants.h"

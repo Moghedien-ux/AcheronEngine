@@ -1,6 +1,6 @@
 #pragma once
-// The colliders and bodies of a scene as the physics keeps them between two steps (T25.1). SimPhysics owns one and hangs it onto the scene,
-// where rays and sweeps find it. Docs/Gameplay/Phase25.md.
+// The colliders and bodies of a scene as the physics keeps them between two steps. SimPhysics owns one and hangs it onto the scene,
+// where rays and sweeps find it.
 #include "Collide.h"
 #include <Acheron/Core/JobSystem.h>
 #include <Acheron/Physics/PhysicsRules.h>
@@ -51,7 +51,7 @@ namespace acheron::physics
         world::ColliderComponent made{};           // what the shape was made from
         u64 meshRevision{ 0 };
         bool hullOnly{ false };
-        ecs::EntityId whole{ ecs::kNullEntity };   // T25.9: what it is a piece of
+        ecs::EntityId whole{ ecs::kNullEntity };   // what it is a piece of
         bool fresh{ false };                       // and it came off a moment ago
         Shape shape;
         ShapeHold hold;
@@ -151,7 +151,7 @@ namespace acheron::physics
         bool live{ false };        // false: nothing it knows is to be trusted
         u32 colliders{ 0 };
         std::vector<u32> triggers;
-        world::WaterField water;   // T25.2
+        world::WaterField water;
         struct PartCounts { u32 wheels{ 0 }, wings{ 0 }, floating{ 0 }, cells{ 0 }; };
         [[nodiscard]] PartCounts parts() const noexcept { return { static_cast<u32>(m_wheels.size()), static_cast<u32>(m_wings.size()), static_cast<u32>(m_floating.size()), static_cast<u32>(m_cells.size()) }; }
 
@@ -189,7 +189,7 @@ namespace acheron::physics
         [[nodiscard]] End endOf(u32 body, const Vec3& point) const;
         void stopFast(const world::Scene& scene);
 
-        // ---- T25.2: parts of vehicles, and water (Vehicles.cpp). Made anew for every step ----
+        // ---- Parts of vehicles, and water (Vehicles.cpp). Made anew for every step ----
         struct Wheel
         {
             world::WheelComponent* c{ nullptr };

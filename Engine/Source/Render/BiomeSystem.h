@@ -1,8 +1,8 @@
 #pragma once
-// Internal to the world renderer: T11.3 procedural placement on the large terrain (Shaders/World/BiomePlace.hlsl).
+// Internal to the world renderer: procedural placement on the large terrain (Shaders/World/BiomePlace.hlsl).
 //   * the GPU places the species of every 512 m tile around the camera, a few tiles per frame
 //   * the CPU reads the places back, groups them into chunks of 64 neighbours and puts them into one pool of impostor
-//     records, which the impostor culling, drawing and shadows use (T10.6)
+//     records, which the impostor culling, drawing and shadows use
 //   * near the camera the same records become mesh instances, in slots that keep their index
 #include "ImpostorSystem.h"
 #include <Acheron/Content/TerrainTiles.h>
@@ -38,7 +38,7 @@ namespace acheron::render::detail
             u64 mesh{ 0 }, material{ 0 };
             u32 entity{ 0 };
             struct Part { u64 mesh{ 0 }, material{ 0 }; };
-            std::array<Part, 3> more{};      // T16.8: the other meshes of the plant
+            std::array<Part, 3> more{};      // the other meshes of the plant
             u32 parts{ 1 };
             bool tree{ false };              // bends like one
             Vec4 sphere{};                   // around all parts
@@ -51,7 +51,7 @@ namespace acheron::render::detail
             f32 cosSlope{ 0.0f }, minHeight{ 0.0f }, maxHeight{ 0.0f }, minMoisture{ 0.0f }, maxMoisture{ 1.0f };
             f32 clusterSize{ 1.0f }, clustering{ 0.0f };
             Vec4 ground{};
-            f32 trunk{ 0.0f };               // T16.2: radius of the solid trunk in mesh units, 0 = walk through
+            f32 trunk{ 0.0f };               // radius of the solid trunk in mesh units, 0 = walk through
         };
         struct Slot { u64 tile{ 0 }; u32 record{ 0 }; std::array<u8, 4> lod{ 0xFF, 0xFF, 0xFF, 0xFF }; };   // tile 0 = free
         struct SpeciesView { std::vector<Slot> slots; std::vector<u32> free; };
@@ -64,7 +64,7 @@ namespace acheron::render::detail
         // World matrix (relative to the render origin) and bounding sphere of a used slot.
         [[nodiscard]] Mat4 instance(const Species& s, const Slot& slot, const DVec3& renderOrigin, Vec4& sphere) const;
 
-        // T16.2: the trunks around the camera, for physics (Scene::trunks).
+        // The trunks around the camera, for physics (Scene::trunks).
         void publishTrunks(world::Scene& scene, const DVec3& camera);
 
         [[nodiscard]] const BiomeStats& stats() const noexcept { return m_stats; }

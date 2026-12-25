@@ -1,5 +1,5 @@
 #pragma once
-// Levels in pieces (T25.4). Docs/Gameplay/Phase25.md, section T25.4.
+// Levels in pieces.
 //   * A piece is a part of a level that comes and goes in a running game: a cell of a large world (World Cells) or another level
 //     inside of this one (Level Part). Its document holds the entities and pictures of the large things in it, for when it is far.
 //   * game::LevelStream loads and unloads pieces. Here is how they are made.

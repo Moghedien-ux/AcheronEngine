@@ -1,7 +1,7 @@
 #pragma once
-// A quest (T24.3): a small text file (.achquest) with stages, goals and the ways between them. All it knows lies in the facts of the
+// A quest: a small text file (.achquest) with stages, goals and the ways between them. All it knows lies in the facts of the
 // game, the stage it is in too ("quest.Well" = "find"), so a saved game holds it and scripts can look at it.
-// Format and use: Docs/Gameplay/Phase24.md, section T24.3.
+// Format and use:
 #include <Acheron/Core/Types.h>
 #include <memory>
 #include <string>

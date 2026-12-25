@@ -1,4 +1,4 @@
-// The "Game" tab of the bottom dock (T21.7): input actions, facts, levels and saves. It edits Content/Game.achgame, which is
+// The "Game" tab of the bottom dock: input actions, facts, levels and saves. It edits Content/Game.achgame, which is
 // written as soon as a change is done.
 #include "EditorApp.h"
 #include <Acheron/Physics/CollisionShapes.h>
@@ -72,22 +72,22 @@ namespace acheron::editor
     void EditorApp::setUpGame()
     {
         m_game = std::make_unique<game::GameSession>(game::GameSystems{ m_scene, *m_assets, m_entities, m_physics, m_scripts, m_audio, m_jobs });
-        m_game->ui().live = m_live.get();  // T26.9
-        m_net = std::make_unique<net::NetGame>(game::GameSystems{ m_scene, *m_assets, m_entities, m_physics, m_scripts, m_audio, m_jobs }, *m_game);  // T25.8
+        m_game->ui().live = m_live.get();
+        m_net = std::make_unique<net::NetGame>(game::GameSystems{ m_scene, *m_assets, m_entities, m_physics, m_scripts, m_audio, m_jobs }, *m_game);
         m_net->defaults = m_options.net.options;
         m_net->logFile  = m_options.net.log;
         m_net->tell     = [this](const std::string& what) { notify(what); };
         if (!m_options.net.join.empty()) m_joinAddress = m_options.net.join;
         (void)m_game->project.load(levelFile("Content/Game.achgame"));
         m_game->controls = m_game->project.input;
-        physics::setRules(m_game->project.physics);  // T25.1
+        physics::setRules(m_game->project.physics);
         m_game->folder   = m_options.saveDir.empty() ? std::filesystem::path(m_options.project) / "Saved" : std::filesystem::path(m_options.saveDir);
         m_window->setInputMap(&m_game->controls);
         m_entities.facts.declare(m_game->project.facts);
         m_game->ui().setUpload([this](ui::Font& f) { m_uiRenderer->uploadFont(f); });
         m_game->ui().graphics = &m_renderSettings;
         m_game->ui().showHud = !m_options.noHud;
-        game::texts().remember = true;  // T25.10: what has no translation is listed in the Languages tab
+        game::texts().remember = true;  // what has no translation is listed in the Languages tab
         if (!m_options.language.empty()) m_playLanguage = m_options.language;
         m_game->ui().options.language = m_playLanguage;
         game::loadLanguages(*m_assets, m_game->project.language);
@@ -100,7 +100,7 @@ namespace acheron::editor
             std::ifstream f(levelFile(level), std::ios::binary);
             if (!f)
             {
-                if (const auto made = levelPiece(level)) return *made;  // T25.4: one of a demo
+                if (const auto made = levelPiece(level)) return *made;
                 return std::nullopt;
             }
             auto json = JsonValue::parse(std::string{ std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>() });
@@ -109,7 +109,7 @@ namespace acheron::editor
             m_assets->deserializeMaterials((*json)["materials"]);
             return std::move(*json);
         };
-        m_game->stream().readPiece = [this](const std::string& level) -> std::optional<JsonValue> {  // T25.4
+        m_game->stream().readPiece = [this](const std::string& level) -> std::optional<JsonValue> {
             const auto document = levelPiece(level);
             return document ? std::optional<JsonValue>(*document) : std::nullopt;
         };
@@ -130,9 +130,9 @@ namespace acheron::editor
     {
         options.startLevel = levelPath();
         options.project    = json::write(m_game->project.toJson(), false);
-        // The project's, and those that are parts of others (T25.4).
+        // The project's, and those that are parts of others.
         std::vector<std::string> levels = m_game->project.levels;
-        for (const game::AddOn& a : m_game->project.addOns) if (options.addOn && a.name == options.partName) levels.insert(levels.end(), a.levels.begin(), a.levels.end());  // T26.14
+        for (const game::AddOn& a : m_game->project.addOns) if (options.addOn && a.name == options.partName) levels.insert(levels.end(), a.levels.begin(), a.levels.end());
         const auto need = [&](const world::Scene& s) { for (const std::string& l : world::levelsInside(s)) if (std::find(levels.begin(), levels.end(), l) == levels.end()) levels.push_back(l); };
         need(m_scene);
         for (usize i = 0; i < levels.size(); ++i)
@@ -155,7 +155,7 @@ namespace acheron::editor
 
     content::PackageResult EditorApp::packageGame(const std::string& folder, const std::string& name, const std::string& given, const std::string& addOn)
     {
-        world::loadReferencedTrees(m_scene, *m_assets);  // T16.2: before the first frame they are not registered yet, and would be saved without a name
+        world::loadReferencedTrees(m_scene, *m_assets);  // before the first frame they are not registered yet, and would be saved without a name
         world::loadReferencedCreature(m_scene, *m_assets);
         content::PackageOptions po{};
         po.clusterHierarchies = m_renderSettings.cookClusterHierarchies;
@@ -175,12 +175,11 @@ namespace acheron::editor
             return none;
         }
         std::vector<std::unique_ptr<world::Scene>> levels;
-        packageLevels(po, levels);  // T21.7
-        world::updateLargeTerrains(m_scene, *m_assets, *m_device, -1.0);  // T26.10: its tiles and the sculpted ones go along
+        packageLevels(po, levels);
+        world::updateLargeTerrains(m_scene, *m_assets, *m_device, -1.0);  // its tiles and the sculpted ones go along
         return content::packageStandaloneGame(m_scene, *m_assets, po);
     }
 
-    // T26.15
     void EditorApp::takeMap(ecs::EntityId map)
     {
         if (m_playing || m_mapMaker.running()) return;
@@ -285,7 +284,7 @@ namespace acheron::editor
         }
     }
 
-    // T25.8: tries the game as several computers would play it.
+    // Tries the game as several computers would play it.
     void EditorApp::drawMultiplayer()
     {
         const ui::Style& st = m_ui.style();
@@ -438,7 +437,7 @@ namespace acheron::editor
         return changed;
     }
 
-    // T25.1: colliders, joints and force zones of what is selected and hangs on it.
+    // Colliders, joints and force zones of what is selected and hangs on it.
     void EditorApp::drawPhysicsOverlay(EntityId selected)
     {
         const ecs::Registry& reg = m_scene.registry();
@@ -515,7 +514,6 @@ namespace acheron::editor
                 m_overlay.circle(at, side, way, 0.06f, joint, true, 16);
                 if (m_scene.isValid(other)) m_overlay.line(at, m_scene.transform(other).world.getTranslation(), joint, true);
             }
-            // T25.2
             const auto arrowTo = [&](const Vec3& from, const Vec3& to, u32 color) {
                 const Vec3 d = (to - from) * 0.25f, s = Vec3::cross(d, std::abs(d.y) < d.length() * 0.9f ? Vec3{ 0, 1, 0 } : Vec3{ 1, 0, 0 }) * 0.5f;
                 m_overlay.line(from, to, color, true);
@@ -560,7 +558,7 @@ namespace acheron::editor
         }
     }
 
-    // T25.1: layers, which of them meet, and materials.
+    // Layers, which of them meet, and materials.
     bool EditorApp::drawGamePhysics()
     {
         physics::PhysicsRules& rules = m_game->project.physics;
@@ -752,7 +750,7 @@ namespace acheron::editor
         m_ui.tooltip("The scene the Studio opens with this project: Content/Scenes/Start.achscene");
         changed = m_ui.inputText("Written In", project.language) || changed;
         m_ui.tooltip("The language of the texts in this project: en, de, pt-BR. Others are made in the Languages tab.");
-        m_ui.heading("Interface");  // T24.4
+        m_ui.heading("Interface");
         changed = m_ui.inputText("HUD", project.hud) || changed;
         m_ui.tooltip("The file of Content/Interface that is open while the game runs. Empty: none.");
         changed = m_ui.inputText("Menu", project.menu) || changed;
@@ -773,7 +771,7 @@ namespace acheron::editor
             if (m_scenePath.empty()) notify("Save the scene first");
             else if (std::find(project.levels.begin(), project.levels.end(), level) == project.levels.end()) { project.levels.push_back(level); changed = true; }
         }
-        m_ui.heading("Add-ons");  // T26.14
+        m_ui.heading("Add-ons");
         m_ui.textWrapped("Made after the game, each a file of its own with new levels and what they need. Scripts find them with addOns().", m_ui.style().textDim);
         for (usize i = 0; i < project.addOns.size(); ++i)
         {
@@ -805,7 +803,7 @@ namespace acheron::editor
             if (remove) { project.addOns.erase(project.addOns.begin() + static_cast<std::ptrdiff_t>(i)); changed = true; break; }
         }
         if (m_ui.button("New Add-on")) { project.addOns.push_back({ std::format("AddOn{}", project.addOns.size() + 1), {} }); changed = true; }
-        m_ui.heading("Films before the First Level");  // T26.9
+        m_ui.heading("Films before the First Level");
         for (usize i = 0; i < project.films.size(); ++i)
         {
             m_ui.pushId(static_cast<u64>(i + 5000));

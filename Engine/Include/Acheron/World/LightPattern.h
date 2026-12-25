@@ -1,5 +1,5 @@
 #pragma once
-// T26.8: what a light throws, and how it lives: measured profiles (IES LM-63 files), and brightness over time.
+// What a light throws, and how it lives: measured profiles (IES LM-63 files), and brightness over time.
 #include <Acheron/Math/Math.h>
 #include <Acheron/Core/Types.h>
 #include <string>
@@ -39,5 +39,5 @@ namespace acheron::world
     // Where the flame is, m from its place.
     [[nodiscard]] Vec3 lightSway(const LightComponent& l, f64 seconds, u64 key);
 
-    [[nodiscard]] std::string checkLightPatterns(content::AssetDatabase& assets);  // T26.8 self-test, "" = right
+    [[nodiscard]] std::string checkLightPatterns(content::AssetDatabase& assets);  // self-test, "" = right
 }

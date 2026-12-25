@@ -9,7 +9,7 @@
 #include <format>
 #include <functional>
 
-// T23.3: the Rig tab. What it changes belongs to the skeleton, not to the scene: it has its own file, its own undo, and everything with that
+// The Rig tab. What it changes belongs to the skeleton, not to the scene: it has its own file, its own undo, and everything with that
 // skeleton changes along.
 
 namespace acheron::editor
@@ -203,7 +203,7 @@ namespace acheron::editor
         if (m_selectedBone >= static_cast<i32>(skel->bones.size())) m_selectedBone = -1;
         const std::string bone = m_selectedBone >= 0 ? skel->bones[static_cast<usize>(m_selectedBone)].name : "";
         m_ui.textDim(bone.empty() ? std::string("Click a bone here or in the viewport.") : std::format("Bone: {}", bone));
-        if (!bone.empty())  // T22.3
+        if (!bone.empty())
         {
             const auto is = [&](const content::RigChain& c) { return c.bone == bone; };
             const auto has = rig ? std::find_if(rig->chains.begin(), rig->chains.end(), is) : std::vector<content::RigChain>::const_iterator{};
@@ -314,7 +314,7 @@ namespace acheron::editor
             if (content::RigAsset* r = editRig()) { r->sockets.erase(r->sockets.begin() + m_rig.item); m_rig.item = -1; m_assets->rigChanged(m_rig.skeleton); }
     }
 
-    // T23.4: how the bodies hang together, and a way to try it without a game.
+    // How the bodies hang together, and a way to try it without a game.
     void EditorApp::drawRigJoint(const content::SkeletonAsset& skel, const std::string& bone)
     {
         const f32 whole = m_ui.availableWidth(), third = (whole - 2.0f * m_ui.style().itemSpacing) / 3.0f;
@@ -644,7 +644,7 @@ namespace acheron::editor
     // ---- in the viewport --------------------------------------------------------------------------------------------------
     bool EditorApp::rigHandle(Mat4& world)
     {
-        if (clipEditing()) return clipHandle(world);  // T22.2
+        if (clipEditing()) return clipHandle(world);
         if (m_rightTab != kRigTab || m_rig.painting) return false;
         const EntityId e = rigEntity();
         const auto* sk = m_scene.isValid(e) ? m_scene.registry().tryGet<SkinnedMeshComponent>(e) : nullptr;
@@ -670,7 +670,7 @@ namespace acheron::editor
 
     void EditorApp::moveRigHandle(const Mat4& world, f32 scale)
     {
-        if (clipEditing()) { moveClipHandle(world); return; }  // T22.2
+        if (clipEditing()) { moveClipHandle(world); return; }
         const EntityId e = rigEntity();
         const auto& sk = m_scene.registry().get<SkinnedMeshComponent>(e);
         content::RigAsset* rig = editRig();
@@ -718,10 +718,10 @@ namespace acheron::editor
         {
             Vec2 at{};
             if (!worldToScreen(viewport, (sk->boneModelMatrices[i] * m_scene.transform(e).world).getTranslation(), at)) continue;
-            const f32 reach = clipEditing() && clipControl(static_cast<i32>(i)) ? 0.5f : 1.0f;  // T22.3: a handle is bigger than a joint
+            const f32 reach = clipEditing() && clipControl(static_cast<i32>(i)) ? 0.5f : 1.0f;  // a handle is bigger than a joint
             if (const f32 d = (at - Vec2{ in.mouseX, in.mouseY }).length() * reach; d < best) { best = d; found = static_cast<i32>(i); }
         }
-        if (found < 0 && !onGizmo && clipEditing()) { m_selectedBone = -1; return true; }  // T22.2: posing goes on; other things are chosen in the Outliner
+        if (found < 0 && !onGizmo && clipEditing()) { m_selectedBone = -1; return true; }  // posing goes on; other things are chosen in the Outliner
         if (found < 0) return false;
         if (onGizmo) { m_rig.under = found; m_rig.pressed = { in.mouseX, in.mouseY }; return false; }
         m_selectedBone = found;
@@ -730,7 +730,7 @@ namespace acheron::editor
 
     void EditorApp::drawRigOverlay()
     {
-        drawClipOverlay();  // T22.2
+        drawClipOverlay();
         if (m_rightTab != kRigTab) return;
         const EntityId e = rigEntity();
         const auto* sk = m_scene.isValid(e) ? m_scene.registry().tryGet<SkinnedMeshComponent>(e) : nullptr;
@@ -783,7 +783,7 @@ namespace acheron::editor
                 for (const Vec3& p : { a, b }) { m_overlay.circle(p, u, v, r, color, true, 20); m_overlay.circle(p, u, axis, r, color, true, 20); m_overlay.circle(p, v, axis, r, color, true, 20); }
                 for (const Vec3& d : { u, -u, v, -v }) m_overlay.line(a + d * r, b + d * r, color, true);
             }
-            // T23.4: the ways the joint of the chosen bone goes
+            // The ways the joint of the chosen bone goes
             const anim::RagdollModel* model = anim::ragdollModel(m_scene, *m_assets, characterOf(m_scene, e));
             const i32 at_ = model && m_selectedBone >= 0 && static_cast<usize>(m_selectedBone) < model->bodyOf.size() ? model->bodyOf[static_cast<usize>(m_selectedBone)] : -1;
             if (at_ > 0 && model->bodies[static_cast<usize>(at_)].bone == m_selectedBone)

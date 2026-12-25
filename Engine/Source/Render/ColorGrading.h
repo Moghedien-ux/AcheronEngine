@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T14.5 color pipeline —
+// Internal to the world renderer: color pipeline —
 //   * 32^3 RGBA16F 3D LUT color grading (baked in compute only when parameters change)
 //   * Physical camera exposure (EV100 from aperture, shutter speed, ISO + calibration offset)
 //   * Tunable hue-preserving filmic tone curve (from-scratch chromaticity-inset Naka-Rushton fit)
@@ -13,7 +13,7 @@ namespace acheron::gfx { class GfxDevice; }
 
 namespace acheron::render::detail
 {
-    // Uploaded per-frame to CompositePS when any T14.5 color/lens/physical-exposure feature is active.
+    // Uploaded per-frame to CompositePS when any color/lens/physical-exposure feature is active.
     // Must match `struct ColorCompositeParams` in Shaders/World/Post.hlsl.
     struct ColorCompositeParams
     {

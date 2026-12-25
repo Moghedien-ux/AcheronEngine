@@ -1,5 +1,5 @@
 // =====================================================================================
-// Local exposure (T20.2): dark and bright regions of the picture are brought a little nearer to the middle, as eyes do when they
+// Local exposure: dark and bright regions of the picture are brought a little nearer to the middle, as eyes do when they
 // look around. The regions come from a guided filter (He, Sun, Tang: Guided Image Filtering, ECCV 2010) over log2 luminance at an
 // eighth of the resolution: inside a region it gives the mean, so texture keeps its contrast; across a strong edge it follows the
 // edge, so there is no halo. The composite asks for base = a * own log luminance + b and changes the exposure by it.

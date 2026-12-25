@@ -1,5 +1,5 @@
 #pragma once
-// T25.2: moves every entity with a FollowCameraComponent behind the entity above it (Docs/Gameplay/Phase25.md).
+// Moves every entity with a FollowCameraComponent behind the entity above it
 
 #include <Acheron/Platform/AppWindow.h>
 #include <Acheron/World/Scene.h>

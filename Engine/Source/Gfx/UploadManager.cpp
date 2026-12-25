@@ -74,7 +74,7 @@ namespace acheron::gfx
     void UploadManager::uploadBuffer(Buffer& dst, u64 dstOffset, const void* data, u64 size)
     {
         if (size == 0 || !data) return;
-        ACH_PROFILE_SCOPE("Buffer upload");  // T17.5: staging memcpy + copy records (skipped for mapped buffers)
+        ACH_PROFILE_SCOPE("Buffer upload");  // staging memcpy + copy records (skipped for mapped buffers)
         if (dst.mapped)
         {
             std::memcpy(dst.mapped + dstOffset, data, static_cast<usize>(size));
@@ -120,7 +120,7 @@ namespace acheron::gfx
     void UploadManager::uploadTexture(Texture& dst, std::span<const SubresourceData> subresources, u32 firstSubresource, bool inUse)
     {
         if (subresources.empty()) return;
-        ACH_PROFILE_SCOPE("Texture upload");  // T17.5: staging copies — the hot CPU cost of texture streaming
+        ACH_PROFILE_SCOPE("Texture upload");  // staging copies — the hot CPU cost of texture streaming
         std::scoped_lock lock(m_mutex);
 
         const D3D12_RESOURCE_DESC rd = dst.resource->GetDesc();

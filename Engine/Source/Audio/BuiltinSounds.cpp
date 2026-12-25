@@ -1,4 +1,4 @@
-// T25.6: a few sounds without files. Names stay: scenes use them.
+// A few sounds without files. Names stay: scenes use them.
 #include <Acheron/Audio/SpatialAudio.h>
 #include <algorithm>
 #include <cmath>
@@ -31,7 +31,7 @@ namespace acheron::audio
             return clip;
         }
 
-        // T26.1: a loop without a seam: what comes after its end is faded over its beginning. The function is asked for every sample in turn.
+        // A loop without a seam: what comes after its end is faded over its beginning. The function is asked for every sample in turn.
         AudioClipAsset synthLoop(const char* name, f32 seconds, u32 rate, f32 loudest, auto next)
         {
             const usize count = static_cast<usize>(seconds * static_cast<f32>(rate)), over = rate / 2;
@@ -109,7 +109,7 @@ namespace acheron::audio
             return lp4 * 3.5f * swell;
         }));
 
-        // T25.2: four cylinders at 3000 turns a minute: 100 strokes a second, none quite like the other. One second = 25 whole rounds, so it loops.
+        // Four cylinders at 3000 turns a minute: 100 strokes a second, none quite like the other. One second = 25 whole rounds, so it loops.
         ids.engine = assets.addAudioClip("builtin://audio/engine", synthClip("Engine", 1.0f, kRate, [&](f32 t, f32) {
             const f32 turn = t * 100.0f, stroke = turn - std::floor(turn);
             const u32 which = static_cast<u32>(turn) & 3u;
@@ -121,7 +121,7 @@ namespace acheron::audio
             return body * bang * (1.0f - std::pow(stroke, 12.0f));
         }));
 
-        // ---- T26.1: weather ----
+        // ---- Weather ----
         // Rain: many small drops far off are a hiss, those close by can be told apart.
         {
             u32 s = 0x7A11C0DEu;

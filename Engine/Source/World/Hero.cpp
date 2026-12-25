@@ -142,7 +142,7 @@ namespace acheron::world
             return found && std::abs(height - static_cast<f32>(at.y)) <= reach;
         }
 
-        // ---- T22.4: procedural Hero clip generators (driven by Content/Animations/HeroLocomotion.achanimgraph) ----
+        // ---- Procedural Hero clip generators (driven by Content/Animations/HeroLocomotion.achanimgraph) ----
         AnimClipAsset makeGaitClip(const SkeletonAsset& skel, const char* name, const Gait& g, f32 duration, f32 wayDeg, bool backwards)
         {
             const Rig& rig = rigOf(skel);
@@ -423,7 +423,7 @@ namespace acheron::world
         }
     }
 
-    // T22.4: post-graph grounding & Foot IK for Hero characters (runs right after Stage 1 evaluates HeroLocomotion.achanimgraph).
+    // post-graph grounding & Foot IK for Hero characters (runs right after Stage 1 evaluates HeroLocomotion.achanimgraph).
     void applyHeroGrounding(const Scene& scene, ecs::EntityId meshEntity, const SkeletonAsset& skel, f32 dt, anim::Pose& pose)
     {
         const ecs::EntityId root = scene.parentOf(meshEntity);
@@ -605,7 +605,7 @@ namespace acheron::world
         cc.yaw              = yawDegrees * kDeg;
         reg.emplace<HeroComponent>(root);
 
-        // T22.4: assign the Hero locomotion animation graph asset so the owner can edit it without code.
+        // Assign the Hero locomotion animation graph asset so the owner can edit it without code.
         const u64 heroGraphId = anim::ensureHeroLocomotionGraph(assets);
         for (const ecs::EntityId part : scene.childrenOf(root))
         {
@@ -739,7 +739,7 @@ namespace acheron::world
         });
     }
 
-    void driveHeroDemo(Scene& scene, ecs::EntityId entity, f64 time)
+    void driveHero(Scene& scene, ecs::EntityId entity, f64 time)
     {
         auto* cc = scene.isValid(entity) ? scene.registry().tryGet<CharacterControllerComponent>(entity) : nullptr;
         if (!cc) return;
@@ -756,7 +756,7 @@ namespace acheron::world
         {
             if (t < l.until)
             {
-                const f32 heading = (mix(l.from, l.to, (t - start) / (l.until - start)) + scene.registry().get<HeroComponent>(entity).demoHeading) * kDeg;
+                const f32 heading = (mix(l.from, l.to, (t - start) / (l.until - start)) + scene.registry().get<HeroComponent>(entity).routeHeading) * kDeg;
                 cc->aiMove = l.speed > 0.0f ? Vec3{ std::sin(heading), 0.0f, std::cos(heading) } * l.speed : Vec3{};
                 cc->aiJump = l.jump;
                 return;
@@ -796,7 +796,7 @@ namespace acheron::world
         const f32 across = follow(13.0f, dt), upwards = follow(7.0f, dt);
         m_pivot += DVec3(Vec3{ behind.x * across, behind.y * upwards, behind.z * across });
 
-        // T21.6: with something to look at it stays behind the hero, with both in the picture.
+        // With something to look at it stays behind the hero, with both in the picture.
         m_untouched += dt;
         if (h && scene.isValid(h->run.lock))
         {

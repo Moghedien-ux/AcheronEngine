@@ -1,4 +1,4 @@
-// What holds the pieces of a breakable thing together while it is played (T25.9). Between two pieces that touch there is a bond; blows take
+// What holds the pieces of a breakable thing together while it is played. Between two pieces that touch there is a bond; blows take
 // from it, and what hangs on nothing any more leaves as one body. Cutting is in Fracture.cpp.
 #include <Acheron/Core/JobSystem.h>
 #include <Acheron/Core/Logger.h>
@@ -68,7 +68,7 @@ namespace acheron::world
 
     u32 breakAt(Scene& scene, const BreakBlow& blow, EntityId only)
     {
-        if (scene.localPlayer() > 0 || blow.damage <= 0.0f) return 0;  // T25.8: the server says what breaks
+        if (scene.localPlayer() > 0 || blow.damage <= 0.0f) return 0;  // the server says what breaks
         const BreakableComponent::Blow what{ blow.at, blow.damage, blow.radius, blow.push, blow.burst };
         if (only)
         {
@@ -564,7 +564,7 @@ namespace acheron::world
         if (all.empty() && m_loose.empty() && m_things.empty() && m_sets.empty()) { m_stats.milliseconds = 0.0f; return; }
         const auto began = std::chrono::steady_clock::now();
         if (m_scene != &scene || !playing) { reset(); m_scene = &scene; }
-        const bool follows = scene.localPlayer() > 0;  // T25.8: the server says what breaks
+        const bool follows = scene.localPlayer() > 0;  // the server says what breaks
 
         // ---- what hit what ----
         struct Through { EntityId body, thing; Vec3 speed; f32 mass; u32 before; };

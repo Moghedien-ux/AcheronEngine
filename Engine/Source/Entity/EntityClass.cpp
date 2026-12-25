@@ -522,7 +522,7 @@ namespace acheron::entity
         world::TransformComponent& t = scene.transform(e);
         t.position = position;
         t.rotation = (t.rotation * rotation).normalized();
-        content::syncSceneGarments(scene, m_assets, e);  // T23.2
+        content::syncSceneGarments(scene, m_assets, e);
         return e;
     }
 
@@ -555,7 +555,7 @@ namespace acheron::entity
         if (renamed) collectRefs(cls->root, "", saved, uuid, "", *renamed);
         const EntityId e = spawnNode(scene, node, cls, parent, uuid, "", refs);
         loadExtra(scene, json, e, freshUuids);
-        content::syncSceneGarments(scene, m_assets, e);  // T23.2
+        content::syncSceneGarments(scene, m_assets, e);
         return e;
     }
 

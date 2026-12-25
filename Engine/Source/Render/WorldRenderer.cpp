@@ -61,7 +61,7 @@ namespace acheron::render
 
         constexpr u32 kMaxLights           = 16384;  // reservoirs store 16-bit light indices: lights + emissive triangles < 65535
         constexpr u32 kMaxEmissiveTriangles = 16384;
-        constexpr u32 kMaxEmissiveMeshTriangles = 256;  // T9.7: denser emissive meshes keep lighting through GI only
+        constexpr u32 kMaxEmissiveMeshTriangles = 256;  // denser emissive meshes keep lighting through GI only
         constexpr u32 kClusterTile         = 64;   // pixels
         constexpr u32 kClusterSlices       = 24;
         constexpr u32 kMaxLightsPerCluster = 128;
@@ -94,11 +94,11 @@ namespace acheron::render
             Vec3 position; f32 range;
             Vec3 color; u32 type;
             Vec3 direction; f32 spotScale;
-            f32 spotOffset; u32 shadowSlot; f32 pad[2];  // shadowSlot: T9.1 local VSM slot, kNoShadowSlot = unshadowed
+            f32 spotOffset; u32 shadowSlot; f32 pad[2];  // shadowSlot: local VSM slot, kNoShadowSlot = unshadowed
         };
         static_assert(sizeof(GpuLight) == 64);
 
-        struct GpuLightPattern  // T26.8, LightPattern in WorldShared.hlsli
+        struct GpuLightPattern  // LightPattern in WorldShared.hlsli
         {
             Vec3 right; u32 picture;
             Vec3 up; u32 profile;
@@ -107,7 +107,7 @@ namespace acheron::render
         };
         static_assert(sizeof(GpuLightPattern) == 64);
 
-        // T26.1: the kind of weather that is asked for: by hand, by a cycle while the game runs, or by the scene.
+        // The kind of weather that is asked for: by hand, by a cycle while the game runs, or by the scene.
         WeatherGoal weatherAskedFor(Scene& scene, content::AssetDatabase& assets, const EnvironmentComponent& env, const RenderSettings& settings, u64 ofZone)
         {
             const bool still = scene.playTime() <= 0.0;
@@ -116,7 +116,7 @@ namespace acheron::render
                 return a && a->kind ? WeatherGoal{ a->kind.get(), id, still } : WeatherGoal{ nullptr, 0, still };
             };
             if (const WeatherGoal g = of(settings.weatherKind); g.kind) return g;
-            if (const WeatherGoal g = of(ofZone); g.kind) return g;  // T26.2
+            if (const WeatherGoal g = of(ofZone); g.kind) return g;
             if (!still)
             {
                 WeatherGoal g{};
@@ -128,7 +128,7 @@ namespace acheron::render
             return of(env.weatherEnabled ? env.weatherKind.id : 0);
         }
 
-        // T9.9: Shaders/World/AreaLights.hlsli. False = not an area light.
+        // Shaders/World/AreaLights.hlsli. False = not an area light.
         bool areaLight(const LightComponent& l) { return l.type == LightType::Rect || l.type == LightType::Disk; }
 
         void packAreaLight(GpuLight& g, const LightComponent& l, const Mat4& world)
@@ -147,7 +147,7 @@ namespace acheron::render
             g.pad[1] = r.z >= 0.0f ? v : (1.0f - std::abs(u)) * (v >= 0.0f ? 1.0f : -1.0f);
         }
 
-        // T9.7: appends a mesh's triangles as area lights (type 3: centroid + two edges, normal = cross(edges) outwards).
+        // Appends a mesh's triangles as area lights (type 3: centroid + two edges, normal = cross(edges) outwards).
         // All or nothing, so the instance's emission is either sampled or left to GI, never both.
         bool appendEmissiveTriangles(const content::MeshAsset& mesh, const Mat4& world, const Vec3& radiance, std::vector<GpuLight>& out)
         {
@@ -187,7 +187,7 @@ namespace acheron::render
             return true;
         }
 
-        // T9.1 local-light virtual shadow slots. owners[s] = light key (0 = free). A light keeps its
+        // local-light virtual shadow slots. owners[s] = light key (0 = free). A light keeps its
         // slot while it stays a candidate, so a reorder of the light list does not drop cached pages.
         constexpr u32 kMaxLocalShadows = 64;
         constexpr u32 kNoShadowSlot    = ~0u;
@@ -223,7 +223,7 @@ namespace acheron::render
             return owners[0] == 9 && owners[1] == 7 && owners[2] == 0;
         }());
 
-        struct GpuDecal  // == Decal in WorldShared.hlsli (T8.4)
+        struct GpuDecal  // == Decal in WorldShared.hlsli
         {
             Vec4 sphere;
             Vec4 toLocal[3];
@@ -235,7 +235,7 @@ namespace acheron::render
         constexpr u32 kMaxDecals = 1024;  // == kMaxDecalWords * 32 in Cluster.hlsl
 
 
-        // Heightfield of one terrain in map uv space: shared by the T7.4 sun-horizon and T9.5 sky-visibility marches.
+        // Heightfield of one terrain in map uv space: shared by the sun-horizon and sky-visibility marches.
         struct TerrainHeights
         {
             const f32* heights;
@@ -256,7 +256,7 @@ namespace acheron::render
                 for (const f32 f : { placement.x, placement.y, placement.z, placement.w }) key = hashCombine(key, std::bit_cast<u32>(f));
             }
 
-            // T11.1: a low-resolution copy of the large terrain. Its near hills cast shadow maps, so the march starts further out.
+            // A low-resolution copy of the large terrain. Its near hills cast shadow maps, so the march starts further out.
             TerrainHeights(const detail::TerrainSystem& t) : heights(t.coarseHeights().data()), res(detail::TerrainSystem::kCoarseSide), sy(1.0f), firstTexels(3.0f)
             {
                 const f32 size = t.store()->worldSize();
@@ -309,12 +309,12 @@ namespace acheron::render
         constexpr u32 kVsmMaxDirty      = 512;
         constexpr u32 kVsmMaxCommands   = 65536;
         constexpr f32 kVsmDepthRange    = 2400.0f;  // +- metres around the snapped camera depth
-        constexpr f32 kVsmDepthSlack    = 512.0f;   // T16.8: the camera may go this far before the range follows: every page is drawn again then
-        constexpr f32 kVsmSoftChange    = 65536.0f * 32.0f;  // T16.8: added to a changed sphere's radius: its pages may stay a few frames old (Vsm.hlsl)
+        constexpr f32 kVsmDepthSlack    = 512.0f;   // the camera may go this far before the range follows: every page is drawn again then
+        constexpr f32 kVsmSoftChange    = 65536.0f * 32.0f;  // added to a changed sphere's radius: its pages may stay a few frames old (Vsm.hlsl)
         constexpr u32 kVsmEvictFrames   = 240;
         constexpr u32 kMoverFrames      = 60;
-        constexpr f64 kOriginGrid       = 256.0;    // T10.1: the render origin snaps to this grid (xz), so data relative to it rarely changes       // T9.10: a caster that kept still this long joins the static layer
-        // T9.1 local lights: [slot][face][mip 16Â², 8Â², 4Â², 2Â² pages] after the sun entries (VsmCommon.hlsli).
+        constexpr f64 kOriginGrid       = 256.0;    // the render origin snaps to this grid (xz), so data relative to it rarely changes       // a caster that kept still this long joins the static layer
+        // Local lights: [slot][face][mip 16Â², 8Â², 4Â², 2Â² pages] after the sun entries (VsmCommon.hlsli).
         constexpr u32 kVsmLocalFaces          = 6;
         constexpr u32 kVsmLocalEntriesPerFace = 16 * 16 + 8 * 8 + 4 * 4 + 2 * 2;
         static_assert(kVsmLocalEntriesPerFace == 340, "VsmCommon.hlsli hard-codes the mip offsets 0/256/320/336");
@@ -422,7 +422,7 @@ namespace acheron::render
         }
     }
 
-    // T15.1: what the threads work out for each object before the instances are put together in order.
+    // What the threads work out for each object before the instances are put together in order.
     struct WorldRenderer::InstancePrep
     {
         const MeshRendererComponent* mr{ nullptr };
@@ -431,14 +431,14 @@ namespace acheron::render
         const content::MaterialAsset* mat{ nullptr };
         const SkinnedMeshComponent* sk{ nullptr };
         SkinSlice* slice{ nullptr };                        // its own, if it is known already; they stay where they are until the end of the frame
-        u64 from{ 0 };                                      // T26.12: whose vertices it is drawn with, 0 = its own
+        u64 from{ 0 };                                      // whose vertices it is drawn with, 0 = its own
         u64 poseHash{ 0 };
         Vec3 centre{};                                      // of the mesh's sphere
         f32 scale{ 1.0f };                                  // largest axis
         i32 lod{ -1 };                                      // last frame's, -1 = none
         u32 limbCount{ 0 };
         bool known{ false }, worldMoved{ false };           // drawn last frame; moved since
-        // T26.12: of the pose, in the space of the mesh; kept = as in the frame before
+        // Of the pose, in the space of the mesh; kept = as in the frame before
         bool kept{ false };
         Vec4 ball{};
         std::array<Vec4, 8> ownLimbs{};
@@ -470,7 +470,7 @@ namespace acheron::render
         m_ltcMatrix    = ltcTable(content::ltcMatrixTable(), "Ltc.Matrix");
         m_ltcMagnitude = ltcTable(content::ltcMagnitudeTable(), "Ltc.Magnitude");
         BufferDesc ed{};
-        ed.size   = 80;  // [0..2] meshlets per phase, [3] coverage, [4..6] triangles per phase (T10.3), [16] holes (T11.1)
+        ed.size   = 80;  // [0..2] meshlets per phase, [3] coverage, [4..6] triangles per phase, [16] holes
         ed.stride = 0;
         ed.usage  = BufferUsage::ShaderResource | BufferUsage::UnorderedAccess;
         ed.name   = "MeshletStats";
@@ -589,7 +589,7 @@ namespace acheron::render
         for (auto& row : m_fwdBin) for (PipelineHandle h : row) pc.destroy(h);
     }
 
-    // kind: 0 = whole screen, 1 = calm tiles (T15.4), 2 + p = the bins of permutation p, last = the bin of all simple materials
+    // kind: 0 = whole screen, 1 = calm tiles, 2 + p = the bins of permutation p, last = the bin of all simple materials
     // (which has no full version: invalid until it is compiled).
     gfx::PipelineHandle WorldRenderer::shadePipeline(u32 area, u32 features, u32 kind)
     {
@@ -612,7 +612,7 @@ namespace acheron::render
             lean = m_device.pipelines().createCompute({ std::format("World.MaterialShadeLean{}.{}.{}", kind, features, area),
                 { "World/Meshlet.hlsl", kind >= 2 ? "MaterialShadeCS" : "ResolveCS", "cs_6_6", std::move(defines) } }, true);
         }
-        // T16.6: at the first start on a computer the driver needs seconds for one of these. The frame does not stop for it: a version that
+        // At the first start on a computer the driver needs seconds for one of these. The frame does not stop for it: a version that
         // can do more shows the same picture, one that can do less is closer to it than a frozen one.
         auto& pc = m_device.pipelines();
         if (m_device.framesShown() > 0 && pc.isPending(lean))
@@ -658,7 +658,7 @@ namespace acheron::render
 
     namespace
     {
-        // The forward (indexed, vertex-shader) pipeline state; T17.1 shares it between the
+        // The forward (indexed, vertex-shader) pipeline state; shares it between the
         // built-in permutations and the per-graph MaterialGraph pixel shaders.
         gfx::GraphicsPipelineDesc makeForwardDesc(bool sss)
         {
@@ -712,12 +712,12 @@ namespace acheron::render
         shadow.slopeScaledDepthBias = -1.5f;
         shadow.depthClip            = false;  // pancaking: casters behind the near plane still cast
         m_shadow = pc.createGraphics(shadow);
-        shadow.name = "World.ShadowCut";  // T16.7
+        shadow.name = "World.ShadowCut";
         shadow.vs   = { "World/Shadow.hlsl", "ShadowCutVS", "vs_6_6" };
         shadow.ps   = { "World/Shadow.hlsl", "ShadowCutPS", "ps_6_6" };
         m_shadowCut = pc.createGraphics(shadow);
 
-        // T17.3: exact D32 depth copy between the cached static CSM atlas and the composed atlas.
+        // Exact D32 depth copy between the cached static CSM atlas and the composed atlas.
         GraphicsPipelineDesc ccopy{};
         ccopy.name        = "World.CascadeCopy";
         ccopy.vs          = { "World/Shadow.hlsl", "CascadeCopyVS", "vs_6_6" };
@@ -733,14 +733,14 @@ namespace acheron::render
         fwd.name = "World.Forward";
         m_forward = pc.createGraphics(fwd);
 
-        // T17.1: depth-only prepass for the forward path (no pixel shader, depth write only).
+        // depth-only prepass for the forward path (no pixel shader, depth write only).
         GraphicsPipelineDesc fwdDepth = fwd;
         fwdDepth.name              = "World.ForwardDepth";
         fwdDepth.vs                = { "World/Forward.hlsl", "ForwardDepthVS", "vs_6_6" };
         fwdDepth.ps                = {};
         fwdDepth.renderTargetCount = 0;
         m_forwardDepth = pc.createGraphics(fwdDepth);
-        fwdDepth.name     = "World.ForwardDepthCut";  // T16.7
+        fwdDepth.name     = "World.ForwardDepthCut";
         fwdDepth.vs       = { "World/Forward.hlsl", "ForwardDepthCutVS", "vs_6_6" };
         fwdDepth.ps       = { "World/Forward.hlsl", "ForwardDepthCutPS", "ps_6_6" };
         fwdDepth.cullMode = D3D12_CULL_MODE_NONE;
@@ -754,12 +754,12 @@ namespace acheron::render
         sky.depthWrite = false;
         m_sky = pc.createGraphics(sky);
 
-        // Forward path with SSS irradiance/mask/albedo targets (Phase 8, T8.2)
+        // Forward path with SSS irradiance/mask/albedo targets
         GraphicsPipelineDesc fwdSss = makeForwardDesc(true);
         fwdSss.name                   = "World.ForwardSss";
         m_forwardSss = pc.createGraphics(fwdSss);
 
-        // T8.6 forward binning: same permutations as m_matShade (perm 0 untextured standard,
+        // Forward binning: same permutations as m_matShade (perm 0 untextured standard,
         // 1 textured standard, 2..7 = shading model 1..6), plain and SSS-target variants.
         for (u32 sss = 0; sss < 2; ++sss)
         {
@@ -821,10 +821,10 @@ namespace acheron::render
             vis.renderTargetFormats[0] = DXGI_FORMAT_R32G32_UINT;
             vis.depthFormat            = DXGI_FORMAT_D32_FLOAT;
             m_visibility = pc.createGraphics(vis);
-            vis.name         = "World.VisibilityFade";  // T10.6
+            vis.name         = "World.VisibilityFade";
             vis.ps           = { "World/Meshlet.hlsl", "MeshletFadePS", "ps_6_6" };
             m_visibilityFade = pc.createGraphics(vis);
-            vis.name         = "World.VisibilityCut";  // T16.7
+            vis.name         = "World.VisibilityCut";
             vis.ms           = { "World/Meshlet.hlsl", "MeshletCutMS", "ms_6_6" };
             vis.ps           = { "World/Meshlet.hlsl", "MeshletCutPS", "ps_6_6" };
             vis.cullMode     = D3D12_CULL_MODE_NONE;
@@ -839,12 +839,12 @@ namespace acheron::render
             sm.slopeScaledDepthBias = -1.5f;
             sm.depthClip            = false;
             m_shadowMesh = pc.createGraphics(sm);
-            sm.name         = "World.ShadowMeshletsCut";  // T16.7
+            sm.name         = "World.ShadowMeshletsCut";
             sm.ms           = { "World/Meshlet.hlsl", "ShadowCutMS", "ms_6_6" };
             sm.ps           = { "World/Meshlet.hlsl", "ShadowCutPS", "ps_6_6" };
             m_shadowMeshCut = pc.createGraphics(sm);
 
-            // T10.4: software rasterizer for micro-triangles (SwRaster.hlsl).
+            // Software rasterizer for micro-triangles (SwRaster.hlsl).
             m_swRaster = pc.createCompute({ "World.SwRaster", { "World/SwRaster.hlsl", "SwRasterCS", "cs_6_6" } });
             m_swClear  = pc.createCompute({ "World.SwClear", { "World/SwRaster.hlsl", "SwClearCS", "cs_6_6" } });
             m_swArgs   = pc.createCompute({ "World.SwArgs", { "World/SwRaster.hlsl", "SwArgsCS", "cs_6_6" } });
@@ -858,14 +858,14 @@ namespace acheron::render
             merge.renderTargetFormats[0] = DXGI_FORMAT_R32G32_UINT;
             merge.depthFormat            = DXGI_FORMAT_D32_FLOAT;
             m_swMerge = pc.createGraphics(merge);
-            // T15.4: adaptive shading
+            // Adaptive shading
             m_shadingContrast   = pc.createCompute({ "World.ShadingContrast", { "World/CoarseShading.hlsl", "ShadingContrastCS", "cs_6_6" } });
             m_shadingTiles      = pc.createCompute({ "World.ShadingTiles", { "World/Meshlet.hlsl", "ShadingTilesCS", "cs_6_6" } });
             m_shadingTilesReset = pc.createCompute({ "World.ShadingTilesReset", { "World/CoarseShading.hlsl", "ShadingTilesResetCS", "cs_6_6" } });
             m_shadingRateImage  = pc.createCompute({ "World.ShadingRateImage", { "World/CoarseShading.hlsl", "ShadingRateCS", "cs_6_6" } });
             m_matClassify = pc.createCompute({ "World.MaterialClassify", { "World/Meshlet.hlsl", "MaterialClassifyCS", "cs_6_6" } });
             m_matScatter  = pc.createCompute({ "World.MaterialScatter", { "World/Meshlet.hlsl", "MaterialScatterCS", "cs_6_6" } });
-            // [1]: with the code for rectangle / disk lights (T9.9), used only when the scene has some; it costs the others 0.2 ms.
+            // [1]: with the code for rectangle / disk lights, used only when the scene has some; it costs the others 0.2 ms.
             static constexpr const char* kShadeNames[content::kShadePermCount] = { "Untextured", "Textured", "ClearCoat", "Cloth", "Anisotropic", "Subsurface", "Foliage", "Hair" };
             for (u32 area = 0; area < 2; ++area)
             {
@@ -900,7 +900,7 @@ namespace acheron::render
             vc.depthWrite  = true;
             vc.depthFunc   = D3D12_COMPARISON_FUNC_ALWAYS;
             m_vsmClear = pc.createGraphics(vc);
-            vc.name    = "Vsm.CopyStatic";  // T9.10
+            vc.name    = "Vsm.CopyStatic";
             vc.ps      = { "World/Vsm.hlsl", "VsmCopyPS", "ps_6_6" };
             m_vsmCopy  = pc.createGraphics(vc);
             GraphicsPipelineDesc vr{};
@@ -914,7 +914,7 @@ namespace acheron::render
             vr.depthFunc   = D3D12_COMPARISON_FUNC_GREATER_EQUAL;
             vr.depthClip   = false;  // casters beyond the depth range clamp instead of vanishing
             m_vsmRender = pc.createGraphics(vr);
-            vr.name        = "Vsm.RenderPagesCut";  // T16.7
+            vr.name        = "Vsm.RenderPagesCut";
             vr.ms          = { "World/Vsm.hlsl", "VsmCutMS", "ms_6_6" };
             vr.ps          = { "World/Vsm.hlsl", "VsmCutPS", "ps_6_6" };
             m_vsmRenderCut = pc.createGraphics(vr);
@@ -937,7 +937,7 @@ namespace acheron::render
         m_refractionCopy = pc.createCompute({ "World.RefractionCopy", { "World/Translucent.hlsl", "RefractionCopyCS", "cs_6_6" } });
         m_refractionDown = pc.createCompute({ "World.RefractionDown", { "World/Translucent.hlsl", "RefractionDownCS", "cs_6_6" } });
         {
-            // T8.3: sorted forward translucents + T14.7 reactive mask on RT1.
+            // Sorted forward translucents + reactive mask on RT1.
             GraphicsPipelineDesc tr{};
             tr.name                   = "World.Translucent";
             tr.vs                     = { "World/Translucent.hlsl", "ForwardVS", "vs_6_6" };
@@ -965,7 +965,7 @@ namespace acheron::render
     void WorldRenderer::ensureDdgi(u32 cascades)
     {
         if (m_ddgiIrradiance.isValid() && m_ddgiCascadeCount == cascades) return;
-        // T9.5: the atlases stack the cascades, so switching them on or off re-creates everything and restarts.
+        // The atlases stack the cascades, so switching them on or off re-creates everything and restarts.
         if (m_ddgiIrradiance.isValid()) m_device.destroy(m_ddgiIrradiance);
         if (m_ddgiVisibility.isValid()) m_device.destroy(m_ddgiVisibility);
         if (m_ddgiProbeData.isValid()) m_device.destroy(m_ddgiProbeData);
@@ -990,7 +990,7 @@ namespace acheron::render
         vis.name   = "DDGI.Visibility";
         m_ddgiVisibility = m_device.createTexture(vis);
 
-        // T9.4: relocation offset + state per probe (by storage slot), and its stats / debug-view readback.
+        // Relocation offset + state per probe (by storage slot), and its stats / debug-view readback.
         BufferDesc pd{};
         pd.size   = u64{ kDdgiProbes } * cascades * 16;
         pd.stride = 16;
@@ -1093,7 +1093,7 @@ namespace acheron::render
         return v;
     }
 
-    // T10.1: editor lines arrive in world space (float); the GPU wants them relative to the render origin.
+    // Editor lines arrive in world space (float); the GPU wants them relative to the render origin.
     const LineVertex* WorldRenderer::relativeLines(const std::vector<LineVertex>& lines, const DVec3& origin)
     {
         if (origin == DVec3{}) return lines.data();
@@ -1103,7 +1103,7 @@ namespace acheron::render
         return m_lineScratch.data();
     }
 
-    // T15.5: what the picture gives up, step by step, when the pools at their minimum still do not fit.
+    // What the picture gives up, step by step, when the pools at their minimum still do not fit.
     static void reduceForMemory(RenderSettings& s, u32 step)
     {
         if (step >= 1) { s.shadowStaticCache = false; s.cascadeCache = false; }  // 128 MiB: the second layer of the shadow pages
@@ -1137,16 +1137,16 @@ namespace acheron::render
             reduceForMemory(*reduced, step);
         }
         const RenderSettings& settings = reduced ? *reduced : wantedSettings;
-        ScopedCpuTimer lap("Render: frame setup");  // T15.1
+        ScopedCpuTimer lap("Render: frame setup");
         JobSystem* const jobs = settings.multithreadedFrame ? m_device.jobSystem() : nullptr;
         const auto runParallel = [jobs](usize count, usize chunk, auto&& body) {
             if (jobs) jobs->parallelFor(count, chunk, body, jobs->frameThreads());
             else if (count) body(usize{ 0 }, count);
         };
         if (isPrimary) graph.setSplitRecording(settings.multithreadedFrame);
-        const u32 pageWishesBefore = isPrimary ? std::exchange(m_pageWishes, 0u) : 0u;  // T26.9
+        const u32 pageWishesBefore = isPrimary ? std::exchange(m_pageWishes, 0u) : 0u;
         if (isPrimary) m_framePageWishes = m_frameTextureWishes = {};
-        // T10.1: everything the GPU sees is relative to this origin (xz near the camera, height absolute).
+        // Everything the GPU sees is relative to this origin (xz near the camera, height absolute).
         // One origin per frame (the primary view's), so per-frame shared GPU state (particles) suits every viewport.
         if (isPrimary)
             m_renderOrigin = settings.cameraRelative ? DVec3{ std::round(view.position.x / kOriginGrid) * kOriginGrid, 0.0, std::round(view.position.z / kOriginGrid) * kOriginGrid } : DVec3{};
@@ -1172,12 +1172,12 @@ namespace acheron::render
             {
                 u32 c[32]{};
                 std::memcpy(c, m_device.get(m_statsReadback[statsSlot]).mapped, sizeof(c));
-                m_gpuCounters[0] = c[4] + c[5] + c[6] + c[10];  // mesh shader + T10.4 software raster
+                m_gpuCounters[0] = c[4] + c[5] + c[6] + c[10];  // mesh shader + software raster
                 m_gpuCounters[1] = c[7];
                 for (u32 i = 0; i < 6; ++i) m_gpuCounters[8 + i] = c[16 + i];  // cut header, copied to byte 64 (0 without cluster LOD)
-                m_gpuCounters[14] = c[8] + c[9];  // T10.4: software-rasterized clusters (phase 0/1 + phase 2), may exceed the list
+                m_gpuCounters[14] = c[8] + c[9];  // software-rasterized clusters (phase 0/1 + phase 2), may exceed the list
                 m_gpuCounters[15] = c[10];
-                // T10.4: software raster on above swRasterMinTriangles qualifying triangles, off below half of it.
+                // Software raster on above swRasterMinTriangles qualifying triangles, off below half of it.
                 const u32 minTris = settings.swRasterMinTriangles;
                 m_swAutoOn = c[10] >= minTris || (m_swAutoOn && c[10] >= minTris / 2);
                 m_stats.meshletsDrawn  = c[0] + c[1] + c[2];
@@ -1186,7 +1186,7 @@ namespace acheron::render
                 m_stats.impostorsDrawn = c[11];
                 m_stats.holePixels     = c[24];
                 m_stats.holeAt         = c[25];
-                if (const u32 tiles = m_shadingTilesPending[statsSlot]; tiles > 0)  // T15.4: worth it from 10% on, no longer below 5%
+                if (const u32 tiles = m_shadingTilesPending[statsSlot]; tiles > 0)  // worth it from 10% on, no longer below 5%
                 {
                     m_stats.coarseTiles  = c[26];
                     m_stats.shadingTiles = tiles;
@@ -1198,7 +1198,7 @@ namespace acheron::render
                 m_statsPending[statsSlot] = false;
             }
             else m_geomCoverage01 = -1.0f;  // no visibility pass that frame (forward path): unknown -> async
-            // T7.5: hysteresis band 15-25% so the queue doesn't flip every frame near the 20% mark.
+            // Hysteresis band 15-25% so the queue doesn't flip every frame near the 20% mark.
             m_cloudsOnGraphics = m_geomCoverage01 >= 0.0f && (m_cloudsOnGraphics ? m_geomCoverage01 < 0.25f : m_geomCoverage01 < 0.15f);
             m_stats.geometryCoverage = m_geomCoverage01;
             m_stats.trianglesDrawn         = m_gpuCounters[0];
@@ -1227,7 +1227,7 @@ namespace acheron::render
                 m_vsmPending[statsSlot] = false;
             }
             m_stats.vsmPoolPages = kVsmPoolPages;
-            // T9.4: probe states written kMaxFramesInFlight frames ago -> counts + probe debug view.
+            // Probe states written kMaxFramesInFlight frames ago -> counts + probe debug view.
             if (m_ddgiProbeMeta[statsSlot].pending)
             {
                 const DdgiReadbackMeta& pm = m_ddgiProbeMeta[statsSlot];
@@ -1279,13 +1279,13 @@ namespace acheron::render
         EnvironmentComponent env{};
         reg.each<EnvironmentComponent>([&](ecs::EntityId, EnvironmentComponent& e) { env = e; });
 
-        // T26.2: the zones the viewer is in. What the weather sets too comes after the weather.
+        // The zones the viewer is in. What the weather sets too comes after the weather.
         LookSun lookSun{};
         const bool looks = settings.lookZones && !view.orthographic;
         if (looks)
         {
             f32 hour = settings.timeOverride >= 0.0f ? settings.timeOverride : env.timeOfDay;
-            if (settings.timeOfDay && (env.timeOfDayEnabled || settings.timeOverride >= 0.0f))  // the clock of T7.1 below
+            if (settings.timeOfDay && (env.timeOfDayEnabled || settings.timeOverride >= 0.0f))  // the clock of below
                 hour += (scene.playTime() > 0.0 ? static_cast<f32>(scene.playTime()) : m_animTime) * 24.0f / ((std::max)(env.dayLengthMinutes, 0.1f) * 60.0f) * settings.daySpeed;
             const bool playing = scene.playTime() > 0.0;
             vp.looks.update(scene, view.position.toFloat(), hour, view.deltaTime, view.cameraCut || !playing, playing, overlay ? overlay->selectedEntity : 0u);
@@ -1294,7 +1294,7 @@ namespace acheron::render
         }
         if (isPrimary) m_stats.lookZones = looks ? vp.looks.active() : 0u;
 
-        // T7.7, T26.1: the weather of this moment. A strike of lightning is one of the lights, so this comes before them.
+        // The weather of this moment. A strike of lightning is one of the lights, so this comes before them.
         const WeatherValues weather = !m_weather ? WeatherValues{} : !isPrimary ? m_weather->values() :
             m_weather->update(env, settings, view.deltaTime, view.cameraCut, settings.weather ? weatherAskedFor(scene, m_assets, env, settings, looks ? vp.looks.weather() : 0) : WeatherGoal{});
         WeatherNow& weatherNow = scene.weatherNow();
@@ -1319,13 +1319,13 @@ namespace acheron::render
         Vec3 sunColor{ 0, 0, 0 };
         bool sunShadows = false;
         std::vector<GpuLight> lights;
-        u64 lightLayout = 0x9E3779B97F4A7C15ull;  // T9.7: identity and order of the lights (ReSTIR reservoirs keep indices)
-        std::vector<std::pair<ecs::EntityId, u32>> areaLightIndex;  // T9.9: rectangle / disk lights and their index in `lights`
-        std::vector<u64> shadowKeys;   // T9.1: shadow-casting local lights (primary view, setting on)
+        u64 lightLayout = 0x9E3779B97F4A7C15ull;  // identity and order of the lights (ReSTIR reservoirs keep indices)
+        std::vector<std::pair<ecs::EntityId, u32>> areaLightIndex;  // rectangle / disk lights and their index in `lights`
+        std::vector<u64> shadowKeys;   // shadow-casting local lights (primary view, setting on)
         std::vector<u32> shadowLights; //       their index in `lights`
-        std::vector<DVec3> shadowPositions;  // T10.1: their absolute position
+        std::vector<DVec3> shadowPositions;  // their absolute position
         const bool wantLocalShadows = isPrimary && settings.localLightShadows;
-        std::vector<GpuLightPattern> lightPatterns;  // T26.8
+        std::vector<GpuLightPattern> lightPatterns;
         const f64 lightClock = scene.playTime() > 0.0 ? scene.playTime() : static_cast<f64>(m_animTime);
         if (isPrimary) m_lightPicturesNow.clear();
         const auto patternOf = [&](const LightComponent& l, const TransformComponent& t, GpuLight& g) {
@@ -1400,7 +1400,7 @@ namespace acheron::render
             g.spotOffset = -cosOuter * g.spotScale;
             g.shadowSlot = kNoShadowSlot;
             Vec3 sway{};
-            if (settings.lightPatterns)  // T26.8
+            if (settings.lightPatterns)
             {
                 if (l.life != LightLife::Steady)
                 {
@@ -1430,8 +1430,8 @@ namespace acheron::render
             for (const u32 slot : m_lightPictures) if (std::ranges::find(m_lightPicturesNow, slot) == m_lightPicturesNow.end()) m_assets.streamer().pinMip(slot, content::kCookedMaxMips);
             std::swap(m_lightPictures, m_lightPicturesNow);
         }
-        sunColor = sunColor * lookSun.sunTint * lookSun.sunIntensity;  // T26.2
-        // T26.1: as bright as this many suns one kilometre away. Its place in the list stays while it may strike, so the others keep theirs.
+        sunColor = sunColor * lookSun.sunTint * lookSun.sunIntensity;
+        // As bright as this many suns one kilometre away. Its place in the list stays while it may strike, so the others keep theirs.
         const f32 strikePower = hasSun ? (std::max)(sunColor.x * 0.2126f + sunColor.y * 0.7152f + sunColor.z * 0.0722f, 1.0f) * 0.16f : 0.7f;
         u32 strikeIndex = kInvalidIndex;
         if (mayStrike && lights.size() < kMaxLights)
@@ -1459,7 +1459,7 @@ namespace acheron::render
             lightLayout = lightLayout * 1099511628211ull + 0x5712u;
             lights.push_back(g);
         }
-        // T9.7: with many lights ReSTIR traces the shadows, so the 64 local VSM slots stay empty.
+        // With many lights ReSTIR traces the shadows, so the 64 local VSM slots stay empty.
         const bool manyLightsWanted = settings.manyLights && settings.meshletPipeline && !view.orthographic && settings.debugView == DebugView::Lit &&
                                       m_rt && m_rt->isSupported() && lights.size() >= settings.manyLightsThreshold && m_manyLights->ready();
         if (manyLightsWanted)
@@ -1515,7 +1515,7 @@ namespace acheron::render
             if (m_stats.vsmLocalLights > 0) localShadowViewSrv = m_device.uploadFrameStructured(views.data(), kMaxLocalShadows);
             // A slot whose view changed (light moved / turned / resized, or slot handed to another light)
             // re-renders all its mapped pages: the page -> view mapping is derived from this frame's view.
-            // T10.1: compared with the absolute position, so a render-origin move doesn't re-render them.
+            // Compared with the absolute position, so a render-origin move doesn't re-render them.
             static_assert(sizeof(views) == sizeof(m_prevLocalViews));
             std::array<GpuLocalShadowView, kMaxLocalShadows> keyViews = views;
             for (auto& k : keyViews) k.position = {};
@@ -1527,11 +1527,11 @@ namespace acheron::render
             for (u32 s = 0; s < kMaxLocalShadows; ++s) m_prevLocalPositions[s] = positions[s];
         }
 
-        // ---- time of day (T7.1): astronomical sun (declination + hour angle), +x east, +z north ----
+        // ---- time of day: astronomical sun (declination + hour angle), +x east, +z north ----
         if (isPrimary) m_stats.timeOfDayHours = -1.0f;
         const bool timeOfDayActive = hasSun && settings.timeOfDay && (env.timeOfDayEnabled || settings.timeOverride >= 0.0f);
         Vec3 moonDir{ 0, 1, 0 }, moonColor{ 0, 0, 0 };
-        const bool night = timeOfDayActive && settings.nightLight;  // T20.2
+        const bool night = timeOfDayActive && settings.nightLight;
         Vec3 trueSun = sunDir, moonDisk{ 0, 0, 0 }, nightSky{ 0, 0, 0 };
         f32 directFade = 1.0f;                                      // of the main light on the ground; the sky goes on after sunset
         bool moonIsMain = false;
@@ -1586,10 +1586,10 @@ namespace acheron::render
             else sunColor = sunColor * (fade * fade * (3.0f - 2.0f * fade));
             if (isPrimary) m_stats.timeOfDayHours = hours;
         }
-        // ---- weather system (T7.7): blends cloud, fog, sun, wind, wetness and rain onto local env copy ----
+        // ---- weather system: blends cloud, fog, sun, wind, wetness and rain onto local env copy ----
         if (weather.active) detail::WeatherSystem::applyToEnvironment(weather, env, sunColor);
         if (looks) vp.looks.apply(env, lookSun, true);
-        if (isPrimary)  // T26.3
+        if (isPrimary)
         {
             const f32 heading = env.cloudWindHeading * kDegToRad, speed = std::clamp(env.cloudWindSpeed, 0.0f, 36.0f);
             if (settings.sharedAir) m_air->beginFrame(scene, Vec3{ std::cos(heading) * speed, 0.0f, std::sin(heading) * speed }, view.position, renderOrigin, view.deltaTime, view.cameraCut);
@@ -1610,7 +1610,7 @@ namespace acheron::render
             m_stats.rainDropCount       = 0;
             m_stats.rainOcclusionActive = false;
         }
-        // ---- decals (T8.4): sorted by sortOrder, then entity, so cluster lists keep the order ----
+        // ---- decals: sorted by sortOrder, then entity, so cluster lists keep the order ----
         struct DecalSrc { i32 order; u32 entity; GpuDecal g; };
         std::vector<DecalSrc> decalSrc;
         if (settings.decals && !view.orthographic)
@@ -1627,8 +1627,8 @@ namespace acheron::render
                 d.g.color    = Vec4(dc.baseColor, std::clamp(dc.opacity, 0.0f, 1.0f));
                 d.g.emissive = Vec4(dc.emissiveColor * dc.emissiveIntensity, std::clamp(dc.roughness, 0.03f, 1.0f));
                 const u32 flags = (dc.blendMode == DecalBlendMode::Multiply ? 1u : 0u) | (dc.affectDynamic ? 2u : 0u) |
-                                  (settings.terrainVt && m_terrain->vt() && m_terrain->vt()->holdsDecal(e.index) ? 4u : 0u) |  // T11.2: already in the ground's pages
-                                  (settings.combatVfx && dc.pattern == DecalPattern::RadialCracks ? 8u : 0u);  // T16.3: scorch + cooling glowing radial cracks
+                                  (settings.terrainVt && m_terrain->vt() && m_terrain->vt()->holdsDecal(e.index) ? 4u : 0u) |  // already in the ground's pages
+                                  (settings.combatVfx && dc.pattern == DecalPattern::RadialCracks ? 8u : 0u);  // scorch + cooling glowing radial cracks
                 d.g.params = Vec4(dc.normalStrength, std::cos(std::clamp(dc.maxAngleDegrees, 0.0f, 89.0f) * kDegToRad), dc.edgeFade, std::bit_cast<f32>(flags));
                 decalSrc.push_back(d);
             });
@@ -1650,12 +1650,12 @@ namespace acheron::render
         // ---- per-frame asset tables (cached once per frame across all viewports) ------
         const auto& tables = m_cachedTables;
         const bool useMeshlets = settings.meshletPipeline && m_visibility.isValid() && tables.meshletSrv != kInvalidIndex &&
-                                 m_device.pipelines().get(m_visibility) != nullptr && m_device.pipelines().canUse(m_resolve[0]) && m_device.pipelines().canUse(m_resolve[1]);  // T16.6: canUse, or a first start waits 30 s for shaders nobody draws with
+                                 m_device.pipelines().get(m_visibility) != nullptr && m_device.pipelines().canUse(m_resolve[0]) && m_device.pipelines().canUse(m_resolve[1]);  // canUse, or a first start waits 30 s for shaders nobody draws with
         // Virtual shadow maps need the meshlet pipeline and primary perspective viewport;
         // secondary/orthographic viewports fall back cleanly to cascaded shadows.
         auto ready = [this](PipelineHandle h) { return h.isValid() && m_device.pipelines().get(h) != nullptr; };
         const bool vsmActive = isPrimary && !view.orthographic && settings.shadowTechnique == ShadowTechnique::Virtual && useMeshlets &&
-                               settings.shadows && ((hasSun && sunShadows) || localShadowViewSrv != kInvalidIndex) &&  // T9.9: local lights keep their shadows without a sun
+                               settings.shadows && ((hasSun && sunShadows) || localShadowViewSrv != kInvalidIndex) &&  // local lights keep their shadows without a sun
                                ready(m_vsmResetPso) && ready(m_vsmMark) && ready(m_vsmMarkLocal) && ready(m_vsmFree) && ready(m_vsmInvalidate) && ready(m_vsmAlloc) &&
                                ready(m_vsmFinalize) && ready(m_vsmCull) && ready(m_vsmClear) && ready(m_vsmRender) && ready(m_clearBuffer);
 
@@ -1669,17 +1669,17 @@ namespace acheron::render
             u32 vertexCount{ 0 };
             u32 bonePaletteSrv{ kInvalidIndex };
             u32 firstMeshlet{ 0 }, meshletCount{ 0 };
-            u32 skinCount{ 0 }, freshFrom{ 0 };  // T13.7
+            u32 skinCount{ 0 }, freshFrom{ 0 };
             u32 morphSrv{ kInvalidIndex }, morphWeightSrv{ kInvalidIndex };
-            u32 coatSrv{ kInvalidIndex };  // T13.8
+            u32 coatSrv{ kInvalidIndex };
             f32 coatLift{ 0.0f };
         };
         u32 furCoats = 0;
         std::vector<SkinJob> skinJobs;
-        std::pair<u64, u32> lastPalette{ 0, kInvalidIndex };  // T26.12
+        std::pair<u64, u32> lastPalette{ 0, kInvalidIndex };
         usize lastPaletteSize = 0;
         std::vector<f32> morphWeights;
-        std::vector<GpuInstance>& instances = m_scratch->instances;  // T15.1: kept, so that no frame touches fresh memory
+        std::vector<GpuInstance>& instances = m_scratch->instances;  // kept, so that no frame touches fresh memory
         bool usesGraphMaterial = false;  // any instance in this view shaded by a MaterialGraph?
         bool usesSssMaterial   = false;  // any instance in this view shaded with Subsurface?
         std::vector<RtInstanceDesc>& rtInstances = m_scratch->rtInstances;
@@ -1689,26 +1689,26 @@ namespace acheron::render
         const bool rtOriginChanged = isPrimary && m_prevRtOriginValid && (renderOrigin != m_prevRtOrigin);
         const bool gatherEmissive = manyLightsWanted && useMeshlets && settings.emissiveLights;
         std::vector<GpuLight> emissiveTriangles;
-        bool areaSources = false;  // T9.9: some emissive mesh shows an area light
+        bool areaSources = false;  // some emissive mesh shows an area light
         if (wantRt) rtInstances.reserve((std::min<usize>)(reg.entityCount(), kMaxRtInstances));
         // LOD selection: projected geometric error (pixels at output resolution).
         const f32 focalPx = view.orthographic
             ? static_cast<f32>((std::max)(view.height, 1u)) / (std::max)(view.orthoHeight, 0.1f)
             : static_cast<f32>((std::max)(view.height, 1u)) * 0.5f / std::tan(view.fovY * 0.5f);
         const f32 lodThreshold = (std::max)(settings.lodErrorPixels, 0.05f);
-        std::vector<Vec4> movedCasters;  // old + new bounds of shadow casters that moved (VSM invalidation); w < 0: static casters changed (T9.10)
+        std::vector<Vec4> movedCasters;  // old + new bounds of shadow casters that moved (VSM invalidation); w < 0: static casters changed
         bool movedOverflow = false;      // more changes than fit: rebuild every page
-        const bool softChanges = settings.shadowTurnSpread && !settings.deterministic;  // T16.8: tiles that arrive refresh their shadow pages in turns
+        const bool softChanges = settings.shadowTurnSpread && !settings.deterministic;  // tiles that arrive refresh their shadow pages in turns
         const auto casterChanged = [&](Vec4 sphere, bool staticLayer) {
             if (movedCasters.size() >= 8192) { movedOverflow = true; return; }
             if (staticLayer) sphere.w = -(std::max)(sphere.w, 1e-4f);
             movedCasters.push_back(sphere);
         };
         if (isPrimary) ++m_casterFrame;
-        // T11.1: tiles of the large terrain around the cameras. A tile's arrival changes the shadow pages of the clipmap
+        // Tiles of the large terrain around the cameras. A tile's arrival changes the shadow pages of the clipmap
         // levels that use its level (Terrain.hlsl); the highest one travels in the sphere's w (VsmInvalidateCS).
         const f32 terrainFocalPx = focalPx * (settings.taa && !view.orthographic ? std::clamp(settings.renderScale, 0.5f, 1.0f) : 1.0f);
-        const DVec3 groundEye = view.groundFromNear ? view.position + DVec3(view.forward * view.clear) : view.position;  // T26.15
+        const DVec3 groundEye = view.groundFromNear ? view.position + DVec3(view.forward * view.clear) : view.position;
         if (isPrimary)
         {
             m_terrain->update(scene, groundEye, terrainFocalPx, settings.largeTerrain && m_terrain->ready(useMeshlets), settings.deterministic, settings.terrainHoles,
@@ -1717,7 +1717,7 @@ namespace acheron::render
                     const Vec3 c = (m_terrain->corner() - renderOrigin + centre).toFloat();
                     casterChanged(Vec4(c, std::ceil(radius) + 65536.0f * static_cast<f32>(level + 7) + (softChanges ? kVsmSoftChange : 0.0f)), true);
                 });
-            // T15.5: the cache takes 160 KiB per page and starts over with a new size, so it changes in steps of 256 pages.
+            // The cache takes 160 KiB per page and starts over with a new size, so it changes in steps of 256 pages.
             const bool vtOn = settings.largeTerrain && settings.terrainVt && m_terrain->ready(useMeshlets) && m_terrain->store() != nullptr;
             constexpr u64 kVtPageBytes = 160ull << 10;
             const u32 vtMost = std::clamp(settings.terrainVtPages, 256u, 2048u), vtLeast = (std::min)(vtMost, 512u);
@@ -1732,20 +1732,20 @@ namespace acheron::render
                     const bool layer = settings.shadowStaticCache && settings.shadowPlantLayer;
                     casterChanged(Vec4((m_terrain->corner() - renderOrigin).toFloat() + centre, std::ceil(radius) + (layer && softChanges ? kVsmSoftChange : 0.0f)), layer);
                 });
-            m_biomes->publishTrunks(scene, view.position);  // T16.2
+            m_biomes->publishTrunks(scene, view.position);
             m_stats.biomes = m_biomes->stats();
         }
-        // T10.6: objects with an impostor turn into it at a distance; `imp` collects this view's groups and records.
+        // Objects with an impostor turn into it at a distance; `imp` collects this view's groups and records.
         const bool impostorsOn = useMeshlets && settings.impostors && !view.orthographic && m_impostors->ready() && ready(m_visibilityFade);
         detail::ImpostorFrame imp{};
         if (impostorsOn) imp = m_impostors->beginView(scene, renderOrigin, focalPx * (settings.taa ? std::clamp(settings.renderScale, 0.5f, 1.0f) : 1.0f));
         imp.cards = settings.impostorCards;
-        const bool furOn = useMeshlets && settings.fur && !view.orthographic && m_fur->ready();  // T13.3
-        const bool coatOn = useMeshlets && settings.fur && settings.furCoat && m_fur->ready();  // T13.8
+        const bool furOn = useMeshlets && settings.fur && !view.orthographic && m_fur->ready();
+        const bool coatOn = useMeshlets && settings.fur && settings.furCoat && m_fur->ready();
         if (furOn || coatOn) m_fur->beginCoats();
         if (isPrimary)
         {
-            // T13.7: there is a limit; those near the camera get strands. T13.8: they thin out towards the distance of the first one
+            // There is a limit; those near the camera get strands. they thin out towards the distance of the first one
             // without, over a coat that grows by as much. When two change places both wear nothing but the coat.
             m_furShares.clear();
             std::vector<std::pair<f32, ecs::EntityId>> found;
@@ -1768,22 +1768,22 @@ namespace acheron::render
             }
         }
         std::vector<detail::FurSystem::Source> furSources;
-        const bool clothOn = settings.cloth && m_cloth->ready();  // T13.5
-        if (isPrimary) m_cloth->evaluateLods(scene, view.position, view.deltaTime, settings.maxActiveCloths, clothOn);  // T23.2
+        const bool clothOn = settings.cloth && m_cloth->ready();
+        if (isPrimary) m_cloth->evaluateLods(scene, view.position, view.deltaTime, settings.maxActiveCloths, clothOn);
         u32 visibilityBits = 0;     // running base of each instance's meshlet visibility bits
-        // T10.3: meshes with a cluster hierarchy draw a cut of it (meshlet path, perspective views).
+        // Meshes with a cluster hierarchy draw a cut of it (meshlet path, perspective views).
         const bool clusterLodOn = useMeshlets && settings.clusterLod && !view.orthographic && tables.dagGroupSrv != kInvalidIndex &&
                                   m_device.pipelines().get(m_clusterLodSelect) != nullptr && m_device.pipelines().get(m_clearBuffer) != nullptr;
         const f32 clusterTau = (std::max)(settings.clusterLodPixels, 0.05f) / (std::max)(focalPx, 1e-3f);  // allowed error per metre of distance
-        // T16.8: plants count rendered pixels, not output ones: leaves are noise that the upscaler cannot sharpen.
+        // Plants count rendered pixels, not output ones: leaves are noise that the upscaler cannot sharpen.
         const f32 foliageTau = clusterTau * std::clamp(settings.foliageLodScale, 0.25f, 32.0f) / (settings.taa && !view.orthographic ? std::clamp(settings.renderScale, 0.5f, 1.0f) : 1.0f);
         u32 clusterInstances = 0;
         u64 clusterCutNeed = 0;
         u64 visibilityLayout = 0x9E3779B97F4A7C15ull;
-        u64 biomeLayout = visibilityLayout, biomeCasters = visibilityLayout;  // T16.8: the biomes' part, and what of it changes shadow maps
-        const usize translucentBegin = m_translucentDraws.size();  // this view's range (T8.3)
+        u64 biomeLayout = visibilityLayout, biomeCasters = visibilityLayout;  // the biomes' part, and what of it changes shadow maps
+        const usize translucentBegin = m_translucentDraws.size();  // this view's range
         lap.next("Render: instances");
-        // T15.1: first what every object needs and nothing else depends on, on several threads: lookups, matrices, bounds of
+        // First what every object needs and nothing else depends on, on several threads: lookups, matrices, bounds of
         // the pose, last frame's place. The loop behind it goes through them in order and decides the rest.
         const std::span<const ecs::EntityId> candidates = reg.candidates<MeshRendererComponent, TransformComponent>();
         std::vector<InstancePrep>& preps = m_scratch->preps;
@@ -1800,7 +1800,7 @@ namespace acheron::render
             p.mr = reg.tryGet<MeshRendererComponent>(e);
             p.t  = reg.tryGet<TransformComponent>(e);
             if (!p.mr || !p.t || !p.mr->visible || p.mr->hiddenHere) return;
-            p.mesh = m_assets.mesh(p.mr->shown ? p.mr->shown : (p.mr->garmentBody ? p.mr->garmentBody : p.mr->mesh.id));  // T23.2 / T23.3
+            p.mesh = m_assets.mesh(p.mr->shown ? p.mr->shown : (p.mr->garmentBody ? p.mr->garmentBody : p.mr->mesh.id));  // /
             if (!p.mesh) return;
             const content::MeshAsset* mesh = p.mesh;
             p.mat = m_assets.material(p.mr->materialShown ? p.mr->materialShown : p.mr->material.id);
@@ -1820,12 +1820,12 @@ namespace acheron::render
             g.material  = p.mat ? p.mat->tableIndex : 0;
             g.entityId  = e.index + 1;
             g.flags     = (p.mr->castShadows ? 1u : 0u) | ((overlay && overlay->selectedEntity == e.index + 1) ? 2u : 0u);
-            if (mesh->windHierarchy) { g.normal[2].w = -0.65f; g.flags |= 4u | 8u | 4096u; }  // T11.5: a single tree sways too
+            if (mesh->windHierarchy) { g.normal[2].w = -0.65f; g.flags |= 4u | 8u | 4096u; }  // a single tree sways too
             if (settings.translucency && p.mat && p.mat->translucent) g.flags |= 256u;  // bit8: translucent, Cull.hlsl drops it from the camera view (VB + forward)
-            // bit9: dynamic (skinned or non-static rigid body), decals skip it unless affectDynamic (T8.4)
+            // bit9: dynamic (skinned or non-static rigid body), decals skip it unless affectDynamic
             const auto* sk = reg.tryGet<SkinnedMeshComponent>(e);
             p.from = 0;
-            if (sk && sk->poseFrom != ecs::kNullEntity && !view.stage)  // T26.12
+            if (sk && sk->poseFrom != ecs::kNullEntity && !view.stage)
                 if (const SkinnedMeshComponent& other = anim::poseShown(scene, *sk); &other != sk) { p.from = sk->poseFrom.pack(); sk = &other; }
             p.sk = sk;
             if (const auto* rb = reg.tryGet<RigidBodyComponent>(e); sk || (rb && rb->bodyType != RigidBodyType::Static)) g.flags |= 512u;
@@ -1846,8 +1846,8 @@ namespace acheron::render
             if (sk && !mesh->jointBounds.empty() && !sk->skinMatrices.empty())
             {
                 const bool wantLimbs = settings.characterLod && isPrimary && p.mr->castShadows &&
-                                       (!view.orthographic && focalPx * g.sphere.w > 40.0f * (p.centre - camPos).length());  // T26.12: a small one covers a few shadow pages with or without them
-                const SkinSlice* own = nullptr;  // T26.12: the same pose again: its bounds are known
+                                       (!view.orthographic && focalPx * g.sphere.w > 40.0f * (p.centre - camPos).length());  // a small one covers a few shadow pages with or without them
+                const SkinSlice* own = nullptr;  // the same pose again: its bounds are known
                 if (sk->poseRevision != 0)
                     if (const auto it = m_skinSlices.find(p.from ? p.from : e.pack()); it != m_skinSlices.end())
                     {
@@ -1890,7 +1890,7 @@ namespace acheron::render
                     };
                     any = !balls.empty();
                     p.ball = any ? around(balls) : Vec4{};
-                    if (wantLimbs && any)  // T13.7: the same by limb
+                    if (wantLimbs && any)  // the same by limb
                     {
                         const usize n = mesh->jointBounds.size(), group = (n + p.ownLimbs.size() - 1) / p.ownLimbs.size();
                         for (usize first = 0; first < balls.size(); first += group)
@@ -1905,7 +1905,7 @@ namespace acheron::render
                 // FNV-1a over the palette: a frozen pose keeps its VSM pages cached.
                 p.poseHash = 1469598103934665603ull;
                 const std::span<const Mat4> palette = sk->poseRevision & SkinnedMeshComponent::kOnlyPose ? std::span<const Mat4>{} : std::span<const Mat4>(sk->skinMatrices);
-                if (palette.empty()) p.poseHash = hashCombine(p.poseHash, sk->poseRevision);  // T26.12: that says it already
+                if (palette.empty()) p.poseHash = hashCombine(p.poseHash, sk->poseRevision);  // that says it already
                 for (usize i = 0; i < palette.size_bytes(); i += sizeof(u64))
                 {
                     u64 word;
@@ -1940,7 +1940,7 @@ namespace acheron::render
             const u32 limbCount = p.limbCount;
             const std::span<Vec4> limbs = limbCount ? std::span<Vec4>(m_prepLimbs[index].data(), limbCount) : std::span<Vec4>();
             PrevInstance& history = m_history[e.index];
-            // T13.8: strands, a coat or some of both.
+            // Strands, a coat or some of both.
             const FurComponent* fur = (furOn || coatOn) && (g.flags & 256u) == 0u ? reg.tryGet<FurComponent>(e) : nullptr;
             if (fur && !fur->enabled) fur = nullptr;
             f32 strandShare = 0.0f, coatLift = 0.0f;
@@ -1970,7 +1970,7 @@ namespace acheron::render
             u32 skinnedOffset = kInvalidIndex;
             const bool posed = sk && mesh->skinned && !sk->skinMatrices.empty() && tables.skinWeightSrv != kInvalidIndex;
             if (isPrimary && clothOn && posed && clothReach <= 0.0f) m_cloth->add(detail::ClothSystem::Body{ sk, mesh, W, key });
-            // T13.6: weights of the mesh's morph targets, if any of them is up.
+            // Weights of the mesh's morph targets, if any of them is up.
             const bool morphed = settings.morphs && !mesh->morphs.empty() && world::morphWeights(*mesh, reg.tryGet<MorphComponent>(e), sk, morphWeights);
             if (morphed) g.sphere.w += mesh->morphReach * scale;
             if (morphed) for (Vec4& l : limbs) l.w += mesh->morphReach * scale;
@@ -1979,7 +1979,7 @@ namespace acheron::render
             i32 lodToKeep = -1;
             const auto pickLod = [&] {
                 const f32 dist = view.orthographic ? 1.0f : (std::max)((c - camPos).length() - g.sphere.w, 0.01f);
-                const f32 pxPerUnit = focalPx * scale / dist * (sk ? sk->lodNearer : 1.0f);  // T26.12
+                const f32 pxPerUnit = focalPx * scale / dist * (sk ? sk->lodNearer : 1.0f);
                 u32 fine = 0, coarse = 0;  // LOD at the threshold, and at 75 % of it (hysteresis band)
                 for (u32 l = 1; l < mesh->lods.size(); ++l)
                 {
@@ -1992,12 +1992,12 @@ namespace acheron::render
                 if (isPrimary && p.lod >= 0) lodChanged = p.lod != static_cast<i32>(lod);  // shadow pages were rendered with the old LOD
                 lodToKeep = static_cast<i32>(lod);
             };
-            // T13.7: a posed mesh has levels too. Only the vertices of the level in the main view get a pose, so other views follow it.
+            // A posed mesh has levels too. Only the vertices of the level in the main view get a pose, so other views follow it.
             const bool skinLod = settings.characterLod && settings.meshLod && posed && clothReach <= 0.0f && mesh->lods.size() > 1 && (g.flags & 256u) == 0u;
             const bool furry = strandShare > 0.0f;
             if (p.from)
             {
-                // T26.12: with the vertices of somebody else, in their level
+                // With the vertices of somebody else, in their level
                 SkinSlice& own = m_skinSlices[key];
                 own.lastFrame   = frameIdx;
                 own.paletteHash = own.writtenHash = 0;
@@ -2019,7 +2019,7 @@ namespace acheron::render
             }
             else if (skinLod && isPrimary) pickLod();
             else if (skinLod && p.lod >= 0 && p.lod < static_cast<i32>(mesh->lods.size())) lod = static_cast<u32>(p.lod);
-            if (view.stage && mr.posedAs != 0)  // T26.9: the vertices that the game's own view gave a pose this frame
+            if (view.stage && mr.posedAs != 0)  // the vertices that the game's own view gave a pose this frame
             {
                 const u32 of = static_cast<u32>(mr.posedAs & 0xFFFFFFFFu);
                 if (const auto it = m_skinSlices.find(mr.posedAs); it != m_skinSlices.end() && it->second.alloc.isValid() && it->second.lastFrame == frameIdx)
@@ -2032,7 +2032,7 @@ namespace acheron::render
                     g.sphere.w   *= 1.6f;  // arms and weapons reach further than in the pose it was made in
                 }
             }
-            if (!view.stage && !p.from && (posed || clothReach > 0.0f || morphs || coatLift > 0.0f))  // T13.5: cloth without bones also gets vertices of its own
+            if (!view.stage && !p.from && (posed || clothReach > 0.0f || morphs || coatLift > 0.0f))  // cloth without bones also gets vertices of its own
             {
                 SkinSlice& slice = p.slice ? *p.slice : m_skinSlices[key];
                 const u32 skinCount = skinLod && !furry ? (std::max)(mesh->lods[lod].vertexCount, mesh->lods[mesh->rayLod].vertexCount) : mesh->vertexCount;  // fur has its roots anywhere
@@ -2077,7 +2077,7 @@ namespace acheron::render
                         if (morphed)
                             for (const f32 w : morphWeights) h = (h ^ std::bit_cast<u32>(w)) * 1099511628211ull;
                         if (coatLift > 0.0f) h = (h ^ std::bit_cast<u32>(coatLift * fur->length)) * 1099511628211ull;
-                        // T26.12: a pose is written twice, so that last frame's places are its own, or once when it stays for some frames. Then its vertices stand.
+                        // A pose is written twice, so that last frame's places are its own, or once when it stays for some frames. Then its vertices stand.
                         const u64 holds = hashCombine(hashCombine(hashCombine(h, (u64{ lod } << 32) | skinCount), mesh->id ^ mesh->revision), (u64{ m_assets.vertexBuffer().index } << 32) | m_assets.vertexBuffer().generation);
                         const bool simple = settings.characterLod && posed && !morphed && clothReach <= 0.0f && coat.srv == kInvalidIndex && !furry;
                         if (simple && slice.writtenHash == holds && slice.still) ++m_stats.standingSkins;
@@ -2120,7 +2120,7 @@ namespace acheron::render
             const bool dagMesh = clusterLodOn && mesh->dagGroupCount > 0 && skinnedOffset == kInvalidIndex;
             if (dagMesh)
             {
-                // T10.3: the shadow cut allows 2^e m of error, e from the camera's footprint at the instance.
+                // The shadow cut allows 2^e m of error, e from the camera's footprint at the instance.
                 // Whole steps (with hysteresis) keep it fixed while the camera moves, so cached shadow pages stay valid.
                 const f32 dist = (std::max)((c - camPos).length() - g.sphere.w, 1e-3f);
                 const f32 footprint = dist * (g.flags & 4u ? foliageTau : clusterTau);
@@ -2135,7 +2135,7 @@ namespace acheron::render
                 {
                     lodChanged = p.lod >= 0 && p.lod != shadowExp + 128;
                     lodToKeep = shadowExp + 128;
-                    // T10.5: pages that came or went change the shadow cut where it allows less error than they hold.
+                    // Pages that came or went change the shadow cut where it allows less error than they hold.
                     if (mesh->clusterPages && mr.castShadows)
                     {
                         const f32 allowed = std::exp2(static_cast<f32>(shadowExp)) / (std::max)(scale, 1e-6f);
@@ -2155,15 +2155,15 @@ namespace acheron::render
             const bool known = p.known, wasMover = known && history.mover;  // read before the primary view writes its own
             if (isPrimary)
             {
-                // T9.10: a caster counts as a mover until it kept still for kMoverFrames; the static shadow layer holds the others.
+                // A caster counts as a mover until it kept still for kMoverFrames; the static shadow layer holds the others.
                 const bool worldMoved = p.worldMoved;
                 const u32 movedFrame  = worldMoved || poseMoved ? m_casterFrame : known ? history.movedFrame : 0u;
                 const bool mover      = worldMoved || poseMoved || (wasMover && m_casterFrame - movedFrame < kMoverFrames);
-                if (mover) g.flags |= (g.flags & 4u) != 0u ? 4096u | 512u : 4096u;  // bit12 (kInstanceMover); 512 tells a tree that travels from one that only sways (T16.8)
+                if (mover) g.flags |= (g.flags & 4u) != 0u ? 4096u | 512u : 4096u;  // bit12 (kInstanceMover); 512 tells a tree that travels from one that only sways
                 const bool trackStaticTransition = settings.shadowStaticCache || (!vsmActive && settings.cascadeCache);
                 SkinSlice* slice = nullptr;
                 if (limbCount > 0 && skinnedOffset != kInvalidIndex) slice = p.slice ? p.slice : &m_skinSlices[key];
-                // T16.5: moving cloth names its meshlets instead of the space it could reach: the GPU knows where they are (VsmChangedSphere).
+                // Moving cloth names its meshlets instead of the space it could reach: the GPU knows where they are (VsmChangedSphere).
                 bool pieces = false;
                 if (clothReach > 0.0f && skinnedOffset != kInvalidIndex)
                 {
@@ -2178,7 +2178,7 @@ namespace acheron::render
                             casterChanged(Vec4(std::bit_cast<f32>(bounds + i), std::bit_cast<f32>(instIdx), 0.0f, std::numeric_limits<f32>::infinity()), false);
                     }
                 }
-                if (slice)  // T13.7: only the pages the limbs left and came to
+                if (slice)  // only the pages the limbs left and came to
                 {
                     if (!pieces && (worldMoved || poseMoved || lodChanged || (trackStaticTransition && mover != wasMover)))
                     {
@@ -2196,7 +2196,7 @@ namespace acheron::render
                 }
                 if (!slice && !pieces && mr.castShadows && (worldMoved || poseMoved || lodChanged || (trackStaticTransition && mover != wasMover)))
                 {
-                    // T16.8: only another level of detail: the pages at hand keep the shadow of the last one, finer pages nearer to the camera are new ones.
+                    // Only another level of detail: the pages at hand keep the shadow of the last one, finer pages nearer to the camera are new ones.
                     const bool detailOnly = softChanges && settings.shadowStaticCache && lodChanged && !worldMoved && !poseMoved && !mover && !wasMover;
                     if (!detailOnly) casterChanged(g.sphere, !mover || (!wasMover && !worldMoved));
                 }
@@ -2211,7 +2211,7 @@ namespace acheron::render
             }
             else if (wasMover)
             {
-                g.flags |= 4096u;  // T17.3: secondary viewports share the primary view's mover classification
+                g.flags |= 4096u;  // secondary viewports share the primary view's mover classification
             }
             if (impostorsOn && mr.impostor && mat && (g.flags & (8u | 256u | 4096u)) == 0u && (isPrimary || !wasMover))
             {
@@ -2305,10 +2305,10 @@ namespace acheron::render
             }
         });
 
-        // ---- T7.4 swept-heightfield terrain sun shadow: horizon tan map of the largest terrain ----
+        // ---- swept-heightfield terrain sun shadow: horizon tan map of the largest terrain ----
         const TerrainComponent* largestTerrain = nullptr;  // primary view only
         Mat4 largestTerrainWorld{};
-        const bool hasLargeTerrain = isPrimary && m_terrain->store() && !m_terrain->coarseHeights().empty();  // T11.1: takes precedence
+        const bool hasLargeTerrain = isPrimary && m_terrain->store() && !m_terrain->coarseHeights().empty();  // takes precedence
         const auto terrainHeights = [&] { return hasLargeTerrain ? TerrainHeights(*m_terrain) : TerrainHeights(*largestTerrain, largestTerrainWorld); };
         if (isPrimary)
         {
@@ -2391,7 +2391,7 @@ namespace acheron::render
             m_stats.terrainHorizonShadow = m_horizonValid;
         }
 
-        // ---- T9.5 terrain sky visibility: sky light past the last DDGI cascade ---------------------
+        // ---- Terrain sky visibility: sky light past the last DDGI cascade ---------------------
         // Per texel of the largest terrain: the share of the cosine-weighted sky dome the surrounding terrain
         // leaves visible, relative to the open slope (SkyIrradianceAt in WorldShared.hlsli). Sky view factor
         // from horizon angles: Dozier & Frew, "Rapid calculation of terrain parameters for radiation modeling
@@ -2480,7 +2480,7 @@ namespace acheron::render
             packRows(w, g.prevWorld);
             g.normal[0] = { I._11, I._12, I._13, std::bit_cast<f32>(visibilityBits) };
             g.normal[1] = { I._21, I._22, I._23, 0 };
-            g.normal[2] = { I._31, I._32, I._33, wind };  // T11.5: negative = a tree
+            g.normal[2] = { I._31, I._32, I._33, wind };  // negative = a tree
             visibilityBits += mesh.maxMeshletCount;
             g.sphere    = sphere;
             g.material  = mat ? mat->tableIndex : 0;
@@ -2528,7 +2528,7 @@ namespace acheron::render
             instances.push_back(g);
         };
 
-        // ---- T11.3: species placed on the large terrain ------------------------------------
+        // ---- Species placed on the large terrain ------------------------------------
         if (settings.biomes && m_biomes->active() && !view.orthographic)
         {
             m_biomes->beginView(imp, *m_impostors, renderOrigin);
@@ -2539,7 +2539,7 @@ namespace acheron::render
             for (usize i = 0; i < species.size(); ++i)
             {
                 const auto& s = species[i];
-                for (u32 part = 0; part < s.parts; ++part)  // T16.8: bark, leaves, ... in the same places
+                for (u32 part = 0; part < s.parts; ++part)  // bark, leaves, ... in the same places
                 {
                 const content::MeshAsset* mesh = m_assets.mesh(part ? s.more[part - 1].mesh : s.mesh);
                 if (!mesh) continue;
@@ -2575,7 +2575,7 @@ namespace acheron::render
             const Vec3 foliageOrigin = rel(fc.instanceOrigin);
             if (const detail::FoliageSet* set = impostorsOn && fc.impostor ? m_impostors->foliage(e.pack()) : nullptr; set && set->spheres.size() == fc.instanceWorlds.size())
             {
-                // T10.6: meshes only up to the swap distance (everywhere while cascades draw the shadows), in slots
+                // Meshes only up to the swap distance (everywhere while cascades draw the shadows), in slots
                 // that keep their index, so walking through a forest does not reset the occlusion history.
                 auto& slotsPtr = vp.foliageSlots[e.pack()];
                 if (!slotsPtr) slotsPtr = std::make_shared<detail::FoliageSlots>();
@@ -2632,7 +2632,7 @@ namespace acheron::render
             }
             for (usize fi = 0; fi < fc.instanceWorlds.size(); ++fi)
             {
-                const Vec3 pos = fc.instanceWorlds[fi].getTranslation() + foliageOrigin;  // T10.1: relative to the render origin
+                const Vec3 pos = fc.instanceWorlds[fi].getTranslation() + foliageOrigin;  // relative to the render origin
                 const Mat4 w = fc.instanceWorlds[fi].withTranslation(pos);
                 if (!view.orthographic && (pos - camPos).lengthSq() > cullD2) continue;
                 const auto& M = w.m;
@@ -2652,7 +2652,7 @@ namespace acheron::render
             if (mat && mat->shadingModel == content::ShadingModel::Subsurface && mat->subsurfaceRadius > 1e-4f) usesSssMaterial = true;
                 g.entityId = e.index + 1;
                 g.flags    = (fc.castShadows ? 1u : 0u) | 4u | 8u;  // bit2=foliage wind, bit3=skip cone cull
-                if (fc.windStrength != 0.0f) g.flags |= 4096u;      // sways: not in the static shadow layer (T9.10)
+                if (fc.windStrength != 0.0f) g.flags |= 4096u;      // sways: not in the static shadow layer
                 const Vec3 c = w.transformPoint(mesh->sphere.xyz());
                 g.sphere = Vec4(c, mesh->sphere.w * (std::max)({ sx, sy, sz }));
                 visibilityLayout = hashCombine(visibilityLayout, e.pack() ^ (fi * 2654435761ull) ^ (fc.windStrength != 0.0f ? 1ull << 63 : 0u));
@@ -2677,7 +2677,7 @@ namespace acheron::render
             m_stats.impostorObjects = imp.records();
         }
 
-        // T11.1: the ray meshes of the large terrain follow the drawn instances: ray hits find them, no draw does.
+        // The ray meshes of the large terrain follow the drawn instances: ray hits find them, no draw does.
         const usize drawnInstances = instances.size();
         if (isPrimary && wantRt && m_terrain->store()) m_terrain->updateRays(view.position, settings.deterministic);
         if (settings.largeTerrain && rtUsed)
@@ -2706,7 +2706,7 @@ namespace acheron::render
         instances.resize(drawnInstances);
         if (isPrimary)
         {
-            // T17.3: static caster changes recorded once on the primary view, consumed by all viewports' cascade caches.
+            // Static caster changes recorded once on the primary view, consumed by all viewports' cascade caches.
             m_frameStaticChanges.clear();
             m_frameStaticOverflow = movedOverflow;
             for (const Vec4& s : movedCasters)
@@ -2714,7 +2714,7 @@ namespace acheron::render
                 if (s.w < 0.0f)
                 {
                     f32 r = -s.w;
-                    if (r >= 65536.0f) r = std::fmod(r, 65536.0f);  // T11.1 terrain level packing
+                    if (r >= 65536.0f) r = std::fmod(r, 65536.0f);  // terrain level packing
                     m_frameStaticChanges.push_back(Vec4(s.x, s.y, s.z, r));
                 }
             }
@@ -2778,7 +2778,7 @@ namespace acheron::render
             m_stats.renderHeight      = height;
             m_stats.activeRenderScale = scale;
         }
-        // T14.7: output-resolution history stays valid across dynamic resolution steps; legacy TAAU
+        // output-resolution history stays valid across dynamic resolution steps; legacy TAAU
         // resets on scale change to preserve bit-exact behaviour.
         if (settings.legacyTaau && std::abs(scale - vp.lastRenderScale) > 1e-4f) vp.historyValid = false;
         vp.lastRenderScale = scale;
@@ -2798,7 +2798,7 @@ namespace acheron::render
             projJ.m._31 += jx;
             projJ.m._32 += jy;
         }
-        // T10.1: the caller's rotation, translation rebuilt from the double camera position relative to the render origin.
+        // The caller's rotation, translation rebuilt from the double camera position relative to the render origin.
         const Mat4 viewRot  = view.view.withTranslation({ 0, 0, 0 });
         const Mat4 viewMat  = viewRot.withTranslation(viewRot.transformVector(-camPos));
         const Mat4 viewProjNoJitter = viewMat * view.projection;
@@ -2817,7 +2817,7 @@ namespace acheron::render
                      std::clamp(settings.shortRangeGiSteps, 2u, 64u) << 15 | std::clamp(settings.cloudSteps, 16u, 192u) << 22;
         CullCB cull{};
         extractPlanes(viewProjNoJitter, &cull.planes[0]);
-        for (const auto& t : imp.biomeTiles)  // T11.3: the tiles in sight; 2% for the wind
+        for (const auto& t : imp.biomeTiles)  // the tiles in sight; 2% for the wind
         {
             bool inside = true;
             for (u32 p = 0; p < 6 && inside; ++p) inside = Vec3::dot(cull.planes[p].xyz(), t.center) + cull.planes[p].w >= -t.radius * 1.02f;
@@ -2826,7 +2826,7 @@ namespace acheron::render
         cull.viewCount = 1 + cascadeCount;
 
         f32 splits[kMaxCascades]{};
-        // T17.3: per-cascade caching plan (populated when cascadeCount > 0 && cascadeCacheOn).
+        // per-cascade caching plan (populated when cascadeCount > 0 && cascadeCacheOn).
         constexpr u32 kCullShadowOnly  = 1u;
         constexpr u32 kCullSkip        = 2u;
         constexpr u32 kCullSubTexel    = 4u;
@@ -2921,7 +2921,7 @@ namespace acheron::render
 
                     // Texel snapping: move the projection so the world origin lands on a texel corner.
                     const Mat4 vpRaw = lightView * lightProj;
-                    // T10.1: the absolute world origin, in double (it is -renderOrigin in the relative frame).
+                    // The absolute world origin, in double (it is -renderOrigin in the relative frame).
                     const auto& V = vpRaw.m;
                     const DVec3 o = -renderOrigin;
                     const f64 ox0 = o.x * V._11 + o.y * V._21 + o.z * V._31 + V._41, oy0 = o.x * V._12 + o.y * V._22 + o.z * V._32 + V._42;
@@ -2942,7 +2942,7 @@ namespace acheron::render
             }
             else
             {
-                // T17.3: texel-snapped double-precision cascade caching with 1-per-frame far-cascade scroll
+                // texel-snapped double-precision cascade caching with 1-per-frame far-cascade scroll
                 // and dirty-rect dynamic mover composition over a persistent static atlas.
                 if (!vp.cascadeAtlas.isValid() || vp.cascadeAtlasRes != res || vp.cascadeCacheCount != cascadeCount)
                 {
@@ -3126,7 +3126,7 @@ namespace acheron::render
 
                 // Compute conservative per-cascade dirty rects of all dynamic shadow casters (movers, skinned, wind foliage)
                 // and count static shadow casters so we only copy static depth when it beats re-rendering static geometry.
-                const f32 treeWindZ = (std::max)(settings.treeWind ? std::clamp(env.cloudWindSpeed / 12.0f, 0.0f, 3.0f) : 0.0f, m_air->pushes() ? 2.5f : 0.0f);  // T26.3: kAirMostLean
+                const f32 treeWindZ = (std::max)(settings.treeWind ? std::clamp(env.cloudWindSpeed / 12.0f, 0.0f, 3.0f) : 0.0f, m_air->pushes() ? 2.5f : 0.0f);  // kAirMostLean
                 const f32 parted = m_air->bodies() ? 0.66f : 0.0f;
                 u32 staticCasterCount = terrainCasts ? 1000u : 0u;
                 for (const GpuInstance& g : instances)
@@ -3316,12 +3316,11 @@ namespace acheron::render
         }
         if (isPrimary) m_stats.cascades = cascadeCount;
 
-        // T11.1
         detail::TerrainFrame terrain{};
         detail::GroundDeform::Frame deform{};
         if (settings.largeTerrain && m_terrain->ready(useMeshlets))
         {
-            if (settings.groundDeform && useMeshlets && !view.orthographic)  // T11.6
+            if (settings.groundDeform && useMeshlets && !view.orthographic)
                 deform = m_deform->beginView(scene, *m_terrain, viewportId, isPrimary, view.position, renderOrigin, settings.surfaceLayers ? (std::max)(settings.snowAmount, weather.snowCover) : 0.0f, std::clamp(view.deltaTime, 0.0f, 0.25f));
             terrain = m_terrain->beginView(viewportId, groundEye, renderOrigin, terrainFocalPx, &cull.planes[0], view.cameraCut || settings.deterministic, view.deltaTime, deform.viewSrv);
             deform.active = deform.active && terrain.active;
@@ -3329,16 +3328,16 @@ namespace acheron::render
         if (isPrimary) m_stats.groundStamps = deform.active ? m_deform->stamps() : 0u;
         if (isPrimary) m_stats.terrain = m_terrain->stats();
         cb.terrainSrv[0] = terrain.active ? terrain.viewSrv : kInvalidIndex;
-        cb.terrainSrv[1] = terrain.active && m_terrain->vt() ? m_terrain->vt()->viewSrv(renderOrigin) : kInvalidIndex;  // T11.2
+        cb.terrainSrv[1] = terrain.active && m_terrain->vt() ? m_terrain->vt()->viewSrv(renderOrigin) : kInvalidIndex;
         cb.terrainSrv[2] = kInvalidIndex;
-        cb.terrainSrv[3] = imp.biomeRecordSrv;  // T11.3
+        cb.terrainSrv[3] = imp.biomeRecordSrv;
         const std::span<const u8> cullBytes{ reinterpret_cast<const u8*>(&cull), sizeof(cull) };
 
         const u32 instanceCount = (std::max)(static_cast<u32>(instances.size()), 1u);
         cull.instanceCount = static_cast<u32>(instances.size());
         cull.maxPerView    = instanceCount;
 
-        // T10.3: per-viewport cut table (16 B per instance) and cut list (16 header uints + entries). They
+        // per-viewport cut table (16 B per instance) and cut list (16 header uints + entries). They
         // are persistent so their SRVs can sit in the view constants that every meshlet shader reads.
         const bool clusterLodActive = clusterLodOn && clusterInstances > 0;
         if (isPrimary)
@@ -3398,7 +3397,7 @@ namespace acheron::render
         const f32 shaderTime = scene.playTime() > 0.0 ? static_cast<f32>(scene.playTime()) : m_animTime;
         cb.cameraPos         = Vec4(camPos, shaderTime);
         {
-            // T10.1: shader patterns tied to absolute positions use rel + worldTile (4096 m periodic), the foliage wind
+            // Shader patterns tied to absolute positions use rel + worldTile (4096 m periodic), the foliage wind
             // phase gets the origin's share (ApplyFoliageWind), fog noise the origin in noise cells (64^3 tile = 4 cells).
             const auto wrap = [](f64 v, f64 p) { return static_cast<f32>(v - p * std::floor(v / p)); };
             cb.worldTile = Vec4(wrap(renderOrigin.x, 4096.0), wrap(renderOrigin.y, 4096.0), wrap(renderOrigin.z, 4096.0),
@@ -3410,10 +3409,10 @@ namespace acheron::render
         }
         cb.cameraForward     = Vec4(view.forward.normalized(), view.nearPlane);
         const f32 windHeading = env.cloudWindHeading * kDegToRad, windStrength = std::clamp(env.cloudWindSpeed / 12.0f, 0.0f, 3.0f);
-        cb.treeWind = Vec4(std::cos(windHeading), std::sin(windHeading), settings.treeWind ? windStrength : 0.0f, (std::max)(view.clear, 0.0f));  // T11.5, T25.7
-        m_air->fillView(cb);  // T26.3
+        cb.treeWind = Vec4(std::cos(windHeading), std::sin(windHeading), settings.treeWind ? windStrength : 0.0f, (std::max)(view.clear, 0.0f));
+        m_air->fillView(cb);
         if (isPrimary && settings.sharedAir) m_air->addPass(graph, cb);
-        // T11.4: grass grows on the large terrain, so it follows its view.
+        // Grass grows on the large terrain, so it follows its view.
         detail::GrassSystem::Frame grass{};
         if (settings.grass && useMeshlets && terrain.active && !view.orthographic)
         {
@@ -3423,7 +3422,6 @@ namespace acheron::render
         }
         if (isPrimary) m_stats.grass = grass.active ? m_grass->stats() : GrassStats{};
         cb.grassSrv[0] = grass.active ? grass.viewSrv : kInvalidIndex;
-        // T13.3
         detail::FurSystem::Frame fur{};
         if (furOn || coatOn)
             fur = m_fur->beginView(furSources, viewportId, isPrimary, settings.deterministic, view.cameraCut, viewProj, view.projection.m._22, width, height, std::clamp(settings.furMinPixels, 0.1f, 4.0f), shaderTime, view.deltaTime, renderOrigin, settings.furSimulation,
@@ -3463,7 +3461,7 @@ namespace acheron::render
         cb.reflFactorUav     = kInvalidIndex;
         cb.ltcMatrixSrv      = m_device.get(m_ltcMatrix).srv;
         cb.ltcMagnitudeSrv   = m_device.get(m_ltcMagnitude).srv;
-        cb.shadingTileSrv    = kInvalidIndex;  // T15.4
+        cb.shadingTileSrv    = kInvalidIndex;
         if (areaSources) cb.manyLightFlags |= 4u;
         if (!areaLightIndex.empty()) cb.manyLightFlags |= 8u;
         cb.decalSrv          = decalSrv;
@@ -3475,7 +3473,7 @@ namespace acheron::render
         cb.surfaceLayers     = settings.surfaceLayers
             ? Vec4{ (std::max)(settings.snowAmount, weather.snowCover), (std::max)(settings.dustAmount, weather.dustCover), settings.mossAmount, settings.detailStrength }
             : Vec4{ 0.0f, 0.0f, 0.0f, 0.0f };
-        // ---- T26.1 ----
+        // ---- ----
         cb.coverTint = Vec4(weather.dustCover > 0.0f ? weather.dustColor : Vec3{ 0.42f, 0.36f, 0.28f }, weather.snowCover > 0.0f || weather.dustCover > 0.0f ? 1.0f : 0.0f);
         cb.flash = Vec4(0.0f, 0.0f, 0.0f, 0.0f);
         cb.flashColor = Vec4(0.0f, 0.0f, 0.0f, 0.0f);
@@ -3552,22 +3550,22 @@ namespace acheron::render
             m_ddgiReset = true;
         }
         // The probe grids follow the primary camera in whole-cell steps (toroidal storage, see
-        // DdgiCommon.hlsli); every other viewport reuses the primary grids. T9.5: cascade c has the same
+        // DdgiCommon.hlsli); every other viewport reuses the primary grids. cascade c has the same
         // probe dims at 3^c times the spacing, so it always contains cascade c - 1 with a margin.
         const u32 ddgiCascades = settings.ddgiCascades ? kDdgiMaxCascades : 1u;
         f32 cascadeSpacing = ddgiSpacing;
-        const DVec3 middle = view.position + DVec3(view.forward * view.clear);  // T25.7
+        const DVec3 middle = view.position + DVec3(view.forward * view.clear);
         for (u32 c = 0; c < kDdgiMaxCascades; ++c, cascadeSpacing *= 3.0f)
         {
             const i32 dims[3] = { static_cast<i32>(kDdgiDimX), static_cast<i32>(kDdgiDimY), static_cast<i32>(kDdgiDimZ) };
             auto& cell = m_ddgiCascade[c].cell;
             if (isPrimary)
             {
-                cell = { static_cast<i32>(std::floor(middle.x / cascadeSpacing)) - dims[0] / 2,  // T10.1: absolute, in double
+                cell = { static_cast<i32>(std::floor(middle.x / cascadeSpacing)) - dims[0] / 2,  // absolute, in double
                          static_cast<i32>(std::floor(middle.y / cascadeSpacing)) - 2,
                          static_cast<i32>(std::floor(middle.z / cascadeSpacing)) - dims[2] / 2 };
             }
-            const Vec3 origin = rel(DVec3(cell[0], cell[1], cell[2]) * static_cast<f64>(cascadeSpacing));  // T10.1: world-anchored grid, uploaded relative
+            const Vec3 origin = rel(DVec3(cell[0], cell[1], cell[2]) * static_cast<f64>(cascadeSpacing));  // world-anchored grid, uploaded relative
             cb.ddgiCascadeOrigin[c] = Vec4(origin, cascadeSpacing);
             for (int k = 0; k < 3; ++k) cb.ddgiCascadeScroll[c][k] = ((cell[k] % dims[k]) + dims[k]) % dims[k];
             if (isPrimary)
@@ -3595,7 +3593,7 @@ namespace acheron::render
         cb.rtReflectionStrength  = std::clamp(settings.rtReflectionStrength, 0.0f, 1.0f);
         cb.terrainHorizonSrv     = m_horizonValid && settings.terrainHorizonShadow ? m_device.get(m_horizonTex).srv : kInvalidIndex;
         cb.terrainHorizon        = Vec4(static_cast<f32>(m_horizonPlacement.x - renderOrigin.x), static_cast<f32>(m_horizonPlacement.y - renderOrigin.z), m_horizonPlacement.z, m_horizonPlacement.w);
-        // T9.5: occludes the sky light past the last DDGI cascade (only maintained while cascades are on)
+        // Occludes the sky light past the last DDGI cascade (only maintained while cascades are on)
         cb.terrainSkyVisSrv      = m_skyVisValid && settings.ddgi && settings.ddgiCascades ? m_device.get(m_skyVisTex).srv : kInvalidIndex;
         cb.terrainSkyVis         = Vec4(static_cast<f32>(m_skyVisPlacement.x - renderOrigin.x), static_cast<f32>(m_skyVisPlacement.y - renderOrigin.z), m_skyVisPlacement.z, m_skyVisPlacement.w);
 
@@ -3604,7 +3602,7 @@ namespace acheron::render
             m_atmosphere->setCloudShadowFar(settings.cloudShadowFar);
             m_atmosphere->setFogQuality(settings.fogQuality);
             m_atmosphere->setFogAmortize(settings.fogTemporalAmortize);
-            // T7.5/T19.4: adaptive queue for the async atmosphere passes. The coverage rule only
+            // Adaptive queue for the async atmosphere passes. The coverage rule only
             // sees the meshlet path (its visibility pass counts the geometry). In the forward path
             // the atmosphere passes are declared after every graphics pass, so their cross-queue
             // join can never overlap anything and async is a pure loss there (measured on the
@@ -3627,7 +3625,7 @@ namespace acheron::render
                 // aerial perspective out to the horizon distance sqrt(2 R h): 32 km up to ~80 m, ~390 km at 12 km
                 cb.atmoParams.w = std::clamp(std::sqrt(2.0f * cb.atmoParams.x * cb.atmoParams.z), cb.atmoParams.w, 1000.0f);
             }
-            // T7.9: local fog volumes (world -> unit box/sphere), and the tiling noise texture
+            // Local fog volumes (world -> unit box/sphere), and the tiling noise texture
             cb.fogVolumeCount = 0;
             cb.fogNoiseSrv    = settings.fogNoiseTexture ? m_atmosphere->fogNoiseSrv() : kInvalidIndex;
             if (settings.fogVolumes && (cb.atmoFlags & detail::kAtmoFogVolume) != 0u)
@@ -3665,7 +3663,7 @@ namespace acheron::render
 
         // ---- virtual shadow map frame setup ---------------------------------------------------
         bool vsmReset = false;
-        u32 vsmTurned = 0;  // T16.5: bit per level that shows a new direction from this frame on
+        u32 vsmTurned = 0;  // bit per level that shows a new direction from this frame on
         u32 vsmMovedSrv = kInvalidIndex;
         if (vsmActive)
         {
@@ -3676,7 +3674,7 @@ namespace acheron::render
             // 0.08 degrees off (the moon, whose shadows are faint: 0.16), then its pages are rendered again.
             const Vec3 sunNow = sunLevels ? (-sunDir).normalized() : Vec3(0, -1, 0);  // direction the light travels
             const f64 coarsePage = static_cast<f64>(kVsmLevel0Extent) * static_cast<f64>(1u << (kVsmLevels - 1)) / 128.0;
-            // T10.1: light space in double; shaders see it minus an anchor (xy whole coarsest-level pages, z the
+            // Light space in double; shaders see it minus an anchor (xy whole coarsest-level pages, z the
             // snapped depth centre), and add the anchor back as integer pages (VsmCommon.hlsli), so tags stay absolute.
             struct LightSpace { Mat4 matrix; Vec4 camera; DVec3 anchor; f32 zCenter; i32 pageX, pageY; };
             const auto lightSpace = [&](const Vec3& dir, const DVec3* sharedAnchor, f32 lastCenter) {
@@ -3698,7 +3696,7 @@ namespace acheron::render
             const f32 off = Vec3::dot(m_vsmLightDir, sunNow);
             const bool turn = off < (cb.trueSun.w > 0.5f && settings.shadowTurnSpread ? 0.999996f : 0.999999f), forget = m_vsmNeedsReset || sunLevels != m_vsmSunLevels;
             bool turnedNow = false;  // the newest direction is another one than in the last frame
-            // T16.5: that was a hitch several times a second under a moving sun. The levels take turns instead, unless the sun jumped (0.3 degrees).
+            // That was a hitch several times a second under a moving sun. The levels take turns instead, unless the sun jumped (0.3 degrees).
             const bool spread = settings.shadowTurnSpread && settings.cameraRelative && !forget && off > 0.999986f;
             if (forget || (turn && !spread))
             {
@@ -3826,7 +3824,7 @@ namespace acheron::render
                     }
                     cmd.uavBarrier(ctx.buffer(d.verts).resource.Get());
                 });
-            if (clothOn)  // T13.5
+            if (clothOn)
                 m_cloth->addPass(graph, cb, vertices, shaderTime, view.deltaTime, renderOrigin, view.cameraCut, Vec2(cb.treeWind.x, cb.treeWind.y), std::clamp(env.cloudWindSpeed, 0.0f, 36.0f));
             struct BoundsData { RGBuffer verts; };
             graph.addPass<BoundsData>("Skinned Bounds", RGQueue::Graphics,
@@ -3864,7 +3862,7 @@ namespace acheron::render
         // ---- 0. DXR 1.1 BLAS/TLAS + DDGI Global Illumination (once per frame on primary viewport) ----
         const bool ddgiReady = m_rt && m_rt->isSupported() && ready(m_ddgiTrace) && ready(m_ddgiUpdateIrr) && ready(m_ddgiUpdateVis);
         const bool rtReflReady = m_rt && m_rt->isSupported() && ready(m_rtReflectTrace) && ready(m_rtReflectDenoise);
-        // T14.1 + T14.2: GPU particle simulation, depth-buffer collisions, 3D curl/vortex, events,
+        // GPU particle simulation, depth-buffer collisions, 3D curl/vortex, events,
         // top-N particle lights (before LightGrid & Light Clusters), and froxel fog splatting.
         const bool litViewEarly = settings.debugView == DebugView::Lit;
         RGTexture prevSceneDepthNode{};
@@ -3918,7 +3916,7 @@ namespace acheron::render
         }
         const ParticleFrame& particleFrame = m_frameParticleFrame;
 
-        // T9.7: the light grid is per view (camera-centred) and must exist before anything shades a ray hit.
+        // The light grid is per view (camera-centred) and must exist before anything shades a ray hit.
         m_frameLightGrid = {};
         m_frameLightList = {};
         const auto declareLightGrid = [&] {
@@ -3928,7 +3926,7 @@ namespace acheron::render
             m_frameLightList = lg.list;
             cb.manyLightFlags |= 2u;
         };
-        if (!isPrimary && (m_frameRoofs[0].isValid() || m_frameRoofs[1].isValid()))  // T7.7: the map around the main camera; outside it every place is wet
+        if (!isPrimary && (m_frameRoofs[0].isValid() || m_frameRoofs[1].isValid()))  // the map around the main camera; outside it every place is wet
         {
             const DVec3 shift = m_rainOcclOrigin - renderOrigin;
             const Vec4 bounds(m_rainOcclBounds.x + static_cast<f32>(shift.x), m_rainOcclBounds.y + static_cast<f32>(shift.z), m_rainOcclBounds.z, m_rainOcclBounds.w + static_cast<f32>(shift.y));
@@ -3942,8 +3940,8 @@ namespace acheron::render
             m_frameDdgiProbe = {};
             m_frameRoofs[0] = m_frameRoofs[1] = {};
             m_roofsSrv[0] = m_roofsSrv[1] = kInvalidIndex;
-            // T7.7 Slice 3: 512^2 top-down snapped rain occlusion depth map (dirty-updated only when needed).
-            // T26.1: a second one without plants and those who move, for snow and dust: a tree is no roof for its own branches, and nobody
+            // Slice 3: 512^2 top-down snapped rain occlusion depth map (dirty-updated only when needed).
+            // A second one without plants and those who move, for snow and dust: a tree is no roof for its own branches, and nobody
             // takes the snow away from where they stand.
             for (u32 which = 0; which < 2 && m_weather && weather.active; ++which)
             {
@@ -4026,7 +4024,7 @@ namespace acheron::render
                 const bool resetDdgi = m_ddgiReset;
                 m_ddgiReset = false;
 
-                // T9.4 probe relocation + classification. Turning it on (or any atlas reset) restarts
+                // Probe relocation + classification. Turning it on (or any atlas reset) restarts
                 // every probe at its grid point, active; the converge frames then trace all probes.
                 const bool relocation = settings.ddgiProbeRelocation && ready(m_ddgiProbeUpdate);
                 if (relocation && !m_ddgiRelocationLast) m_ddgiProbeReset = true;
@@ -4039,7 +4037,7 @@ namespace acheron::render
 
                 // Probe budget: run every probe for a short while after a reset or a change in the
                 // instance set, then refresh each cascade round-robin (1/stride of its probes per frame).
-                // Moving objects and lights still propagate, at `stride` frames per probe. T9.5: far cascades
+                // Moving objects and lights still propagate, at `stride` frames per probe. far cascades
                 // cover slow, distant light, so they refresh 2x / 4x / 8x less often than the base volume.
                 constexpr u32 kDdgiProbeStride[kDdgiMaxCascades] = { 4, 8, 16, 32 };
                 const auto probeStride = [&](u32 c) { return (std::max)(1u, static_cast<u32>(std::lround(static_cast<f32>(kDdgiProbeStride[c]) / std::clamp(settings.ddgiRate, 0.25f, 4.0f)))); };
@@ -4069,7 +4067,7 @@ namespace acheron::render
                 if (m_ddgiFarBoost > 0) --m_ddgiFarBoost;
 
                 // Pass A: trace 64 rays per probe with inline RayQuery (multi-bounce reads previous irr/vis).
-                // T9.4: sleeping probes trace 32 rays, off probes only their 16 fixed rays.
+                // Sleeping probes trace 32 rays, off probes only their 16 fixed rays.
                 WorldViewCB traceCb = cb;
                 traceCb.ddgiDims[3] = resetDdgi ? 4u : 5u;  // bit0=prev ddgi valid for bounce, bit2=tlas valid
                 struct DdgiTraceData { RGBuffer tlas, rays, probe, lightGrid, lightList; RGTexture prevIrr, prevVis; };
@@ -4145,7 +4143,7 @@ namespace acheron::render
                 m_frameDdgiIrr      = du.irr;
                 m_frameDdgiVis      = du.vis;
 
-                // Pass C (T9.4): relocate + classify the probes traced this frame, then copy the probe
+                // Pass C: relocate + classify the probes traced this frame, then copy the probe
                 // data to this frame slot's readback (stats + probe debug view, read kMaxFramesInFlight later).
                 if (relocation)
                 {
@@ -4204,7 +4202,7 @@ namespace acheron::render
                 m_stats.ddgiCascades = ddgiCascades;
                 m_stats.ddgiProbes  = kDdgiProbes * ddgiCascades;
                 m_stats.ddgiProbesUpdated = probesTraced;
-                // T9.4 ray budget: states from the last readback (a few frames old), scaled to this frame's probes.
+                // Ray budget: states from the last readback (a few frames old), scaled to this frame's probes.
                 m_stats.ddgiRelocationActive = relocation;
                 m_stats.ddgiRaysPerFrameFull = probesTraced * kDdgiRaysPerProbe;
                 u32 total[4]{};
@@ -4264,9 +4262,9 @@ namespace acheron::render
             instBits = graph.importBuffer(vp.instanceVisibility);
         }
         const u32 occlusionRegion = kMaxViews;  // command-buffer region (and count slot) of phase 2
-        const u32 fadeRegion      = kMaxViews + 1;  // T10.6: instances cross-fading into their impostor
+        const u32 fadeRegion      = kMaxViews + 1;  // instances cross-fading into their impostor
 
-        // T8.6 forward binning: the cull splits the camera list per shading permutation (kFwdBins regions
+        // Forward binning: the cull splits the camera list per shading permutation (kFwdBins regions
         // after the kMaxViews view regions, count slots from 8); the last one = graph materials (dynamic PSO).
         bool forwardBinning = settings.forwardBinning && !useMeshlets && tables.materialCount > 0 && tables.materialBinSrv != kInvalidIndex;
         for (const auto& row : m_fwdBin)
@@ -4277,7 +4275,7 @@ namespace acheron::render
         const u32 meshRegions = anyCascadeSplit ? (kMaxViews + 2 + kMaxCascades) : (kMaxViews + 2);
         const bool wideCounts = forwardBinning || anyCascadeSplit;
 
-        // ---- T10.3: cluster LOD selection (ClusterLod.hlsl): each hierarchy instance's camera and shadow cut ----
+        // ---- Cluster LOD selection (ClusterLod.hlsl): each hierarchy instance's camera and shadow cut ----
         RGBuffer clusterTable{}, clusterCut{};
         const auto readCuts = [&](RGBuilder& b) {
             if (clusterTable.isValid()) b.read(clusterTable);
@@ -4375,7 +4373,7 @@ namespace acheron::render
                         cmd.uavBarrier(ctx.buffer(d.instBits).resource.Get());
                     }
                 }
-                // phase 1 (when occlusion is on): the camera list keeps only instances visible last frame
+                // The camera list keeps only instances visible last frame
                 const auto pe = [&](u32 p) { return (std::min)(permEnd[p], 0xFFFFu); };
                 const u32 args[12] = { ctx.uav(d.commands), ctx.uav(d.counts), d.meshCommands.isValid() ? ctx.uav(d.meshCommands) : kInvalidIndex,
                                        d.instBits.isValid() ? 1u : 0u, d.instBits.isValid() ? ctx.uav(d.instBits) : kInvalidIndex, kInvalidIndex, 0,
@@ -4418,7 +4416,7 @@ namespace acheron::render
                     cmd.setPipeline(m_cluster);
                     if (!cmd.hasValidPipeline()) return;
                     cmd.setViewConstants(cb);
-                    const u32 args[3] = { ctx.uav(d.grid), ctx.uav(d.list), rankTop4 ? 1u : 0u };  // [3] T9.2 contact-shadow top 4 first
+                    const u32 args[3] = { ctx.uav(d.grid), ctx.uav(d.list), rankTop4 ? 1u : 0u };  // [3] contact-shadow top 4 first
                     cmd.setPushConstants(args, 3);
                     cmd.dispatch(clusterCount);  // one group per cluster
                 });
@@ -4450,7 +4448,7 @@ namespace acheron::render
         // compute queue once the shadow maps exist, overlapping GTAO, reflections and shading.
         // Only the apply pass joins the two queues.
         const bool litView = settings.debugView == DebugView::Lit;
-        const bool godRays = settings.godRays && litView && !view.orthographic && hasSun && env.godRayDensity > 0.0f && env.godRayRange > 1.0f &&  // T20.1
+        const bool godRays = settings.godRays && litView && !view.orthographic && hasSun && env.godRayDensity > 0.0f && env.godRayRange > 1.0f &&
                              settings.volumetricFog && env.volumetricFog;
         RGTexture fogVolume{}, fogMedia{};
         bool fogMediaDeclared = false, fogDeclared = false;
@@ -4458,7 +4456,7 @@ namespace acheron::render
         fogIn.clusterGrid = clusterGrid;
         fogIn.clusterList = clusterList;
         fogIn.ddgiIrr     = m_frameDdgiIrr;
-        fogIn.ddgiProbe   = m_frameDdgiProbe;  // T9.4
+        fogIn.ddgiProbe   = m_frameDdgiProbe;
         fogIn.ddgiVis     = m_frameDdgiVis;
         fogIn.particleFog      = isPrimary ? particleFrame.fogGrid : RGBuffer{};
         fogIn.smokeBounds      = particleFrame.emitterBounds;
@@ -4485,7 +4483,7 @@ namespace acheron::render
         };
         declareFogMedia();  // needs only clusters + DDGI
 
-        const auto cutCasters = [&](bool meshlets) {  // T16.7
+        const auto cutCasters = [&](bool meshlets) {
             const PipelineHandle cut = meshlets ? m_shadowMeshCut : m_shadowCut;
             return tables.cutouts && ready(cut) ? cut : meshlets ? m_shadowMesh : m_shadow;
         };
@@ -4496,7 +4494,7 @@ namespace acheron::render
             struct ShadowData { RGTexture atlas; RGBuffer commands, counts, meshlets, meshletVerts, meshletTris; detail::TerrainSystem::Patches terrain; };
             const bool meshletShadows = useMeshlets && m_device.pipelines().get(m_shadowMesh) != nullptr;
             const PipelineHandle casterPso = cutCasters(meshletShadows);
-            detail::TerrainSystem::Patches terrainCasters{};  // T11.1
+            detail::TerrainSystem::Patches terrainCasters{};
             if (terrain.active && m_terrain->castShadows()) terrainCasters = m_terrain->addListPass(graph, cb, terrain, cullBytes, 1, cascadeCount, "Terrain Cascade Culling");
             const ShadowData& sd = graph.addPass<ShadowData>("Shadow Cascades", RGQueue::Graphics,
                 [&](RGBuilder& b, ShadowData& d) {
@@ -4560,7 +4558,7 @@ namespace acheron::render
         }
         else if (cascadeCount > 0 && cascadeCacheOn)
         {
-            // T17.3: persistent cached cascade atlas (+ lazy static backup atlas when movers touch a cascade).
+            // Persistent cached cascade atlas (+ lazy static backup atlas when movers touch a cascade).
             struct ShadowData { RGTexture atlas, src; RGBuffer commands, counts, meshlets, meshletVerts, meshletTris; detail::TerrainSystem::Patches terrain; };
             const bool meshletShadows = useMeshlets && m_device.pipelines().get(m_shadowMesh) != nullptr;
             const PipelineHandle casterPso = cutCasters(meshletShadows);
@@ -4847,8 +4845,8 @@ namespace acheron::render
         RGTexture sceneColor{}, sceneIds{}, sceneVelocity{}, sceneDepth{};
         RGTexture sssDiffuse{}, sssMask{}, sssAlbedo{};
         RGTexture aoTex{};
-        const RGTexture historyPrev = taa ? graph.importTexture(vp.history[vp.historyIndex ^ 1]) : RGTexture{};  // T9.6 reads it too
-        // T15.4: how calm was the last picture? One value per 8x8 tile, for the resolve and the hardware rate image.
+        const RGTexture historyPrev = taa ? graph.importTexture(vp.history[vp.historyIndex ^ 1]) : RGTexture{};  // reads it too
+        // How calm was the last picture? One value per 8x8 tile, for the resolve and the hardware rate image.
         RGTexture shadingContrast{}, shadingRateImage{};
         const bool adaptiveShading = settings.adaptiveShading && taa && vp.historyValid && !view.orthographic && m_shadingContrast.isValid() &&
                                      (settings.debugView == DebugView::Lit || settings.debugView == DebugView::ShadingRate) &&
@@ -4917,7 +4915,7 @@ namespace acheron::render
 
         // Texture streaming feedback: cleared here, written by shading, read back below (primary viewport only).
         content::TextureStreamer& streamer = m_assets.streamer();
-        // T26.9: every view of the frame writes them (a second player, a screen in the world); they are read back here at the start of the next.
+        // Every view of the frame writes them (a second player, a screen in the world); they are read back here at the start of the next.
         if (isPrimary && streamer.slotCount() > 0 && m_device.pipelines().get(m_clearBuffer) != nullptr)
         {
             const RGBuffer imported = graph.importBuffer(streamer.feedbackBuffer());
@@ -4956,14 +4954,14 @@ namespace acheron::render
         }
         RGBuffer& streamFeedback = m_frameTextureWishes;
 
-        // T11.2: page table and new pages of the ground, for every view of this frame.
-        if (isPrimary && settings.biomes) m_biomes->addPlacementPass(graph, cb);  // T11.3
+        // Page table and new pages of the ground, for every view of this frame.
+        if (isPrimary && settings.biomes) m_biomes->addPlacementPass(graph, cb);
         if (isPrimary) m_terrain->vtNodes() = terrain.active && m_terrain->vt() ? m_terrain->vt()->addPasses(graph, cb) : detail::TerrainVt::Nodes{};
         if (!m_terrain->vtNodes().active()) cb.terrainSrv[1] = kInvalidIndex;
         RGBuffer vtWanted = isPrimary ? m_terrain->vtNodes().wanted : RGBuffer{};
-        detail::GrassSystem::Outputs grassNodes{};  // T11.4
-        detail::FurSystem::Outputs furNodes{};      // T13.3
-        const detail::GroundDeform::Nodes deformNodes = deform.active ? m_deform->addUpdatePass(graph, cb, deform) : detail::GroundDeform::Nodes{};  // T11.6
+        detail::GrassSystem::Outputs grassNodes{};
+        detail::FurSystem::Outputs furNodes{};
+        const detail::GroundDeform::Nodes deformNodes = deform.active ? m_deform->addUpdatePass(graph, cb, deform) : detail::GroundDeform::Nodes{};
         const std::array<RGTexture, 2> deformReads{ deformNodes.map, deformNodes.mask };
         const std::span<const RGTexture> terrainReads{ deformReads.data(), deform.active ? deformReads.size() : 0u };
         const auto readVt = [&](RGBuilder& b) {
@@ -4982,7 +4980,7 @@ namespace acheron::render
             // Reset the GPU counters (and the visibility bits when the instance layout changed).
             const RGBuffer statsBuf = isPrimary ? graph.importBuffer(m_meshletStats) : RGBuffer{};
 
-            // T10.4: software rasterizer for micro-triangles. The 64-bit buffer is zero between uses (the
+            // Software rasterizer for micro-triangles. The 64-bit buffer is zero between uses (the
             // merge clears what it reads), so it is cleared only when (re)created.
             static constexpr u32 kSwCapacity = 1u << 19;  // list entries per phase (8 B each); overflow falls back to the mesh shader
             const bool swOn = settings.swRaster && (settings.swRasterMinTriangles == 0 || m_swAutoOn) && m_device.pipelines().get(m_swRaster) != nullptr && m_device.pipelines().get(m_swMerge) != nullptr &&
@@ -5099,7 +5097,7 @@ namespace acheron::render
                     });
             };
 
-            // T10.4: rasterize the phase's software list, then merge it into the visibility buffer and depth.
+            // Rasterize the phase's software list, then merge it into the visibility buffer and depth.
             struct SwOut { RGTexture vis, depth; RGBuffer stats, list; };
             auto addSoftware = [&](const char* rasterName, const char* mergeName, u32 region, const VisData& v) -> SwOut {
                 if (!swOn) return { v.vis, v.depth, v.stats, v.list };
@@ -5199,7 +5197,7 @@ namespace acheron::render
             }
             else
             {
-                // Phase 1: what was visible last frame.
+                // What was visible last frame.
                 const VisData& v1 = addVisPass("Visibility (Phase 1)", 1, {}, {}, {}, setup.bits, setup.stats, culled.meshCommands, culled.counts, 0, {});
                 const SwOut s1 = addSoftware("SW Raster (Phase 1)", "SW Merge (Phase 1)", 0, v1);
                 RGTexture vis1 = s1.vis, depth1 = s1.depth;
@@ -5271,7 +5269,7 @@ namespace acheron::render
                         cmd.dispatch((instanceCount + 63) / 64, 1, 1);
                     });
 
-                // Phase 2: occlusion-test the meshlets of those instances, draw what became visible.
+                // occlusion-test the meshlets of those instances, draw what became visible.
                 const VisData& v2 = addVisPass("Visibility (Phase 2)", 2, vis1, depth1, hz.hzb, v1.bits, s1.stats, io.commands, io.counts, occlusionRegion, s1.list);
                 const SwOut s2 = addSoftware("SW Raster (Phase 2)", "SW Merge (Phase 2)", 1, v2);
                 visTex = s2.vis;
@@ -5312,10 +5310,10 @@ namespace acheron::render
                 visDepth = furNodes.depth;
             }
 
-            // T15.4: the tiles that need every pixel, and the calm ones. Material binning has lists of its own.
+            // The tiles that need every pixel, and the calm ones. Material binning has lists of its own.
             RGBuffer shadingTileArgs{}, shadingTileList{};
             const u32 shadingTileCount = ((width + 7) / 8) * ((height + 7) / 8);
-            // T19.1: which code the material shading needs in this view (Shading.hlsli SHADE_FEATURES). With skin, eyes, fur, cloth
+            // Which code the material shading needs in this view (Shading.hlsli SHADE_FEATURES). With skin, eyes, fur, cloth
             // or metal lacquer around, every pixel of the one big shader pays for them: then the bins, whose shaders have one model each, are faster.
             u32 shadeFeatures = kShadeFeaturesAll;
             if (settings.leanShading)
@@ -5382,7 +5380,7 @@ namespace acheron::render
             {
                 if (settings.adaptiveCloudQueue || settings.exactCoverage)
                 {
-                    // T7.5: geometry share of the screen -> stats[3] (picks the atmosphere async queue).
+                    // Geometry share of the screen -> stats[3] (picks the atmosphere async queue).
                     struct CovData { RGTexture depth; RGBuffer stats; };
                     statsOut = graph.addPass<CovData>("Geometry Coverage", RGQueue::Graphics,
                         [&](RGBuilder& b, CovData& d) { b.computePass();
@@ -5418,9 +5416,9 @@ namespace acheron::render
                         ctx.cmd.flushBarriers();
                         ID3D12Resource* dst = ctx.buffer(d.dst).resource.Get();
                         ctx.cmd.native()->CopyBufferRegion(dst, 0, ctx.buffer(d.src).resource.Get(), 0, 64);
-                        // T10.3: the cut header to byte 64 (zeros from the stats buffer without cluster LOD)
+                        // The cut header to byte 64 (zeros from the stats buffer without cluster LOD)
                         if (d.cut.isValid()) ctx.cmd.native()->CopyBufferRegion(dst, 64, ctx.buffer(d.cut).resource.Get(), 0, 24);
-                        ctx.cmd.native()->CopyBufferRegion(dst, 96, ctx.buffer(d.src).resource.Get(), 64, 16);  // T11.1: holes
+                        ctx.cmd.native()->CopyBufferRegion(dst, 96, ctx.buffer(d.src).resource.Get(), 64, 16);  // holes
                         if (!d.cut.isValid()) for (u64 at = 0; at < 32; at += 16) ctx.cmd.native()->CopyBufferRegion(dst, 64 + at, ctx.buffer(d.src).resource.Get(), 48, 16);  // [12..15] stay zero
                     });
                 m_cutViews[statsSlot]     = { view.position, renderOrigin, viewProjNoJitter, !view.orthographic };
@@ -5445,7 +5443,7 @@ namespace acheron::render
                 const RGBuffer stack    = graph.importBuffer(m_vsmStack);
                 const RGBuffer freeCnt  = graph.importBuffer(m_vsmFreeCount);
                 const u32 frame = ++m_vsmFrame + kVsmEvictFrames + 1;  // never collides with the reset value 0
-                // T16.8: pages nobody looks at wait for the camera to turn back, unless the pool runs short of them.
+                // Pages nobody looks at wait for the camera to turn back, unless the pool runs short of them.
                 const u32 evictFrames = m_stats.vsmPagesResident > kVsmPoolPages * 9 / 10 ? 12u : m_stats.vsmPagesResident > kVsmPoolPages * 3 / 4 ? 60u : kVsmEvictFrames;
                 const u32 movedCount = vsmMovedSrv != kInvalidIndex ? static_cast<u32>(movedCasters.size()) : 0u;
 
@@ -5459,7 +5457,7 @@ namespace acheron::render
                 m_vsmLocalStillFrames = (viewStill && vsmSettled && localResetMask == 0 && movedCount == 0 && !vsmReset) ? m_vsmLocalStillFrames + 1 : 0u;
                 const bool markLocal = cb.localShadowViewSrv != kInvalidIndex && clustered  // no clusters = local lights unlit
                                     && (m_vsmLocalStillFrames < 4 || m_vsmLocalStillFrames % 16 == 0);
-                const f32 rayRange = godRays && ready(m_vsmMarkAir) ? env.godRayRange : 0.0f;  // T20.1
+                const f32 rayRange = godRays && ready(m_vsmMarkAir) ? env.godRayRange : 0.0f;
                 const VsmUpdateData& vu = graph.addPass<VsmUpdateData>("VSM Page Update", RGQueue::Graphics,
                     [&](RGBuilder& b, VsmUpdateData& d) { b.computePass();
                         d.depth     = b.read(vd.depth);
@@ -5568,7 +5566,7 @@ namespace acheron::render
                         cmd.dispatch(1);
                     });
 
-                const bool plantLayer = m_vsmStaticPool.isValid() && settings.shadowPlantLayer;  // T16.8
+                const bool plantLayer = m_vsmStaticPool.isValid() && settings.shadowPlantLayer;
                 struct VsmCullData { RGBuffer dirty, counters, table, commands, info; };
                 const VsmCullData& vc = graph.addPass<VsmCullData>("VSM Page Culling", RGQueue::Graphics,
                     [&](RGBuilder& b, VsmCullData& d) { b.computePass();
@@ -5590,12 +5588,12 @@ namespace acheron::render
                         cmd.dispatch(kVsmMaxDirty);
                     });
 
-                // T10.6: far foliage casts with its impostors.
+                // Far foliage casts with its impostors.
                 RGBuffer pageCounters = vc.counters;
                 detail::ImpostorSystem::ShadowPass impostorShadows{};
                 if (imp.active && cb.vsmParams.w > 0.0f) impostorShadows = m_impostors->addShadowCullPass(graph, cb, imp, vu.dirty, pageCounters, vu.table, kVsmMaxDirty, plantLayer);
 
-                detail::TerrainSystem::ShadowPass terrainShadows{};  // T11.1
+                detail::TerrainSystem::ShadowPass terrainShadows{};
                 if (terrain.active) terrainShadows = m_terrain->addShadowCullPass(graph, cb, vu.dirty, pageCounters, vu.table, kVsmMaxDirty);
 
                 struct VsmRenderData { RGTexture pool, layer; RGBuffer clearArgs, commands, counters, dirty, info, table; detail::ImpostorSystem::ShadowPass impostors; detail::TerrainSystem::ShadowPass terrain; };
@@ -5626,7 +5624,7 @@ namespace acheron::render
                 const auto drawPages = [this, cuts = tables.cutouts](const VsmRenderData& d, RGContext& ctx, u32 half) {
                     if (cuts)
                     {
-                        ctx.cmd.setPipeline(m_vsmRenderCut);  // T16.7
+                        ctx.cmd.setPipeline(m_vsmRenderCut);
                         if (ctx.cmd.hasValidPipeline())
                         {
                             const u32 r[2] = { ctx.srv(d.info), ctx.srv(d.table) };
@@ -5709,7 +5707,7 @@ namespace acheron::render
             // after the shadow pages so it runs while the async fog inject works on them.
             if (settings.gtao && !view.orthographic) aoTex = m_atmosphere->addGtaoPasses(graph, cb, vd.depth, width, height, settings.bentNormals);
             if (isPrimary) m_stats.gtaoActive = aoTex.isValid();
-            // 4b1b. T9.2 screen-space sun contact shadows (min() with the VSM in the resolve)
+            // 4b1b. screen-space sun contact shadows (min() with the VSM in the resolve)
             RGTexture contactTex{};
             if (settings.contactShadows && !view.orthographic) contactTex = m_atmosphere->addContactShadowPass(graph, cb, vd.depth, width, height);
             if (isPrimary) m_stats.contactShadowsActive = contactTex.isValid();
@@ -5717,7 +5715,7 @@ namespace acheron::render
 
             // 4b2. RT specular reflections (DXR 1.1 inline RayQuery + bilateral denoise)
             RGTexture rtReflTex{};
-            const bool hybridRefl = settings.hybridReflections && m_hybridReflections->ready();  // T9.8: replaces this pass, runs after the resolve
+            const bool hybridRefl = settings.hybridReflections && m_hybridReflections->ready();  // replaces this pass, runs after the resolve
             if (settings.rtReflections && !hybridRefl && rtReflReady && !view.orthographic && m_frameTlas.isValid())
             {
                 struct RtReflTraceData { RGTexture vis, ddgiIrr, ddgiVis, raw; RGBuffer tlas, ddgiProbe, lightGrid, lightList; };
@@ -5729,7 +5727,7 @@ namespace acheron::render
                         {
                             d.ddgiIrr = b.read(m_frameDdgiIrr);
                             d.ddgiVis = b.read(m_frameDdgiVis);
-                            if (m_frameDdgiProbe.isValid()) d.ddgiProbe = b.read(m_frameDdgiProbe);  // T9.4
+                            if (m_frameDdgiProbe.isValid()) d.ddgiProbe = b.read(m_frameDdgiProbe);
                         }
                         if (m_frameLightGrid.isValid())
                         {
@@ -5788,7 +5786,7 @@ namespace acheron::render
                 if (isPrimary) m_stats.rtReflectionsActive = true;
             }
 
-            // 4b3. T9.6 short-range diffuse GI: last frame's lit colour marched in screen space, short rays
+            // 4b3. short-range diffuse GI: last frame's lit colour marched in screen space, short rays
             // where that has no answer. Debug views write their own colours into the history: rays only then.
             RGTexture giTex{};
             if (settings.shortRangeGi && taa)
@@ -5858,7 +5856,7 @@ namespace acheron::render
             if (binning)
             {
                 const u32 bins = binTableCount, binSrv = binTableSrv;
-                // T8.6: one entry per (8x8 tile, bin); a tile holds at most 64 bins. Classify appends
+                // One entry per (8x8 tile, bin); a tile holds at most 64 bins. Classify appends
                 // unsorted 16-byte entries, the scatter reorders them into 12-byte (tile, pixel mask) entries.
                 const u64 maxEntries = static_cast<u64>((width + 7) / 8) * ((height + 7) / 8) * (std::min)(bins, 64u);
                 struct ClassifyData { RGTexture vis, color, ids, velocity, sssMask; RGBuffer counts, entries, prefix, args, coarse; };
@@ -5872,7 +5870,7 @@ namespace acheron::render
                         d.counts   = b.write(b.createBuffer("MaterialBins.Counts", { (kMaxMaterialBins + 2) * 4ull, 0 }), RGAccess::UnorderedAccess);
                         d.entries  = b.write(b.createBuffer("MaterialBins.Entries", { maxEntries * 16, 0 }), RGAccess::UnorderedAccess);
                         d.prefix   = b.write(b.createBuffer("MaterialBins.Prefix", { (kMaxMaterialBins + 1) * 4ull, 0 }), RGAccess::UnorderedAccess);
-                        if (shadingTileList.isValid()) d.coarse = b.read(shadingTileList);  // T15.4
+                        if (shadingTileList.isValid()) d.coarse = b.read(shadingTileList);
                         d.args     = b.write(b.createBuffer("MaterialBins.Args", { 1024, 0 }), RGAccess::UnorderedAccess);
                         atmo.readSky(b);
                     },
@@ -5944,7 +5942,7 @@ namespace acheron::render
                 binList     = sd.list;
             }
 
-            // T9.7: ReSTIR lights the surface after the resolve, which hands it over in two extra targets.
+            // ReSTIR lights the surface after the resolve, which hands it over in two extra targets.
             detail::ManyLightsSurface restirSurface{};
             if (m_frameLightGrid.isValid())
                 restirSurface = m_manyLights->beginView(graph, viewportId, width, height, cb.frameIndex, view.cameraCut, lightLayout);
@@ -5955,7 +5953,7 @@ namespace acheron::render
                 m_stats.emissiveTriangles = static_cast<u32>(emissiveTriangles.size());
             }
 
-            // T9.8: hybrid reflections trace the shaded surface after the resolve.
+            // Hybrid reflections trace the shaded surface after the resolve.
             RGTexture reflSurface{};
             const bool reflRays = settings.rtReflections && m_frameTlas.isValid();
             if (hybridRefl && !view.orthographic && (settings.debugView == DebugView::Lit || settings.debugView == DebugView::RtReflections))
@@ -5970,7 +5968,7 @@ namespace acheron::render
                 if (reflSurface.isValid()) m_stats.rtReflectionsActive = reflRays;
             }
 
-            // T19.1: the shaders without the code this view has no use for.
+            // The shaders without the code this view has no use for.
             std::array<gfx::PipelineHandle, 2 + content::kShadePermCount> shadePsos{};
             for (u32 kind = binning ? 1u : 0u; kind < (binning ? 2u + content::kShadePermCount : 2u); ++kind)
             {
@@ -5993,7 +5991,7 @@ namespace acheron::render
                     {
                         d.ddgiIrr = b.read(m_frameDdgiIrr);
                         d.ddgiVis = b.read(m_frameDdgiVis);
-                        if (m_frameDdgiProbe.isValid()) d.ddgiProbe = b.read(m_frameDdgiProbe);  // T9.4
+                        if (m_frameDdgiProbe.isValid()) d.ddgiProbe = b.read(m_frameDdgiProbe);
                     }
                     if (rtReflTex.isValid()) d.rtRefl = b.read(rtReflTex);
                     if (aoTex.isValid()) d.ao = b.read(aoTex);
@@ -6042,7 +6040,7 @@ namespace acheron::render
                         d.velocity = b.write(b.createTexture("Velocity", velDesc), RGAccess::UnorderedAccess);
                         if (sssPassActive) d.sssMask = b.write(b.createTexture("SssMask", sssMaskDesc), RGAccess::UnorderedAccess);
                     }
-                    if (shadingTileArgs.isValid())  // T15.4
+                    if (shadingTileArgs.isValid())
                     {
                         d.tileArgs = b.read(shadingTileArgs, RGAccess::IndirectArgs);
                         d.tileList = b.read(shadingTileList);
@@ -6116,7 +6114,7 @@ namespace acheron::render
                         cb.clusterGridSrv  = ctx.srv(d.grid);
                         cb.clusterIndexSrv = ctx.srv(d.list);
                     }
-                    // T15.4: the calm tiles, one pixel in four. They touch other pixels than the rest: no barrier.
+                    // The calm tiles, one pixel in four. They touch other pixels than the rest: no barrier.
                     const auto shadeCalmTiles = [&] {
                         cmd.setPipeline(shadePsos[1]);
                         if (!cmd.hasValidPipeline()) return;
@@ -6233,9 +6231,9 @@ namespace acheron::render
         }
         else
         {
-            detail::TerrainSystem::Patches terrainPatches{};  // T11.1
+            detail::TerrainSystem::Patches terrainPatches{};
             if (terrain.active) terrainPatches = m_terrain->addListPass(graph, cb, terrain, cullBytes, 0, 1, "Terrain Culling");
-            // T17.1: graph materials are only graph-shaded when the per-permutation forward bin
+            // Graph materials are only graph-shaded when the per-permutation forward bin
             // list exists (forward binning puts them in region kFwdGraphBin). One forward PSO per graph;
             // each redraws that region and keeps only its own bin's pixels (Forward.hlsl discard).
             std::vector<std::pair<u32, gfx::PipelineHandle>> fwdGraphPsos;
@@ -6250,12 +6248,12 @@ namespace acheron::render
                     if (h.isValid() && m_device.pipelines().get(h)) fwdGraphPsos.emplace_back(binIdx, h);
                 }
             }
-            bool cuts = tables.cutouts && ready(m_forwardDepthCut);  // T16.7
+            bool cuts = tables.cutouts && ready(m_forwardDepthCut);
             if (tables.cutouts) for (u32 p = 0; p <= content::kShadePermCount; ++p) cuts &= ready(forwardCut(sssPassActive, p));
             struct ForwardData { detail::TerrainSystem::Patches terrain; RGTexture rate, color, ids, velocity, sssDiff, sssMask, sssAlbedo, depth, atlas, ddgiIrr, ddgiVis; RGBuffer commands, counts, grid, list, feedback, vtWanted, ddgiProbe; };
             const ForwardData& fwd = graph.addPass<ForwardData>("Forward Opaque", RGQueue::Graphics,
                 [&](RGBuilder& b, ForwardData& d) {
-                    if (shadingRateImage.isValid()) d.rate = b.read(shadingRateImage, RGAccess::ShadingRate);  // T15.4
+                    if (shadingRateImage.isValid()) d.rate = b.read(shadingRateImage, RGAccess::ShadingRate);
                     d.color    = b.write(b.createTexture("SceneColor", colorDesc), RGAccess::RenderTarget);
                     d.ids      = b.write(b.createTexture("EntityIds", idsDesc), RGAccess::RenderTarget);
                     d.velocity = b.write(b.createTexture("Velocity", velDesc), RGAccess::RenderTarget);
@@ -6275,7 +6273,7 @@ namespace acheron::render
                     {
                         d.ddgiIrr = b.read(m_frameDdgiIrr);
                         d.ddgiVis = b.read(m_frameDdgiVis);
-                        if (m_frameDdgiProbe.isValid()) d.ddgiProbe = b.read(m_frameDdgiProbe);  // T9.4
+                        if (m_frameDdgiProbe.isValid()) d.ddgiProbe = b.read(m_frameDdgiProbe);
                     }
                     if (atlas.isValid()) d.atlas = b.read(atlas);
                     if (clusterGrid.isValid())
@@ -6334,7 +6332,7 @@ namespace acheron::render
                     cmd.setPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
                     if (prepass)
                     {
-                        // T17.1: depth-only draws first, so every pixel shader below runs only for
+                        // depth-only draws first, so every pixel shader below runs only for
                         // surfaces that end up visible (early-Z) whatever the instance order is.
                         cmd.setPipeline(cuts ? m_forwardDepthCut : m_forwardDepth);
                         if (cmd.hasValidPipeline())
@@ -6358,7 +6356,7 @@ namespace acheron::render
                     }
                     else
                     {
-                        // T8.6: one ExecuteIndirect per shading permutation; perm 8 (graph materials) keeps the dynamic PSO.
+                        // One ExecuteIndirect per shading permutation; perm 8 (graph materials) keeps the dynamic PSO.
                         for (u32 p = 0; p < kFwdBins; ++p)
                         {
                             cmd.setPipeline(cuts ? m_fwdCut[sssPassActive ? 1 : 0][p] : p < content::kShadePermCount ? m_fwdBin[sssPassActive ? 1 : 0][p] : (sssPassActive ? m_forwardSss : m_forward));
@@ -6366,7 +6364,7 @@ namespace acheron::render
                             cmd.executeIndirect(ctx.device().drawIndexedIndirectSignature(), instanceCount, ctx.buffer(d.commands),
                                                 u64{ kMaxViews + p } * instanceCount * kDrawCommandStride, &ctx.buffer(d.counts), u64{ kFwdBinSlot + p } * 4);
                         }
-                        // T17.1: re-shade the graph region with each graph's own pixel shader.
+                        // re-shade the graph region with each graph's own pixel shader.
                         for (const auto& [binIdx, pso] : fwdGraphPsos)
                         {
                             cmd.setPipeline(pso);
@@ -6395,7 +6393,7 @@ namespace acheron::render
             sssAlbedo     = fwd.sssAlbedo;
         }
 
-        // ---- 4d1. Screen-space Burley normalized diffusion subsurface scattering (Phase 8, T8.2) ----
+        // ---- 4d1. Screen-space Burley normalized diffusion subsurface scattering ----
         if (sssPassActive && sssDiffuse.isValid() && sssMask.isValid() && sssAlbedo.isValid())
         {
             struct SssHData { RGTexture diff, mask, temp; };
@@ -6439,7 +6437,7 @@ namespace acheron::render
         vp.foamValid = false;
         const bool keepWakes=vp.wakeValid && vp.prevValid && !view.cameraCut;
         vp.wakeValid=false;
-        RGTexture wetPixels{};   // T12.4: 1 where the camera looks through water
+        RGTexture wetPixels{};   // 1 where the camera looks through water
         if ((settings.ocean || settings.rivers) && litView && sceneColor.isValid())
         {
             const OceanComponent* ocean = nullptr;
@@ -6576,7 +6574,7 @@ namespace acheron::render
             }
         }
 
-        // ---- 4d3. Forward translucents (T8.3): after fog/clouds, sorted back to front, own per-pixel fog ----
+        // ---- 4d3. Forward translucents: after fog/clouds, sorted back to front, own per-pixel fog ----
         RGTexture reactiveMask{};
         const usize translucentCount = m_translucentDraws.size() - translucentBegin;
         if (translucentCount > 0 && sceneColor.isValid() && sceneDepth.isValid() &&
@@ -6638,7 +6636,7 @@ namespace acheron::render
                     {
                         d.ddgiIrr = b.read(m_frameDdgiIrr);
                         d.ddgiVis = b.read(m_frameDdgiVis);
-                        if (m_frameDdgiProbe.isValid()) d.ddgiProbe = b.read(m_frameDdgiProbe);  // T9.4
+                        if (m_frameDdgiProbe.isValid()) d.ddgiProbe = b.read(m_frameDdgiProbe);
                     }
                     if (clusterGrid.isValid())
                     {
@@ -6689,9 +6687,9 @@ namespace acheron::render
             reactiveMask = tr.reactive;
         }
 
-        if (vtWanted.isValid()) m_terrain->vt()->addReadback(graph, vtWanted);  // T11.2
+        if (vtWanted.isValid()) m_terrain->vt()->addReadback(graph, vtWanted);
 
-        // ---- 4d. T14.2: save opaque+water reversed-Z depth for next frame's GPU particle collisions ----
+        // ---- 4d. save opaque+water reversed-Z depth for next frame's GPU particle collisions ----
         if (prevSceneDepthNode.isValid() && m_device.pipelines().get(m_hzbCopy) != nullptr)
         {
             struct PrevDepthCopyData { RGTexture src, dst; };
@@ -6752,7 +6750,7 @@ namespace acheron::render
             }
         }
 
-        // ---- 4f. T7.7 GPU falling rain, distant rain veil & surface splashes (before TAA, shares reactiveMask) ----
+        // ---- 4f. GPU falling rain, distant rain veil & surface splashes (before TAA, shares reactiveMask) ----
         const bool bolts = strike != nullptr;
         if (isPrimary && m_weather && ((weather.active && (weather.rainIntensity > 0.005f || (settings.weatherFlakes && weather.flakes > 0.003f))) || bolts) && litView && !view.orthographic &&
             sceneColor.isValid() && sceneDepth.isValid())
@@ -6788,7 +6786,7 @@ namespace acheron::render
             ri.splashesOn     = settings.rainSplashes;
             if (weather.rainIntensity > 0.005f) m_stats.rainDropCount = m_weather->addRainPasses(graph, cb, weather, ri, sceneColor, reactiveMask);
             ri.sceneColor = sceneColor;
-            WeatherValues air = weather;  // T26.1
+            WeatherValues air = weather;
             if (!settings.weatherFlakes) air.flakes = 0.0f;
             m_stats.weatherFlakes = m_weather->addAirPasses(graph, cb, air, ri, bolts ? std::span<const WeatherStrike>(weatherNow.strikes) : std::span<const WeatherStrike>{},
                                                             weather.lightningColor * (strikePower * 60.0f), sceneColor, reactiveMask);
@@ -6873,7 +6871,7 @@ namespace acheron::render
 
         const bool lit = settings.debugView == DebugView::Lit;
 
-        // ---- 5a. physical bokeh depth of field (T14.4, output resolution, after TAA, before motion blur) ----
+        // ---- 5a. physical bokeh depth of field (output resolution, after TAA, before motion blur) ----
         const bool dofOn = settings.depthOfField && view.dof.enabled && lit && !view.orthographic &&
                            view.dof.focusDistance > 0.05f && view.dof.fStop > 0.1f && view.dof.focalLengthMm > 1.0f &&
                            m_depthOfField && m_depthOfField->ready();
@@ -6905,7 +6903,7 @@ namespace acheron::render
             resolved = m_depthOfField->addPasses(graph, cb, dof);
         }
 
-        // ---- 5b. per-object + camera motion blur (T14.3, output resolution, before exposure/bloom) ----
+        // ---- 5b. per-object + camera motion blur (output resolution, before exposure/bloom) ----
         const bool physExpActive = settings.colorGrading && env.physicalExposure && lit && m_colorGrading && m_colorGrading->ready();
         const f32 mbShutterAngle = physExpActive
             ? std::clamp((1.0f / std::clamp(env.cameraShutterSpeed, 1.0f, 8000.0f)) / (std::max)(view.deltaTime, 1.0f / 240.0f) * 360.0f, 0.0f, 360.0f)
@@ -6929,13 +6927,13 @@ namespace acheron::render
             resolved = m_motionBlur->addPasses(graph, cb, mb);
         }
 
-        // ---- 5c. T7.7 optional rain on the camera lens (off by default, zero passes when off) ----
+        // ---- 5c. optional rain on the camera lens (off by default, zero passes when off) ----
         if (m_weather && settings.rainOnCamera && weather.active && weather.rainIntensity > 0.005f && lit && !view.orthographic)
         {
             resolved = m_weather->addLensPass(graph, cb, weather, resolved, atmo.skyEnv, atmo.skyEnvPrev, outW, outH);
         }
 
-        // ---- 6. auto exposure (skipped when T14.5 physical exposure replaces it) ------------
+        // ---- 6. auto exposure (skipped when physical exposure replaces it) ------------
         RGBuffer exposureState{};
         if (settings.autoExposure && !physExpActive && lit)
         {
@@ -6966,8 +6964,8 @@ namespace acheron::render
                 });
             struct AdaptData { RGBuffer histogram, state; };
             const u32 resetFlag = vp.exposureReset ? 1u : 0u;
-            const f32 dt = std::clamp(view.deltaTime, 0.0f, 0.25f) * (strike ? 0.1f : 1.0f);  // T26.1: a flash is over before eyes get used to it
-            const f32 eyes = settings.nightLight ? 4.0f : 0.0f;  // T20.2
+            const f32 dt = std::clamp(view.deltaTime, 0.0f, 0.25f) * (strike ? 0.1f : 1.0f);  // a flash is over before eyes get used to it
+            const f32 eyes = settings.nightLight ? 4.0f : 0.0f;
             const f32 comp = std::exp2(env.exposureEV), minL = settings.minLuminance, maxL = (std::max)(settings.maxLuminance, settings.minLuminance * 2.0f);
             const AdaptData& ad = graph.addPass<AdaptData>("Exposure Adapt", RGQueue::Graphics,
                 [&](RGBuilder& b, AdaptData& d) { b.computePass();
@@ -6991,7 +6989,7 @@ namespace acheron::render
             vp.exposureReset = false;
         }
 
-        // ---- 6b. local exposure (T20.2): regions of the picture at an eighth of its size ----
+        // ---- 6b. local exposure: regions of the picture at an eighth of its size ----
         RGTexture localRegions{};
         if (settings.localExposure && lit && (env.localShadows > 0.0f || env.localHighlights > 0.0f) && m_device.pipelines().get(m_localDown) && m_device.pipelines().get(m_localBlur))
         {
@@ -7097,7 +7095,7 @@ namespace acheron::render
             bloomFlareSrc = levels >= 2 ? down[1] : (levels >= 1 ? down[0] : RGTexture{});
         }
 
-        // ---- 7b. color grading (32^3 3D LUT), physical exposure & lens flare (T14.5) --------
+        // ---- 7b. color grading (32^3 3D LUT), physical exposure & lens flare --------
         f32 effectiveFStop = env.cameraApertureFStop;
         if (view.dof.enabled && view.dof.fStop > 0.5f)
         {
@@ -7325,7 +7323,7 @@ namespace acheron::render
         return entry.pso;
     }
 
-    // T19.1: a graph's shader without the code this view has no use for; the full one until it is compiled.
+    // A graph's shader without the code this view has no use for; the full one until it is compiled.
     gfx::PipelineHandle WorldRenderer::leanCustomMaterialPso(u64 graphId, u32 features)
     {
         const CustomMatPso& entry = m_customMatPsos[graphId];
@@ -7349,7 +7347,7 @@ namespace acheron::render
         return m_device.pipelines().get(lean) ? lean : entry.pso;
     }
 
-    // T17.1: the same graph as a forward pixel shader, so the forward path evaluates graph
+    // The same graph as a forward pixel shader, so the forward path evaluates graph
     // materials exactly like the binned material resolve does.
     gfx::PipelineHandle WorldRenderer::ensureCustomMaterialForwardPso(u64 graphId, bool sss)
     {

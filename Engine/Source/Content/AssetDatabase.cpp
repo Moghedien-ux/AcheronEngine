@@ -58,7 +58,7 @@ namespace acheron::content
             u32 indexCount, firstIndex, baseVertex, meshletCount;
             Vec4 sphere;
             u32 meshletOffset, vertexCount, pad[2];
-            u32 dag[4];  // T10.3: first group, group count (0 = no hierarchy), first cluster, first meshlet
+            u32 dag[4];  // first group, group count (0 = no hierarchy), first cluster, first meshlet
         };
         struct GpuMaterial
         {
@@ -68,7 +68,7 @@ namespace acheron::content
             u32 baseColorTex;
             u32 normalTex, mrTex, emissiveTex, flags;  // bits 0..7 material flags, bits 8..11 ShadingModel
             u32 baseColorSlot, normalSlot, mrSlot, emissiveSlot;  // TextureStreamer slots (feedback + LOD clamp)
-            // Extended BRDF parameters (Phase 8, bytes 80..143; untouched by Standard materials)
+            // Extended BRDF parameters (bytes 80..143; untouched by Standard materials)
             u32 shadingModel;
             f32 clearCoat, clearCoatRoughness, anisotropy;
             Vec3 sheenColor;
@@ -77,8 +77,8 @@ namespace acheron::content
             f32 subsurfaceRadius;
             f32 anisotropyRotation, porosity;
             u32 thicknessTex, thicknessSlot;
-            u32 heightTex, heightSlot;  // T8.5 parallax occlusion (bytes 144..159)
-            f32 heightScale, layerWeight;  // T8.7
+            u32 heightTex, heightSlot;  // parallax occlusion (bytes 144..159)
+            f32 heightScale, layerWeight;
         };
         static_assert(sizeof(GpuMesh) == 64);
 
@@ -121,7 +121,7 @@ namespace acheron::content
             .field("subsurfaceRadius", &MaterialAsset::subsurfaceRadius, "Subsurface Radius").range(0.0f, 1.0f).speed(0.005f)
                 .tooltip("Wrapped diffuse / transmission weight for Subsurface and TwoSidedFoliage")
             .field("porosity", &MaterialAsset::porosity, "Porosity").range(-1.0f, 1.0f).speed(0.005f)
-                .tooltip("T7.7 wetness porosity: -1 = auto from roughness & metallic, 0 = non-porous, 1 = very porous")
+                .tooltip("Wetness porosity: -1 = auto from roughness & metallic, 0 = non-porous, 1 = very porous")
             .field("baseColorTexture", &MaterialAsset::baseColorTexture, "Base Color Map").asset(AssetKind::Texture)
             .field("normalTexture", &MaterialAsset::normalTexture, "Normal Map").asset(AssetKind::Texture)
             .field("metallicRoughnessTexture", &MaterialAsset::metallicRoughnessTexture, "Metal/Rough Map").asset(AssetKind::Texture)
@@ -129,18 +129,18 @@ namespace acheron::content
             .field("thicknessTexture", &MaterialAsset::thicknessTexture, "Thickness Map").asset(AssetKind::Texture)
                 .tooltip("Optional thickness map (R: 0 = thin/translucent, 1 = thick/opaque). When unassigned, thin-object transmission uses sun shadow-map thickness.")
             .field("secondLobe", &MaterialAsset::secondLobe, "Skin Second Highlight").range(0.0f, 1.0f).speed(0.005f)
-                .tooltip("T13.1, Subsurface only: share of a second, sharper highlight (the oil film on skin). 0 = one highlight")
+                .tooltip(", Subsurface only: share of a second, sharper highlight (the oil film on skin). 0 = one highlight")
             .field("secondLobeRoughness", &MaterialAsset::secondLobeRoughness, "Second Highlight Roughness").range(0.2f, 1.0f).speed(0.005f)
                 .tooltip("Roughness of the second highlight, as a factor on Roughness")
             .field("cavityStrength", &MaterialAsset::cavityStrength, "Cavity Strength").range(0.0f, 1.0f).speed(0.005f)
-                .tooltip("T13.1, Subsurface only: how much the G channel of the Thickness Map (1 = open) keeps light and highlights out of pores and folds")
+                .tooltip(", Subsurface only: how much the G channel of the Thickness Map (1 = open) keeps light and highlights out of pores and folds")
             .field("detailNormalTexture", &MaterialAsset::detailNormalTexture, "Detail Normal Map").asset(AssetKind::Texture)
-                .tooltip("T13.1, Subsurface only: small tiling normal map (pores) on top of the Normal Map")
+                .tooltip(", Subsurface only: small tiling normal map (pores) on top of the Normal Map")
             .field("detailNormalScale", &MaterialAsset::detailNormalScale, "Detail Tiling").range(0.01f, 1000.0f).speed(0.5f)
                 .tooltip("Repeats of the detail normal map per UV unit")
             .field("detailNormalStrength", &MaterialAsset::detailNormalStrength, "Detail Strength").range(0.0f, 2.0f).speed(0.01f)
             .field("irisAngle", &MaterialAsset::irisAngle, "Iris Angle").range(5.0f, 60.0f).speed(0.1f)
-                .tooltip("T13.2, Eye only: half angle of the iris seen from the centre of the eyeball, in degrees. UVs: 0.5 + 0.5 x angle from the front / 180 deg")
+                .tooltip(", Eye only: half angle of the iris seen from the centre of the eyeball, in degrees. UVs: 0.5 + 0.5 x angle from the front / 180 deg")
             .field("irisDepth", &MaterialAsset::irisDepth, "Iris Depth").range(0.0f, 0.5f).speed(0.002f)
                 .tooltip("Eye only: how far the iris lies behind the edge of the cornea, in eye radii")
             .field("limbalDarkening", &MaterialAsset::limbalDarkening, "Limbal Darkening").range(0.0f, 1.0f).speed(0.005f)
@@ -148,15 +148,15 @@ namespace acheron::content
             .field("corneaRoughness", &MaterialAsset::corneaRoughness, "Cornea Roughness").range(0.03f, 1.0f).speed(0.002f)
                 .tooltip("Eye only: roughness over the iris; Roughness is that of the white of the eye")
             .field("heightTexture", &MaterialAsset::heightTexture, "Height Map").asset(AssetKind::Texture)
-                .tooltip("Optional height map (R: 1 = top). Enables parallax occlusion mapping within 12 m (T8.5)")
+                .tooltip("Optional height map (R: 1 = top). Enables parallax occlusion mapping within 12 m")
             .field("heightScale", &MaterialAsset::heightScale, "Height Scale").range(0.0f, 0.2f).speed(0.001f)
                 .tooltip("Parallax relief depth in metres at UV Scale 1 (0 = no POM)")
             .field("layerWeight", &MaterialAsset::layerWeight, "Weather Layers").range(0.0f, 1.0f).speed(0.005f)
-                .tooltip("T8.7: how much the global moss/dust/snow amounts and the world-space detail layer apply to this material (0 = never)")
+                .tooltip("How much the global moss/dust/snow amounts and the world-space detail layer apply to this material (0 = never)")
             .field("materialGraph", &MaterialAsset::materialGraph, "Material Graph").asset(AssetKind::MaterialGraph)
             .field("flags", &MaterialAsset::flags, "Shading Flags")
             .field("cutout", &MaterialAsset::cutout, "Cut Out")
-                .tooltip("T16.7: leaves, grass cards, torn cloth: holes where the alpha of the base colour texture is below a half. Such a surface shows both its sides")
+                .tooltip("leaves, grass cards, torn cloth: holes where the alpha of the base colour texture is below a half. Such a surface shows both its sides")
             .field("translucent", &MaterialAsset::translucent, "Translucent")
                 .tooltip("Draw in the sorted forward translucent pass after fog/clouds (blend by Opacity) instead of the opaque pass")
             .field("refractionThickness", &MaterialAsset::refractionThickness, "Refraction Thickness").range(0.0f, 1.0f).speed(0.001f)
@@ -344,7 +344,7 @@ data.vertices.size(), kInvalidIndex), order;
         const u64 id = idFromPath(path);
         if (m_meshes.contains(id)) return id;
         if (data.vertices.empty() || data.indices.empty()) return 0;
-        if (buildLodChain && !data.skinWeights.empty()) { makeSkinnedLods(data); buildLodChain = false; }  // T13.7
+        if (buildLodChain && !data.skinWeights.empty()) { makeSkinnedLods(data); buildLodChain = false; }
 
         auto m = std::make_unique<MeshAsset>();
         m->id   = id;
@@ -410,7 +410,7 @@ data.vertices.size(), kInvalidIndex), order;
         up.uploadBuffer(m_vertexBuffer, static_cast<u64>(m->firstVertex) * sizeof(Vertex), data.vertices.data(), data.vertices.size() * sizeof(Vertex));
         up.uploadBuffer(m_indexBuffer, static_cast<u64>(m->firstIndex) * sizeof(u32), data.indices.data(), data.indices.size() * sizeof(u32));
         if (buildLodChain) buildLods(*m, data);
-        for (const MeshData::Lod& level : data.lods)  // T11.5
+        for (const MeshData::Lod& level : data.lods)
             if (!addLod(*m, data, level.indices, level.error)) break;
 
         if (!data.rayOnly)
@@ -422,13 +422,13 @@ data.vertices.size(), kInvalidIndex), order;
 
         m_meshOrder.push_back(id);
         MeshAsset& there = *m_meshes.emplace(id, std::move(m)).first->second;
-        if (there.skinned)  // T23.3: nobody has seen it yet, so it is no new revision
+        if (there.skinned)  // nobody has seen it yet, so it is no new revision
             for (const auto& [skeleton, rig] : m_rigs)
                 if (m_skeletons.contains(skeleton) && std::any_of(rig.weights.begin(), rig.weights.end(), [&](const RigWeights& w) { return w.mesh == path; })) { putRigWeights(rig, there, true); there.revision = 1; }
         return id;
     }
 
-    // ---- T23.3: rigs ------------------------------------------------------------------------------------------------
+    // ---- Rigs ------------------------------------------------------------------------------------------------
     void AssetDatabase::noteSkinDirty(u32 first, u32 count)
     {
         m_skinDirtyFrom    = (std::min)(m_skinDirtyFrom, first);
@@ -555,7 +555,7 @@ data.vertices.size(), kInvalidIndex), order;
         const auto it = m_rigs.find(skeleton);
         if (it == m_rigs.end()) return;
         it->second.revision = ++m_rigRevision;
-        std::vector<anim::BoneMask> masks;  // T22.1: layers can name a group
+        std::vector<anim::BoneMask> masks;  // layers can name a group
         for (const RigGroup& g : it->second.groups)
         {
             anim::BoneMask m;
@@ -681,7 +681,7 @@ data.vertices.size(), kInvalidIndex), order;
             m.lods.clear();
             const u32 v0 = static_cast<u32>(m_meshletVertices.size()), t0 = static_cast<u32>(m_meshletTriangles.size());
             buildMeshlets(m, data, data.indices, m.firstMeshlet, m.meshletCount);
-            // T25.3: a mesh that is edited goes back into the room it had, or gets a bigger one with some to spare.
+            // A mesh that is edited goes back into the room it had, or gets a bigger one with some to spare.
             const u32 nv = static_cast<u32>(m_meshletVertices.size()) - v0, nt = static_cast<u32>(m_meshletTriangles.size()) - t0;
             MeshAsset::Room& room = m.room;
             if (m.meshletCount <= room.meshlets && nv <= room.vertices && nt <= room.triangles)
@@ -804,7 +804,7 @@ data.vertices.size(), kInvalidIndex), order;
         const std::filesystem::path cooked = cookedTexturePath(id, sourceHash, kind);
         std::error_code ec;
         CookedTextureHeader old{};
-        // T10.7: files of very large textures cooked before tiles existed are cooked again.
+        // Files of very large textures cooked before tiles existed are cooked again.
         if (!std::filesystem::exists(cooked, ec) || (readCookedHeader(cooked, old) && wantsTiledLayout(old.width, old.height) && !old.mips[0].tiled))
         {
             std::vector<u8> rgba;
@@ -1105,7 +1105,7 @@ data.vertices.size(), kInvalidIndex), order;
         if (skeleton.name.empty()) skeleton.name = std::filesystem::path(path).stem().string();
         m_skeletonOrder.push_back(id);
         m_skeletons.emplace(id, std::make_unique<SkeletonAsset>(std::move(skeleton)));
-        if (const auto r = m_rigs.find(id); r != m_rigs.end())  // T23.3: its meshes may have come first
+        if (const auto r = m_rigs.find(id); r != m_rigs.end())  // its meshes may have come first
             for (const RigWeights& w : r->second.weights) if (const auto m = m_meshes.find(idFromPath(w.mesh)); m != m_meshes.end()) putRigWeights(r->second, *m->second, true);
         return id;
     }
@@ -1117,7 +1117,7 @@ data.vertices.size(), kInvalidIndex), order;
         clip.id   = id;
         clip.path = path;
         if (clip.name.empty()) clip.name = std::filesystem::path(path).stem().string();
-        anim::noteProperties(clip);  // T22.2
+        anim::noteProperties(clip);
         m_animClipOrder.push_back(id);
         m_animClips.emplace(id, std::make_unique<AnimClipAsset>(std::move(clip)));
         return id;
@@ -1369,7 +1369,7 @@ data.vertices.size(), kInvalidIndex), order;
     {
         const ClusterPageSet* pages = m.clusterPages.get();
         const auto pageCode = [&](u32 group) { return pages && group != kClusterNone ? pages->groupPages[group] + m.firstPage : kInvalidIndex; };
-        // T10.3: every cluster becomes a meshlet of the shared pool; groups and LOD bounds go to the DAG tables.
+        // Every cluster becomes a meshlet of the shared pool; groups and LOD bounds go to the DAG tables.
         m.dagMeshletOffset = static_cast<u32>(m_meshlets.size());
         m.dagClusterOffset = static_cast<u32>(m_dagClusters.size());
         m.dagGroupOffset   = static_cast<u32>(m_dagGroups.size());
@@ -1571,7 +1571,7 @@ data.vertices.size(), kInvalidIndex), order;
         {
             if (const u64 script = script::loadScriptFile(*this, std::string(path))) return script;
         }
-        if (path.starts_with("live://")) return liveTexture(path);  // T26.9
+        if (path.starts_with("live://")) return liveTexture(path);
         if (path.ends_with(".achanim"))
         {
             if (const u64 clip = anim::loadAnimClipFile(*this, path)) return clip;
@@ -1585,15 +1585,15 @@ data.vertices.size(), kInvalidIndex), order;
         {
             if (const u64 effect = vfx::loadEffectFile(*this, path)) return effect;
         }
-        if (path.ends_with(audio::kSoundExtension) || path.ends_with(audio::kMusicExtension) || path.ends_with(audio::kMixExtension))  // T25.6
+        if (path.ends_with(audio::kSoundExtension) || path.ends_with(audio::kMusicExtension) || path.ends_with(audio::kMixExtension))
         {
             if (const u64 sound = audio::loadSoundFile(*this, path)) return sound;
         }
-        if (path.ends_with(world::kSpriteExtension) || kind == AssetKind::Sprite)  // T25.7
+        if (path.ends_with(world::kSpriteExtension) || kind == AssetKind::Sprite)
         {
             if (const u64 sprite = world::loadSpriteFile(*this, path)) return sprite;
         }
-        if (path.ends_with(world::kWeatherExtension) || kind == AssetKind::Weather)  // T26.1
+        if (path.ends_with(world::kWeatherExtension) || kind == AssetKind::Weather)
         {
             if (const u64 weather = world::loadWeatherFile(*this, path)) return weather;
         }
@@ -1614,7 +1614,7 @@ data.vertices.size(), kInvalidIndex), order;
                 (void)importGltf(file);
                 if (m_meshes.contains(id) || m_materials.contains(id) || m_textures.contains(id) || m_skeletons.contains(id) || m_animClips.contains(id)) return id;
             }
-            else if (world::isLightProfile(file))  // T26.8
+            else if (world::isLightProfile(file))
             {
                 if (const u64 profile = world::loadLightProfile(*this, file)) return profile;
             }
@@ -1625,7 +1625,7 @@ data.vertices.size(), kInvalidIndex), order;
             }
         }
         if (path.starts_with("builtin://") && (world::loadBuiltinCreature(*this, id) || world::loadBuiltinTree(*this, id))) return id;  // made when first asked for
-        if (path.starts_with("generated://building/")) return 0;  // T25.3: made from the scene, given to its entity again
+        if (path.starts_with("generated://building/")) return 0;  // made from the scene, given to its entity again
         ACH_LOG_WARN("Assets", "Unresolved asset reference '{}'.", path);
         return 0;
     }
@@ -1722,10 +1722,10 @@ data.vertices.size(), kInvalidIndex), order;
             g.sheenColor         = Vec3(std::clamp(m.sheenColor.x, 0.0f, 1.0f), std::clamp(m.sheenColor.y, 0.0f, 1.0f), std::clamp(m.sheenColor.z, 0.0f, 1.0f));
             g.sheenRoughness     = std::clamp(m.sheenRoughness, 0.05f, 1.0f);
             g.subsurfaceColor    = Vec3(std::clamp(m.subsurfaceColor.x, 0.0f, 1.0f), std::clamp(m.subsurfaceColor.y, 0.0f, 1.0f), std::clamp(m.subsurfaceColor.z, 0.0f, 1.0f));
-            // Translucent materials reuse the subsurfaceRadius slot for the refraction thickness (T8.3).
+            // Translucent materials reuse the subsurfaceRadius slot for the refraction thickness.
             g.subsurfaceRadius   = m.translucent ? std::clamp(m.refractionThickness, 0.0f, 1.0f) : std::clamp(m.subsurfaceRadius, 0.0f, 1.0f);
             g.anisotropyRotation = m.anisotropyRotation;
-            if (effectiveModel == static_cast<u32>(ShadingModel::Eye))  // T13.2
+            if (effectiveModel == static_cast<u32>(ShadingModel::Eye))
             {
                 g.clearCoat          = std::clamp(m.limbalDarkening, 0.0f, 1.0f);
                 g.clearCoatRoughness = std::clamp(m.corneaRoughness, 0.03f, 1.0f);
@@ -1733,7 +1733,7 @@ data.vertices.size(), kInvalidIndex), order;
                 g.anisotropyRotation = std::clamp(m.irisDepth, 0.0f, 0.5f);
                 g.sheenColor         = Vec3(0.0f, 0.0f, std::clamp(m.cavityStrength, 0.0f, 1.0f));
             }
-            if (effectiveModel == static_cast<u32>(ShadingModel::Subsurface))  // T13.1: see Material in WorldShared.hlsli
+            if (effectiveModel == static_cast<u32>(ShadingModel::Subsurface))  // see Material in WorldShared.hlsli
             {
                 g.clearCoat          = std::clamp(m.secondLobe, 0.0f, 1.0f);
                 g.clearCoatRoughness = std::clamp(m.secondLobeRoughness, 0.2f, 1.0f);
@@ -1809,7 +1809,7 @@ data.vertices.size(), kInvalidIndex), order;
                                       g.emissiveTex != kInvalidIndex || g.thicknessTex != kInvalidIndex || g.heightTex != kInvalidIndex;
                 u32 perm = 0;
                 if (g.shadingModel == 0u) perm = textured ? 1u : 0u;
-                else if (g.shadingModel == static_cast<u32>(ShadingModel::Eye)) perm = 5;  // with Subsurface (T13.2)
+                else if (g.shadingModel == static_cast<u32>(ShadingModel::Eye)) perm = 5;  // with Subsurface
                 else perm = 1u + g.shadingModel;  // 1..6 -> perm 2..7
                 if (perm == pass) bins[i] = next++;
             }
@@ -1823,7 +1823,7 @@ data.vertices.size(), kInvalidIndex), order;
         for (const GpuMaterial& g : materials)
             if (g.layerWeight > 0.0f || (g.heightTex != kInvalidIndex && g.heightScale > 0.0f)) t.layeredMaterials = true;
         t.materialBinSrv = m_device.uploadFrameStructured(bins.data(), static_cast<u32>(bins.size()));
-        // T19.1: permutations 0, 1 and 6 (Standard, foliage) in bin 0, bin 1 for those under fur (MaterialBinOf), the rest behind them.
+        // Permutations 0, 1 and 6 (Standard, foliage) in bin 0, bin 1 for those under fur (MaterialBinOf), the rest behind them.
         const auto simple = [&](u32 bin) { return bin < t.permEnd[1] || (bin >= t.permEnd[5] && bin < t.permEnd[6]); };
         const auto grouped = [&](u32 bin) { return bin >= t.permEnd[6] ? bin - t.permEnd[1] - (t.permEnd[6] - t.permEnd[5]) + 2u : bin - t.permEnd[1] + 2u; };
         for (u32& b : bins) b = simple(b) ? 0u : grouped(b);
@@ -1899,7 +1899,7 @@ data.vertices.size(), kInvalidIndex), order;
         lod.indexCount = static_cast<u32>(indices.size());
         lod.error      = error;
         lod.vertexCount = *std::max_element(indices.begin(), indices.end()) + 1;
-        if (mesh.skinned && mesh.lods[mesh.rayLod].indexCount / 3 > 12000) mesh.rayLod = static_cast<u32>(mesh.lods.size());  // T13.7: finer than that no ray tells
+        if (mesh.skinned && mesh.lods[mesh.rayLod].indexCount / 3 > 12000) mesh.rayLod = static_cast<u32>(mesh.lods.size());  // finer than that no ray tells
         buildMeshlets(mesh, data, indices, lod.firstMeshlet, lod.meshletCount);
         m_device.uploads().uploadBuffer(m_indexBuffer, static_cast<u64>(lod.firstIndex) * sizeof(u32), indices.data(), indices.size() * sizeof(u32));
         mesh.maxMeshletCount = (std::max)(mesh.maxMeshletCount, lod.meshletCount);
@@ -2256,7 +2256,7 @@ data.vertices.size(), kInvalidIndex), order;
                     Vertex vx{};
                     vx.position = (n + u * k[0] + v * k[1]) * 0.5f;
                     vx.normal   = n;
-                    vx.uv       = { 0.5f - k[0] * 0.5f, 0.5f - k[1] * 0.5f };  // T26.9: u to the right of whoever looks at the face
+                    vx.uv       = { 0.5f - k[0] * 0.5f, 0.5f - k[1] * 0.5f };  // u to the right of whoever looks at the face
                     m.vertices.push_back(vx);
                 }
                 m.indices.insert(m.indices.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
@@ -2277,7 +2277,7 @@ data.vertices.size(), kInvalidIndex), order;
                     Vertex vx{};
                     vx.position = n * 0.5f;
                     vx.normal   = n;
-                    vx.uv       = { u, v };  // T26.9: not mirrored, seen from outside
+                    vx.uv       = { u, v };  // not mirrored, seen from outside
                     m.vertices.push_back(vx);
                 }
             }

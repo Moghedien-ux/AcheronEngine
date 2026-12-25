@@ -8,7 +8,7 @@
 //     tag buffer stores P so scrolled-out pages are detected and freed.
 //   * Physical pool: 8192 x 4096 D32 (64 x 32 pages), depth = reversed linear light depth.
 //   * Page table entry: bit31 valid, bit30 dirty (needs rendering), bits 0..15 physical page;
-//     T9.10: bit28 static casters changed since the page was rendered, bit29 static layer not filled.
+//     bit28 static casters changed since the page was rendered, bit29 static layer not filled.
 // =====================================================================================
 #include "WorldShared.hlsli"
 
@@ -23,18 +23,18 @@ static const uint  kVsmValid        = 0x80000000u;
 static const uint  kVsmDirty        = 0x40000000u;
 static const uint  kVsmStaticStale  = 0x20000000u;
 static const uint  kVsmStaticDirty  = 0x10000000u;
-static const uint  kVsmSoft         = 0x08000000u;  // T16.8: static casters changed a little (a tile arrived): drawn again when its turn comes, usable until then
+static const uint  kVsmSoft         = 0x08000000u;  // static casters changed a little (a tile arrived): drawn again when its turn comes, usable until then
 static const uint  kVsmPageMask     = 0xFFFFu;
 
-static const uint  kVsmAirLevel     = 6;   // T20.1: god rays read this level or the next: 1024 m across, texels of 6 cm, pages of 8 m
-static const uint  kVsmAirOnly      = 0x80000000u;  // T20.2: this bit in a request stamp: only god rays want the page, no surface does
+static const uint  kVsmAirLevel     = 6;   // god rays read this level or the next: 1024 m across, texels of 6 cm, pages of 8 m
+static const uint  kVsmAirOnly      = 0x80000000u;  // this bit in a request stamp: only god rays want the page, no surface does
 static const uint  kVsmAirRefresh   = 4;   // such a page follows moving leaves every 4th frame; a power of two
 
 uint VsmLevelCount() { return uint(g_View.vsmParams.w); }
 
 float VsmPageWorld(uint level) { return g_View.vsmParams.x * exp2(float(level)) / float(kVsmPagesPerAxis); }
 
-// T16.5: a sun that moves turns the maps every 0.08 degrees. Drawing all levels again in that frame was a hitch, so they take their
+// A sun that moves turns the maps every 0.08 degrees. Drawing all levels again in that frame was a hitch, so they take their
 // turns, and until then a level keeps the light space it was drawn in: everything about light space asks for the level.
 bool VsmLevelOld(uint level) { return ((g_View.vsmOldLevels.x >> level) & 1u) != 0u; }
 
@@ -58,7 +58,7 @@ float3x3 VsmLightRotation(uint level) { return VsmLevelOld(level) ? (float3x3)g_
 
 int2 VsmCenterPage(uint level) { return int2(floor((VsmLevelOld(level) ? g_View.vsmCameraOld.xy : g_View.vsmCamera.xy) / VsmPageWorld(level))); }
 
-// T10.1: shader light space is relative to an anchor (whole coarsest-level pages, see WorldRenderer.cpp), so the page
+// Shader light space is relative to an anchor (whole coarsest-level pages, see WorldRenderer.cpp), so the page
 // coordinates shaders compute are anchor-relative; slots and tags use absolute pages = relative + this offset.
 static const uint kVsmMaxLevel = 9;  // kVsmLevels - 1 (C++)
 int2 VsmAnchorPages(uint level) { return g_View.vsmAnchor.xy * int(1u << (kVsmMaxLevel - min(level, kVsmMaxLevel))); }
@@ -112,7 +112,7 @@ bool VsmSelectLevel(float3 worldPos, float3 lightPosNew, out uint level)
     return false;
 }
 
-// ---- T9.1 local lights (spot = 1 face, point = 6 cube faces) -----------------------------
+// ---- Local lights (spot = 1 face, point = 6 cube faces) -----------------------------
 // Entries after the sun clipmap: [slot][face][mip 16^2, 8^2, 4^2, 2^2 pages] = 340 per face.
 // Face virtual resolution 2048^2 at mip 0. Depth = reversed linear distance / range.
 // Must match kVsmLocal* in WorldRenderer.cpp.
@@ -220,7 +220,7 @@ float VsmLocalTexelWorld(LocalShadowView v, float z, uint mip)
     return 2.0 * z * v.tanHalfFov / float((kVsmLocalPages0 * kVsmPageTexels) >> mip);
 }
 
-// Pool pressure (T9.1): local texels target ~2 render pixels, not 1; 64 point lights at
+// Pool pressure: local texels target ~2 render pixels, not 1; 64 point lights at
 // 1715x965 otherwise fill all 2048 pool pages. Mark and sample share this, so they stay in sync.
 static const float kVsmLocalMipBias = 1.0;
 

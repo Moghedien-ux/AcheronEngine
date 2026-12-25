@@ -1,4 +1,4 @@
-// Acheron Studio — entity classes (T21.2): the class tree in the content browser, making classes, and the class stage.
+// Acheron Studio — entity classes: the class tree in the content browser, making classes, and the class stage.
 //
 // A class is edited as an instance of it standing in a small scene of its own. Outliner, inspector, gizmos, undo and Play work
 // there as everywhere; saving writes what differs from the parent class.
@@ -59,7 +59,7 @@ namespace acheron::editor
         }
     }
 
-    // ---- game code (T21.3) ------------------------------------------------------------------------------------------
+    // ---- game code ------------------------------------------------------------------------------------------
     void EditorApp::reloadGameCode()
     {
         std::vector<std::string> changed;
@@ -139,7 +139,7 @@ namespace acheron::editor
         std::error_code ec;
         // The Studio runs in the build folder; the project's content is next to it.
         const bool inBuild = std::filesystem::exists("../CMakeLists.txt", ec) && std::filesystem::exists("../Engine", ec);
-        if (!m_options.project.empty()) m_assets->setContentRoot(std::filesystem::path(m_options.project).generic_string() + "/");  // T25.10
+        if (!m_options.project.empty()) m_assets->setContentRoot(std::filesystem::path(m_options.project).generic_string() + "/");
         else m_assets->setContentRoot(inBuild ? "../" : "");
         u32 count = 0;
         for (auto it = std::filesystem::recursive_directory_iterator(m_assets->contentRoot() + kClassFolder, ec); !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
@@ -150,20 +150,20 @@ namespace acheron::editor
             count += entity::loadClassFile(*m_assets, disk.substr(m_assets->contentRoot().size())) != 0;
         }
         if (count) ACH_LOG_INFO("Studio", "{} entity classes in {}", count, m_assets->contentRoot() + kClassFolder);
-        for (auto it = std::filesystem::directory_iterator(m_assets->contentRoot() + content::kRigFolder, ec); !ec && it != std::filesystem::directory_iterator(); it.increment(ec))  // T23.3
+        for (auto it = std::filesystem::directory_iterator(m_assets->contentRoot() + content::kRigFolder, ec); !ec && it != std::filesystem::directory_iterator(); it.increment(ec))
             if (it->path().extension() == ".achrig") (void)content::loadRigFile(*m_assets, it->path().generic_string().substr(m_assets->contentRoot().size()));
         ec.clear();
-        for (auto it = std::filesystem::directory_iterator(m_assets->contentRoot() + content::kGarmentFolder, ec); !ec && it != std::filesystem::directory_iterator(); it.increment(ec))  // T23.2
+        for (auto it = std::filesystem::directory_iterator(m_assets->contentRoot() + content::kGarmentFolder, ec); !ec && it != std::filesystem::directory_iterator(); it.increment(ec))
             if (it->path().extension() == ".achgarment") (void)content::loadGarmentFile(*m_assets, it->path().generic_string().substr(m_assets->contentRoot().size()));
         ec.clear();
-        for (auto it = std::filesystem::directory_iterator(m_assets->contentRoot() + "Content/Effects", ec); !ec && it != std::filesystem::directory_iterator(); it.increment(ec))  // T25.5
+        for (auto it = std::filesystem::directory_iterator(m_assets->contentRoot() + "Content/Effects", ec); !ec && it != std::filesystem::directory_iterator(); it.increment(ec))
             if (it->path().extension() == vfx::kEffectExtension) (void)vfx::loadEffectFile(*m_assets, it->path().generic_string().substr(m_assets->contentRoot().size()));
         ec.clear();
-        if (const audio::FoundSounds n = audio::scanSounds(*m_assets); n.clips + n.sounds > 0) ACH_LOG_INFO("Studio", "{} sound files and {} sounds in Content/Audio", n.clips, n.sounds);  // T25.6
-        if (const u32 n = world::scanSprites(*m_assets)) ACH_LOG_INFO("Studio", "{} sprite sheets in Content/Sprites", n);  // T25.7
-        if (const u32 n = world::scanWeather(*m_assets)) ACH_LOG_INFO("Studio", "{} kinds of weather in Content/Weather", n);  // T26.1
+        if (const audio::FoundSounds n = audio::scanSounds(*m_assets); n.clips + n.sounds > 0) ACH_LOG_INFO("Studio", "{} sound files and {} sounds in Content/Audio", n.clips, n.sounds);
+        if (const u32 n = world::scanSprites(*m_assets)) ACH_LOG_INFO("Studio", "{} sprite sheets in Content/Sprites", n);
+        if (const u32 n = world::scanWeather(*m_assets)) ACH_LOG_INFO("Studio", "{} kinds of weather in Content/Weather", n);
         if (const u32 n = world::scanLights(*m_assets)) ACH_LOG_INFO("Studio", "{} pictures and profiles for lights in Content/Lights", n);
-        // T22.1: scan project .achanim clips & T22.4 .achanimgraph assets in Content/Animations/
+        // Scan project .achanim clips & .achanimgraph assets in Content/Animations/
         u32 animCount = 0;
         u32 animGraphCount = 0;
         for (auto it = std::filesystem::recursive_directory_iterator(m_assets->contentRoot() + "Content/Animations", ec);
@@ -179,10 +179,10 @@ namespace acheron::editor
         (void)anim::ensureHeroLocomotionGraph(*m_assets);
         (void)anim::ensureMannequinLocomotionGraph(*m_assets);
         if (animCount || animGraphCount) ACH_LOG_INFO("Studio", "{} animation clips and {} animation graphs in {}Content/Animations", animCount, animGraphCount, m_assets->contentRoot());
-        const u32 interfaces = achui::scanInterfaceFolder(*m_assets);  // T24.4
+        const u32 interfaces = achui::scanInterfaceFolder(*m_assets);
         if (interfaces) ACH_LOG_INFO("Studio", "{} interface assets in Content/Interface", interfaces);
-        if (const u32 languages = game::scanLanguages(*m_assets)) ACH_LOG_INFO("Studio", "{} languages in Content/Languages", languages);  // T25.10
-        if (const u32 stories = story::scanStoryFolder(*m_assets)) ACH_LOG_INFO("Studio", "{} quests and cutscenes in Content/Stories", stories);  // T24.3
+        if (const u32 languages = game::scanLanguages(*m_assets)) ACH_LOG_INFO("Studio", "{} languages in Content/Languages", languages);
+        if (const u32 stories = story::scanStoryFolder(*m_assets)) ACH_LOG_INFO("Studio", "{} quests and cutscenes in Content/Stories", stories);
     }
 
     u64 EditorApp::createClass(const std::string& wanted, u64 parent, std::string json)
@@ -302,8 +302,8 @@ namespace acheron::editor
         stage->undo.swap(m_undo);
         stage->redo.swap(m_redo);
         for (usize i = 0; i < m_viewports.size(); ++i) stage->cameras[i] = m_viewports[i].camera;
-        dropCutPreview();  // T24.3
-        stage->scene.setMeshes([this](u64 id) { return m_assets->mesh(id); });  // T25.1
+        dropCutPreview();
+        stage->scene.setMeshes([this](u64 id) { return m_assets->mesh(id); });
         std::swap(m_scene, stage->scene);
 
         createStarterScene();
@@ -376,7 +376,7 @@ namespace acheron::editor
         if (m_playing) stop();
         if (save && m_dirty && !saveClass()) return;  // stays open: nothing is lost
         const std::unique_ptr<ClassStage> stage = std::move(m_stage);
-        dropCutPreview();  // T24.3
+        dropCutPreview();
         std::swap(m_scene, stage->scene);
         stage->draft.close(*m_assets);
         m_scenePath = std::move(stage->scenePath);
@@ -804,7 +804,7 @@ namespace acheron::editor
         const u64 baseId = content::AssetDatabase::idFromPath(kClassFolder + base + ".achclass");
         const auto* made = m_scene.registry().tryGet<entity::ClassInstanceComponent>(door);
         check(made && made->resolved && made->resolved->id == baseId && m_scene.transform(door).position.x == 7.0 && m_scene.childrenOf(door).size() == 1 &&
-              m_scene.uuid(door) != 0 && std::filesystem::exists(folder + base + ".achclass"), "T21.2: a class from an entity, which becomes an instance");
+              m_scene.uuid(door) != 0 && std::filesystem::exists(folder + base + ".achclass"), "a class from an entity, which becomes an instance");
 
         const u64 childId = createClass(child, baseId, {});
         placeClass(childId, { 9.0, 0.0, 3.0 });
@@ -835,15 +835,15 @@ namespace acheron::editor
             m_stage->draft.syncParts(*m_assets, m_scene);
             const auto draftClass = m_assets->classLibrary().find(m_stage->draft.draftId);
             check(draftClass && std::count(draftClass->draftParts.begin(), draftClass->draftParts.end(), "Knob") == 1 && m_scene.isValid(entity::ClassLibrary::part(m_scene, again, "Knob")),
-                  "T21.3: scripts of a class being edited know a part that was just added");
+                  "scripts of a class being edited know a part that was just added");
             check(!undone && m_scene.isValid(again) && m_scene.childrenOf(again).size() == 2 && m_scene.registry().get<entity::ClassInstanceComponent>(again).values.find<f32>("openAngle"),
-                  "T21.2: the stage: new part, new property, undo and redo");
+                  "the stage: new part, new property, undo and redo");
         }
         closeClass(true);
         auto* gateInstance = m_scene.registry().tryGet<entity::ClassInstanceComponent>(gate);
         const f32* angle = gateInstance ? gateInstance->values.find<f32>("openAngle") : nullptr;
         check(open && !m_stage && m_dirty == dirty && m_scene.childrenOf(door).size() == 2 && m_scene.childrenOf(gate).size() == 2 &&
-              m_scene.transform(m_scene.childrenOf(gate)[0]).scale.y == 3.0f && angle && *angle == 80.0f, "T21.2: saving reaches the instances, also those of a child class");
+              m_scene.transform(m_scene.childrenOf(gate)[0]).scale.y == 3.0f && angle && *angle == 80.0f, "saving reaches the instances, also those of a child class");
         openClass(childId);
         if (m_stage)
         {
@@ -852,14 +852,14 @@ namespace acheron::editor
             commit();
         }
         closeClass(false);
-        check(!m_stage && m_scene.name(m_scene.childrenOf(gate)[0]) == "Panel", "T21.2: discarding leaves everything as it was");
+        check(!m_stage && m_scene.name(m_scene.childrenOf(gate)[0]) == "Panel", "discarding leaves everything as it was");
         m_scene.destroyEntity(door);
         m_scene.destroyEntity(gate);
         commit();
         m_assets->removeClass(childId);
         m_assets->removeClass(baseId);
         removeFiles();
-        check(m_scene.entityCount() == before, "T21.2: nothing is left behind");
+        check(m_scene.entityCount() == before, "nothing is left behind");
     }
 
     // Opening and closing swap the scene, so they happen between frames of the interface.

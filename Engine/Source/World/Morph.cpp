@@ -1,4 +1,4 @@
-// T13.6 morph targets: see Morph.h.
+// Morph targets: see Morph.h.
 #include <Acheron/World/Cloth.h>
 #include <Acheron/World/Morph.h>
 #include <algorithm>

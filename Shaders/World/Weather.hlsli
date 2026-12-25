@@ -1,7 +1,7 @@
 #ifndef ACHERON_WEATHER_HLSLI
 #define ACHERON_WEATHER_HLSLI
 // =====================================================================================
-// T7.7 — Shared weather shading helpers:
+// Shared weather shading helpers:
 //   * Top-down 512^2 rain occlusion depth map lookup (roofs/overhangs keep surfaces dry)
 //   * Porous surface darkening, thin water film (F0 = 0.02, lower roughness)
 //   * Puddles in height-map lows or world-space noise on upward-facing surfaces
@@ -178,7 +178,7 @@ void ApplyWetness(float3 worldPos, float3 geoN, float porosity, float surfaceHei
     }
 }
 
-// T26.1: snow and dust where a ray hits (the same as ApplySurfaceLayers in Shading.hlsli, without its patchiness).
+// Snow and dust where a ray hits (the same as ApplySurfaceLayers in Shading.hlsli, without its patchiness).
 void ApplyCoverAtHit(float3 worldPos, float3 geoN, float weight, inout float3 albedo)
 {
     float2 L = g_View.surfaceLayers.xy * weight;

@@ -1,5 +1,5 @@
 #pragma once
-// T26.3: one air for everything. The wind of the level with gusts that travel over the land, and what pushes the air: force zones,
+// One air for everything. The wind of the level with gusts that travel over the land, and what pushes the air: force zones,
 // blasts, fast bodies. Plants, grass, effects, cloth, fur, loose bones and bodies all ask the same function; Shaders/World/Air.hlsli
 // is the same one for the graphics card, and the self-test compares both.
 #include <Acheron/Math/Math.h>

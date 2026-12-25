@@ -1,15 +1,15 @@
 #pragma once
 // =====================================================================================
-// Running entities (T21.1): logic, messages and update rates.
+// Running entities: logic, messages and update rates.
 //
-//   * EntityLogic: what an instance of a class does. C++ logic registers in the LogicRegistry; scripts and graphs (T21.3,
-//     T21.4) use the same interface.
+//   * EntityLogic: what an instance of a class does. C++ logic registers in the LogicRegistry; scripts and graphs,
+// use the same interface.
 //   * Messages: declared once with an order. What is sent during a frame arrives in that frame, sorted by the order of its
 //     type and then by when it was sent, never by where an entity happens to lie in memory.
 //   * Update rates: every frame near a viewer, then every 2nd, 4th ... 32nd frame, asleep beyond the class's sleep distance.
 //     Each rate has as many lists as frames in its period and one list is walked per frame, so the work is even and sleeping
 //     entities cost next to nothing. A message wakes a sleeper.
-//   * Inheritance (T21.3): a class can have its own logic on top of its parent's, each in script or in C++. They form a chain;
+//   * Inheritance: a class can have its own logic on top of its parent's, each in script or in C++. They form a chain;
 //     an event goes to the parent's logic first, unless the own one replaces it.
 // =====================================================================================
 
@@ -99,7 +99,7 @@ namespace acheron::entity
         // This one takes the place of `before`, the chain of an older version. Hidden reflected fields are copied already.
         virtual void adopt(EntityContext&, EntityLogic& /*before*/) {}
 
-        // T21.7, saved games: what it knows and nobody else saves (components, properties and hidden reflected fields are saved).
+        // saved games: what it knows and nobody else saves (components, properties and hidden reflected fields are saved).
         virtual void save(const EntityContext&, JsonValue::Object& /*out*/) const {}
         virtual void load(EntityContext&, const JsonValue&) {}
         // Asked once after adopt and load. True: something it was in the middle of is lost, because its code is another one now.
@@ -107,7 +107,7 @@ namespace acheron::entity
         [[nodiscard]] virtual bool interrupted() { return false; }
         [[nodiscard]] virtual bool handles(const EntityContext&, MessageType) const { return true; }
 
-        // T24.2, tasks of a plan. False: it has no function of this name. One at a time; false as its result = it failed.
+        // tasks of a plan. False: it has no function of this name. One at a time; false as its result = it failed.
         [[nodiscard]] virtual bool beginTask(EntityContext&, std::string_view /*function*/, std::span<const MessageValue> /*args*/) { return false; }
         [[nodiscard]] virtual TaskState taskState() const { return TaskState::None; }
         // The task is over; `how` is "done", "failed" or "stopped". What it still does ends here. True: it was this one's.
@@ -184,8 +184,8 @@ namespace acheron::entity
         virtual ~EntityRuntime() { reset(); }
         // Play starts. `saved`: from saveState(); entities it knows go on where they were instead of starting.
         void begin(world::Scene& scene, content::AssetDatabase& assets, const JsonValue* saved = nullptr);
-        [[nodiscard]] JsonValue saveState(JobSystem* jobs = nullptr) const;  // T21.7: logic, messages on their way and the time; between two frames
-        // T25.4: these entities (of whole trees) go and come back later. Their logic gets stop() and is forgotten here; what it knew
+        [[nodiscard]] JsonValue saveState(JobSystem* jobs = nullptr) const;  // logic, messages on their way and the time; between two frames
+        // These entities (of whole trees) go and come back later. Their logic gets stop() and is forgotten here; what it knew
         // is returned, with messages for them. It has the form of saveState().
         [[nodiscard]] JsonValue leave(const std::vector<EntityId>& trees);
         void arrive(std::shared_ptr<const JsonValue> saved);  // before the next tick, for entities that are in the scene again
@@ -206,11 +206,11 @@ namespace acheron::entity
         virtual void wake(EntityId e, f64 time);
         // Both, or the next one above them with logic, get the message "collision" (the other entity, metres per second).
         void collided(EntityId a, EntityId b, f32 speed);
-        void jointBroke(EntityId e);  // T25.1: on jointBroken(joint)
-        void broke(std::span<const world::BreakEvent> events);  // T25.9: on broken(pieces, point); effects, sounds, and what is gone goes
-        // T21.6: once a frame, when poses and transforms are done: messages "animEvent"(name, value) and "hit"(target, point, bone, direction).
+        void jointBroke(EntityId e);  // on jointBroken(joint)
+        void broke(std::span<const world::BreakEvent> events);  // on broken(pieces, point); effects, sounds, and what is gone goes
+        // Once a frame, when poses and transforms are done: messages "animEvent"(name, value) and "hit"(target, point, bone, direction).
         void afterAnimation();
-        void overlapped(EntityId trigger, EntityId other, bool entered);  // T21.5: messages "enter"(other) and "leave"(other)
+        void overlapped(EntityId trigger, EntityId other, bool entered);  // messages "enter"(other) and "leave"(other)
 
         // Declaring a name again changes its order. Lower orders arrive first.
         virtual MessageType declareMessage(std::string_view name, i32 order = 0);
@@ -220,17 +220,17 @@ namespace acheron::entity
         // Systems hear every message of a type before its receiver does, by their own order.
         virtual void listen(MessageType type, i32 order, std::function<void(const Message&)> fn);
 
-        // T21.7: the entity gets every message of this name, whoever it is for.
+        // The entity gets every message of this name, whoever it is for.
         virtual void hear(MessageType type, EntityId listener);
-        // T21.7: it gets the message "factChanged"(name, value) for these facts; "quest.*" = all that begin like this.
+        // It gets the message "factChanged"(name, value) for these facts; "quest.*" = all that begin like this.
         virtual void watchFacts(std::string pattern, EntityId listener);
-        game::Facts facts;                      // T21.7: they outlive begin() and end()
-        game::GameServices* game{ nullptr };    // T21.7: saving, loading, levels; may be null
+        game::Facts facts;                      // they outlive begin() and end()
+        game::GameServices* game{ nullptr };    // saving, loading, levels; may be null
 
-        mind::MindSystem* minds{ nullptr };     // T24.2: senses and plans, at the start of each tick; may be null
-        story::StorySystem* story{ nullptr };   // T24.3: quests, conversations, cutscenes, at its end; may be null
+        mind::MindSystem* minds{ nullptr };     // senses and plans, at the start of each tick; may be null
+        story::StorySystem* story{ nullptr };   // quests, conversations, cutscenes, at its end; may be null
 
-        net::NetServices* net{ nullptr };       // T25.8: a game on several computers; null: this one alone
+        net::NetServices* net{ nullptr };       // a game on several computers; null: this one alone
 
         bool useRates{ true };  // false: every entity every frame, to compare
         audio::SpatialAudio* audio{ nullptr };  // for scripts; may be null

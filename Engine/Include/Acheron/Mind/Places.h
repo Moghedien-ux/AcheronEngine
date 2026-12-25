@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T26.5 Places for those who think.
+// Places for those who think.
 //
 //   Best place    a question in words: "around self 14; hidden enemy; near enemy 8; apart 3". Points on the walkable ground are
 //                 gathered, valued and tried in the order of their value until one holds (after "Tactical Position Selection",
@@ -10,7 +10,7 @@
 //   Patrol        along the points of a spline. Formation: places around or behind somebody. Population: comes and goes around the viewer.
 //
 // Used by scripts, graphs and plans; Patrol and Formation also walk by themselves. Off with the minds (--no-ai).
-// Format and use: Docs/Gameplay/Phase26.md, section T26.5.
+// Format and use:
 // =====================================================================================
 
 #include <Acheron/ECS/Entity.h>

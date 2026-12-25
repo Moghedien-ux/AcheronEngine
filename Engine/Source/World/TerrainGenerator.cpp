@@ -53,7 +53,7 @@ namespace acheron::world
         TerrainWriter writer;
 
         PipelineHandle base, flux, erode, move, refine, samples, layers, delta;
-        gfx::TextureHandle map{}, layerMap{};  // T16.8
+        gfx::TextureHandle map{}, layerMap{};
         struct Grid { gfx::TextureHandle a, b, f; };
         Grid grid[2]{};         // ping-pong of the current stage
         u32 current{ 0 }, stage{ 0 }, iteration{ 0 };
@@ -115,7 +115,7 @@ namespace acheron::world
             return p;
         }
 
-        // T16.8: the pictures; the simulation then only runs on the finest grid.
+        // The pictures; the simulation then only runs on the finest grid.
         void loadMaps()
         {
             if (s.heightmap.empty()) return;

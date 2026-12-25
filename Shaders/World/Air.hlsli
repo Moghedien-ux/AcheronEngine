@@ -1,7 +1,7 @@
 // =====================================================================================
-// T26.3 - One air for everything: the same as Engine/Source/World/Air.cpp, line for line.
+// One air for everything: the same as Engine/Source/World/Air.cpp, line for line.
 // Gusts are two octaves of value noise that travel downwind faster than the wind they carry; between them the air swirls.
-// The lattice of the noise repeats after kAirTile, so positions modulo that tile are enough (T10.1).
+// The lattice of the noise repeats after kAirTile, so positions modulo that tile are enough.
 // =====================================================================================
 #ifndef ACH_AIR_HLSLI
 #define ACH_AIR_HLSLI

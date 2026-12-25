@@ -1,8 +1,8 @@
 #pragma once
-// T26.11: motion matching. A state of an animation graph that has a set of clips and no transitions: about ten times a second it looks for
+// Motion matching. A state of an animation graph that has a set of clips and no transitions: about ten times a second it looks for
 // the moment in all of them that goes best with what the body does now and with where it is wanted, and goes on from there.
 // S. Clavet, "Motion Matching and The Road to Next-Gen Animation", GDC 2016; D. Holden et al., "Learned Motion Matching", SIGGRAPH 2020
-// (what the numbers of a moment are and how they are weighed). Docs/Gameplay/Phase26.md.
+// (what the numbers of a moment are and how they are weighed).
 #include <Acheron/Anim/AnimRuntime.h>
 #include <Acheron/Anim/AnimSystem.h>
 #include <Acheron/Anim/BodyPlacement.h>

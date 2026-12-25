@@ -1,9 +1,8 @@
 #pragma once
 // =====================================================================================
-// T11.5: procedural trees. A skeleton (space colonisation, Runions et al. 2007, for broadleaf
+// Procedural trees. A skeleton (space colonisation, Runions et al. 2007, for broadleaf
 // trees; whorls for conifers) becomes bark tubes and real leaf geometry with four levels of
 // detail, and every vertex carries its place in the wind hierarchy (trunk, branch, leaf).
-// Docs/Graphics/Phase11.md.
 // =====================================================================================
 
 #include <Acheron/Content/AssetDatabase.h>

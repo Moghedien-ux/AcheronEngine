@@ -267,7 +267,7 @@ namespace acheron::render::detail
         RGTexture background{};
         if (advanced)
         {
-            // T8.3 mip zero, before fog. Water uses sharp, distorted transmission.
+            // Mip zero, before fog. Water uses sharp, distorted transmission.
             background = graph.addPass<OceanStep>("Ocean Refraction Copy", RGQueue::Graphics,
                 [&](RGBuilder& b, OceanStep& d) {
                     b.computePass();
@@ -418,7 +418,7 @@ namespace acheron::render::detail
         depth = pass.depth;
         velocity = pass.velocity;
 
-        // ---- T12.4: the water between the eye and everything else ----
+        // ---- The water between the eye and everything else ----
         if (advanced && water.under && device.pipelines().get(under))
         {
             struct Under { RGTexture disp, depth, color, mask; FogInputs light; };

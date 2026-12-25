@@ -4,7 +4,7 @@
 // view-space AABB. The forward shader then walks only its own cluster's list.
 // One 64-thread group per cluster: the lights are tested in parallel and compacted in
 // groupshared memory, then written to the cluster's fixed-size slot (maxLightsPerCluster).
-// push: [1] grid UAV (uint2 first,count)  [2] index list UAV  [3] 1 = put the 4 brightest lights first (T9.2)
+// push: [1] grid UAV (uint2 first,count)  [2] index list UAV  [3] 1 = put the 4 brightest lights first
 // =====================================================================================
 #include "WorldShared.hlsli"
 
@@ -17,7 +17,7 @@ float3 ViewPointAt(float2 ndc, float viewZ)
 static const uint kMaxClusterLights = 128;  // == kMaxLightsPerCluster on the CPU side
 groupshared uint gs_Count;
 groupshared uint gs_List[kMaxClusterLights];
-groupshared float gs_W[kMaxClusterLights];  // T9.2 contact-shadow ranking weights
+groupshared float gs_W[kMaxClusterLights];  // contact-shadow ranking weights
 
 [numthreads(64, 1, 1)]
 void ClusterCS(uint3 gid : SV_GroupID, uint gi : SV_GroupIndex)
@@ -68,7 +68,7 @@ void ClusterCS(uint3 gid : SV_GroupID, uint gi : SV_GroupIndex)
 
     const uint count = min(gs_Count, min(g_View.maxLightsPerCluster, kMaxClusterLights));
 
-    // T9.2: with contact shadows on (push [3] = 1), move the cell's 4 brightest lights to the front of its list, so
+    // With contact shadows on (push [3] = 1), move the cell's 4 brightest lights to the front of its list, so
     // the resolve marches local-light contact shadows for list positions 0..3 instead of ranking per pixel.
     // Brightness = luminance * window^2 / d^2 at the cell centre (ranking at the cell point closest to each light
     // instead ties every light inside a big cell at the d^2 floor; the centre found 2x the relevant occluders).
@@ -107,7 +107,7 @@ void ClusterCS(uint3 gid : SV_GroupID, uint gi : SV_GroupIndex)
 }
 
 // =====================================================================================
-// T8.4 deferred decals: same clusters, decal bounding spheres. The decal cells live after the
+// Deferred decals: same clusters, decal bounding spheres. The decal cells live after the
 // light cells in the same buffers (grid[clusterCount + c], list slot clusterCount + c), so every
 // pass that already reads the light clusters sees the decals too. Indices are gathered into a
 // bitmask so each cluster's list stays in the CPU sort order (sortOrder, then entity).

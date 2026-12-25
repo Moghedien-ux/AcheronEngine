@@ -1,5 +1,5 @@
 // =====================================================================================
-// T9.8 hybrid reflections: classify -> trace -> reproject.
+// Hybrid reflections: classify -> trace -> reproject.
 //   ReflPyramidCS   nearest-depth pyramid (the occlusion Hi-Z keeps the farthest depth)
 //   ReflInitCS      resets the counters
 //   ReflClassifyCS  picks the pixels that get a ray (all of them when smooth, one per 2x2 quad when
@@ -319,7 +319,7 @@ bool RfScreenColor(RfScreen sc, float2 hitPx, float3 dir, float edgeXi, out floa
     {
         const uint2 vis = sc.vis.Load(int3(px, 0));
         const uint inst = vis.x;
-        if (inst != 0u && (vis.y >> 31) == 0u)  // T10.6: impostors do not emit
+        if (inst != 0u && (vis.y >> 31) == 0u)  // impostors do not emit
         {
             StructuredBuffer<Instance> instances = ResourceDescriptorHeap[g_View.instanceSrv];
             color *= EmitterScale(instances[inst - 1u].flags, sc.emitterScale);

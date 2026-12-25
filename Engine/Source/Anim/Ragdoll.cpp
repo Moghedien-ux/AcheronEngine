@@ -15,7 +15,7 @@
 #include <format>
 #include <unordered_map>
 
-// T23.4: characters whose bodies were struck, fall, lie and stand up. The solver is in RagdollSolver.cpp.
+// Characters whose bodies were struck, fall, lie and stand up. The solver is in RagdollSolver.cpp.
 
 namespace acheron::anim
 {
@@ -687,7 +687,7 @@ namespace acheron::anim
                 for (i32 a = 0; a < 3; ++a) { Vec3 x{}; x[a] = 1.0f; o.axes[a] = turn.rotate(x); }
                 f32 bound = 0;
                 if (col.shape == ColliderShape::Box) { o.kind = RagdollObstacle::Kind::Box; o.half = col.halfExtents * s; bound = o.half.length(); }
-                else if (col.shape == ColliderShape::Hull || col.shape == ColliderShape::Mesh)  // T25.1
+                else if (col.shape == ColliderShape::Hull || col.shape == ColliderShape::Mesh)
                 {
                     const auto held = std::make_shared<physics::HeldShape>();
                     physics::ShapeHold hold;
@@ -968,7 +968,7 @@ namespace acheron::anim
             rt->stand = false;
             if (rt->state == State::Rising) { j.clip = assets.animClip(rt->riseClip); rt->pushes.clear(); }
             ++rt->frame;
-            if (const auto* n = !stays && rt->down() ? reg.tryGet<NetworkComponent>(j.character) : nullptr; n && n->lies)  // T25.8
+            if (const auto* n = !stays && rt->down() ? reg.tryGet<NetworkComponent>(j.character) : nullptr; n && n->lies)
             {
                 const DVec3 to = n->liesAt - scene.transform(j.character).position;
                 if (const Vec3 flat{ static_cast<f32>(to.x), 0.0f, static_cast<f32>(to.z) }; flat.length() > 0.01f) rt->origin += DVec3(flat * (flat.length() > 4.0f ? 1.0f : 1.0f - std::exp(-5.0f * j.dt)));

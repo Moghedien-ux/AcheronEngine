@@ -816,7 +816,7 @@ namespace acheron::anim
     // =================================================================================
     // .achanim binary serialization (versioned)
     // =================================================================================
-    namespace  // T22.2: the keys as they were set
+    namespace  // the keys as they were set
     {
         template <typename T> void writeKeys(BinWriter& w, const content::ClipSource::Keys<T>& keys)
         {
@@ -1943,7 +1943,7 @@ namespace acheron::anim
     }
 
     // =================================================================================
-    // Self-test & 100-character CPU benchmark (T22.1)
+    // Self-test & 100-character CPU benchmark
     // =================================================================================
     std::string checkAnimRuntime(AssetDatabase& assets)
     {
@@ -1980,7 +1980,7 @@ namespace acheron::anim
 
             constexpr f32 kTol = 0.002f; // 2 mm at bone-chain endpoints
             const ClipCompressionReport rep = compressAnimClip(raw, &s, kTol);
-            ACH_LOG_INFO("Anim", "T22.1 compression: {} B -> {} B ({:.2f}x), keys {} -> {}, max end-effector error {:.4f} mm (tol {:.1f} mm)",
+            ACH_LOG_INFO("Anim", "compression: {} B -> {} B ({:.2f}x), keys {} -> {}, max end-effector error {:.4f} mm (tol {:.1f} mm)",
                          rep.uncompressedBytes, rep.compressedBytes, rep.ratio, rep.keysBefore, rep.keysAfter, rep.maxErrorMeters * 1000.0f, kTol * 1000.0f);
             if (rep.maxErrorMeters > kTol)
                 return std::format("compression error {:.5f} m exceeds tolerance {:.5f} m", rep.maxErrorMeters, kTol);
@@ -2030,7 +2030,7 @@ namespace acheron::anim
                 {
                     AnimClipAsset swingCopy = *swing;
                     const ClipCompressionReport sRep = compressAnimClip(swingCopy, &s, kTol);
-                    ACH_LOG_INFO("Anim", "T22.1 63-bone clip compression ('{}'): {} B -> {} B ({:.2f}x), keys {} -> {}, max err {:.4f} mm (tol {:.1f} mm)",
+                    ACH_LOG_INFO("Anim", "63-bone clip compression ('{}'): {} B -> {} B ({:.2f}x), keys {} -> {}, max err {:.4f} mm (tol {:.1f} mm)",
                                  swingCopy.name, sRep.uncompressedBytes, sRep.compressedBytes, sRep.ratio,
                                  sRep.keysBefore, sRep.keysAfter, sRep.maxErrorMeters * 1000.0f, kTol * 1000.0f);
                     if (sRep.maxErrorMeters > kTol)
@@ -2287,7 +2287,7 @@ namespace acheron::anim
             }
         }
 
-        // 6. Old scene gives the exact same matrices as before (single clip + T21.6 layer + look-at, inertial blend off)
+        // 6. Old scene gives the exact same matrices as before (single clip + layer + look-at, inertial blend off)
         {
             const BuiltinCharacterIds bi = registerBuiltinCharacter(assets);
             const SkeletonAsset& mSkel = *assets.skeleton(bi.skeletonId);
@@ -2308,7 +2308,7 @@ namespace acheron::anim
             sk.lookAtWeight  = 0.8f;
             updateSceneAnimations(oldScene, assets, 0.0f, false, nullptr, true, nullptr);
 
-            // Reference calculation using exact pre-T22.1 pipeline
+            // Reference calculation using exact pre-pipeline
             Pose refPose;
             sampleClip(mSkel, walk, 0.37f, refPose);
             solveLookAt(mSkel, refPose, { 0.5f, 1.6f, 2.0f }, 0.8f);
@@ -2322,7 +2322,7 @@ namespace acheron::anim
                 const f32* ma = &sk.skinMatrices[b].m._11;
                 const f32* mb = &refSkin[b].m._11;
                 for (i32 k = 0; k < 16; ++k)
-                    if (std::abs(ma[k] - mb[k]) > 1e-5f) return "old scene matrices differed from pre-T22.1";
+                    if (std::abs(ma[k] - mb[k]) > 1e-5f) return "old scene matrices differed from pre-";
             }
         }
 
@@ -2366,7 +2366,7 @@ namespace acheron::anim
                 updateSceneAnimations(benchScene, assets, 1.0f / 60.0f, true, nullptr, true, nullptr);
             const auto t1 = std::chrono::steady_clock::now();
             const f64 avgMs = std::chrono::duration<f64, std::milli>(t1 - t0).count() / static_cast<f64>(kBenchFrames);
-            ACH_LOG_INFO("Anim", "T22.1 100-character CPU bench (1 thread, 12-bone BlendSpace1D + UpperBody masked compressed layer + skin palette): {:.3f} ms/frame (budget <= 1.000 ms)", avgMs);
+            ACH_LOG_INFO("Anim", "100-character CPU bench (1 thread, 12-bone BlendSpace1D + UpperBody masked compressed layer + skin palette): {:.3f} ms/frame (budget <= 1.000 ms)", avgMs);
             if (avgMs > 1.0)
                 return std::format("100 characters took {:.3f} ms CPU (> 1.0 ms budget)", avgMs);
 
@@ -2411,7 +2411,7 @@ namespace acheron::anim
                 updateSceneAnimations(bench63, assets, 1.0f / 60.0f, true, &benchJobs, true, nullptr);
             const auto t3 = std::chrono::steady_clock::now();
             const f64 avg63MtMs = std::chrono::duration<f64, std::milli>(t3 - t2).count() / static_cast<f64>(kBenchFrames);
-            ACH_LOG_INFO("Anim", "T22.1 100-character 63-bone CPU bench (JobSystem MT, compressed clip + UpperBody masked layer + 63-bone skin palette): {:.3f} ms/frame", avg63MtMs);
+            ACH_LOG_INFO("Anim", "100-character 63-bone CPU bench (JobSystem MT, compressed clip + UpperBody masked layer + 63-bone skin palette): {:.3f} ms/frame", avg63MtMs);
         }
 
         return {};

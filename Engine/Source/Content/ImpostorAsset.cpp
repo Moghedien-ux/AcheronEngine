@@ -372,7 +372,7 @@ namespace acheron::content
         const auto& reg = scene.registry();
         reg.each<world::FoliageComponent>([&](ecs::EntityId, const world::FoliageComponent& fc) { if (fc.impostor) want(fc.mesh.id, fc.material.id, false); });
         reg.each<world::MeshRendererComponent>([&](ecs::EntityId, const world::MeshRendererComponent& mr) { if (mr.impostor) want(mr.mesh.id, mr.material.id, true); });
-        reg.each<world::BiomeSpeciesComponent>([&](ecs::EntityId, const world::BiomeSpeciesComponent& b) { if (b.enabled && b.impostor) want(b.mesh.id, b.material.id, false, { { b.mesh2.id, b.material2.id }, { b.mesh3.id, b.material3.id }, { b.mesh4.id, b.material4.id } }); });  // T11.3
+        reg.each<world::BiomeSpeciesComponent>([&](ecs::EntityId, const world::BiomeSpeciesComponent& b) { if (b.enabled && b.impostor) want(b.mesh.id, b.material.id, false, { { b.mesh2.id, b.material2.id }, { b.mesh3.id, b.material3.id }, { b.mesh4.id, b.material4.id } }); });
         for (ImpostorRequest& r : out)
         {
             pictures(*r.material, r.pictures);

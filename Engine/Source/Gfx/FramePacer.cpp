@@ -138,7 +138,7 @@ namespace acheron::gfx
         {
             m_nextFrame = 0;
         }
-        {   // T17.5: swapchain throttling is a frame hitch with no other scope — attribute it
+        {   // swapchain throttling is a frame hitch with no other scope — attribute it
             ACH_PROFILE_SCOPE("Present wait");
             m_swapChain.waitForNextFrame();
         }

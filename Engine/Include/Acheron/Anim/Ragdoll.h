@@ -1,8 +1,8 @@
 #pragma once
 // =====================================================================================
-// T23.4 — bodies with weight: a character that is struck gives way and comes back to its animation, one that falls lies as the
-// ground lets it, and stands up again. Docs/Gameplay/Phase23.md (section T23.4).
-//   * The body: the capsules of the rig (T23.3), joined where the bones are. How far a joint bends comes from the skeleton's own clips.
+// Bodies with weight: a character that is struck gives way and comes back to its animation, one that falls lies as the
+// ground lets it, and stands up again.
+//   * The body: the capsules of the rig, joined where the bones are. How far a joint bends comes from the skeleton's own clips.
 //   * The solver: position-based rigid bodies in small steps (Mueller, Macklin, Chentanez, Jeschke, Kim: "Detailed Rigid Body
 //     Simulation with Extended Position Based Dynamics", 2020), one character at a time, characters side by side.
 //   * It runs after the pose is made and before dynamic bones and attachments, and costs nothing while nobody is struck or down.
@@ -67,7 +67,7 @@ namespace acheron::anim
         bool moves{ false };                     // physics moves it: it gets the push back
         Vec3 push{}, pushAt{};                   // N s, and the middle of where, weighted
         f32 pushed{ 0.0f };
-        std::shared_ptr<const physics::HeldShape> shape;  // T25.1: a hull or a mesh, as seen from `center`; `radius` is how far it goes
+        std::shared_ptr<const physics::HeldShape> shape;  // a hull or a mesh, as seen from `center`; `radius` is how far it goes
     };
     struct RagdollGround { f32 height{ -1e9f }; Vec3 normal{ 0, 1, 0 }; };  // below the middle of a body
 

@@ -1,4 +1,4 @@
-// T13.5 / T23.2 cloth, CPU side: see Cloth.h.
+// / cloth, CPU side: see Cloth.h.
 #include <Acheron/World/Cloth.h>
 #include <Acheron/Core/JobSystem.h>
 #include <algorithm>
@@ -652,7 +652,7 @@ namespace acheron::world
             c.reach = (std::max)(c.reach, way[i]);
         }
 
-        // ---- 6. Vertex mapping (direct T13.5 map OR barycentric proxy / thick-shell bindings) ----
+        // ---- 6. Vertex mapping (direct map OR barycentric proxy / thick-shell bindings) ----
         c.particleOf.resize(vertices.size(), 0u);
         if (!c.isProxy && !c.thickShell && !options.forceProxy)
         {

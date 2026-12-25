@@ -1,5 +1,5 @@
 #pragma once
-// T26.9: films. Read and written with the decoders that Windows brings along (Media Foundation): H.264 in .mp4 everywhere,
+// films. Read and written with the decoders that Windows brings along (Media Foundation): H.264 in .mp4 everywhere,
 // what else this Windows knows besides (.wmv, .mov, HEVC where it is installed).
 #include <Acheron/Core/Types.h>
 

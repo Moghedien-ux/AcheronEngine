@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T22.1 — Animation Runtime:
+// Animation Runtime:
 //   * Versioned .achanim binary clip format (bone tracks, named float curves, morphs,
 //     events, root motion flag, loop, frame rate)
 //   * Error-bounded clip compression: key reduction + smallest-three 48-bit quaternion
@@ -10,7 +10,6 @@
 //   * Named reusable BoneMasks, override & additive layers, one-shot actions
 //   * Bollo (GDC 2018) quintic inertial blending with global toggle (--no-inertial-blend)
 //   * Pre-pose and post-pose hooks enforcing the fixed 10-stage evaluation order
-// Docs/Gameplay/Phase22.md (section T22.1).
 // =====================================================================================
 
 #include <Acheron/Content/AssetDatabase.h>
@@ -32,18 +31,18 @@ namespace acheron::anim
     struct Pose;
 
     // =================================================================================
-    // Fixed per-frame character pose evaluation order (T22.1)
+    // Fixed per-frame character pose evaluation order
     //   1. ClipOrGraph   — base pose from givenPose (e.g. Hero locomotion), single clip,
     //                      or AnimGraphInstance; extracts root motion, curves & events
     //   2. Layers        — persistent / stance / override / additive layers with BoneMasks
     //   3. OneShot       — temporary one-shot actions over the running graph
     //   4. PrePoseHooks  — registered BeforePose hooks
     //   5. LookAt        — chest/neck/head/eye look-at solver
-    //   6. IK            — Two-Bone analytical or FABRIK chain IK, then handle goals (T22.3)
-    //   7. GripsAndJolt  — off-hand weapon grips and spring hit jolt (T21.6)
+    //   6. IK            — Two-Bone analytical or FABRIK chain IK, then handle goals
+    //   7. GripsAndJolt  — off-hand weapon grips and spring hit jolt
     //   8. PostPoseHooks — registered AfterPose hooks
-    //   9. DynamicBones  — CPU XPBD secondary bone-chain simulation (T23.1, Phase 2)
-    //  10. Attachments   — AttachToBone entities placed from final boneModelMatrices (T21.6)
+    //   9. DynamicBones  — CPU XPBD secondary bone-chain simulation (Phase 2)
+    //  10. Attachments   — AttachToBone entities placed from final boneModelMatrices
     // =================================================================================
     enum class PoseStage : u8
     {
@@ -63,7 +62,7 @@ namespace acheron::anim
     // ---- .achanim binary format & I/O -----------------------------------------------
     inline constexpr u32 kAchAnimMagic   = 0x41484341u;  // "ACHA"
     inline constexpr u32 kAchAnimVersion = 1u;
-    inline constexpr u32 kAchAnimVersionSource = 2u;  // T22.2: the same, then the keys as they were set
+    inline constexpr u32 kAchAnimVersionSource = 2u;  // the same, then the keys as they were set
 
     [[nodiscard]] std::vector<u8> serializeAnimClip(const content::AnimClipAsset& clip);
     [[nodiscard]] bool deserializeAnimClip(const u8* data, usize size, content::AnimClipAsset& outClip);
@@ -158,7 +157,7 @@ namespace acheron::anim
     };
 
     void registerBoneMask(BoneMask mask);
-    void setSkeletonMasks(u64 skeleton, std::vector<BoneMask> masks);  // T23.3: these go before the others for this skeleton; they replace its old ones
+    void setSkeletonMasks(u64 skeleton, std::vector<BoneMask> masks);  // these go before the others for this skeleton; they replace its old ones
     [[nodiscard]] u32 boneMaskVersion() noexcept;  // another one after every change
     [[nodiscard]] const BoneMask* findBoneMask(std::string_view name);
     void resolveMaskWeights(const content::SkeletonAsset& skel, std::string_view maskName,
@@ -303,6 +302,6 @@ namespace acheron::anim
     [[nodiscard]] AnimSystemStats lastAnimSystemStats() noexcept;
     void setLastAnimSystemStats(const AnimSystemStats& stats) noexcept;
 
-    // Runs all T22.1 checks + 100-character CPU benchmark. Empty string = PASSED.
+    // Runs all checks + 100-character CPU benchmark. Empty string = PASSED.
     [[nodiscard]] std::string checkAnimRuntime(content::AssetDatabase& assets);
 }

@@ -1,4 +1,4 @@
-// T26.6: self-test of flying and swimming. The boxes themselves are the judge: how near does a middle ever come to one?
+// self-test of flying and swimming. The boxes themselves are the judge: how near does a middle ever come to one?
 #include "NavigationImpl.h"
 #include <Acheron/Core/Logger.h>
 #include <algorithm>
@@ -100,7 +100,7 @@ namespace acheron::world
                 }
             }
             if (!safe || lost) ACH_LOG_WARN("Navigation", "air cubes: safe {}, {} of {} open places are shut", safe, lost, open);
-            report(safe && lost == 0 && open > 10000, "T26.6: free cubes keep the radius from every wall, for four sizes");
+            report(safe && lost == 0 && open > 10000, "free cubes keep the radius from every wall, for four sizes");
         }
 
         // ---- a way through a gate, over a wall, and none ----
@@ -136,9 +136,9 @@ namespace acheron::world
             const DVec3 end = w.at(e);
             const bool shut = w.of(e).state != NavAgentState::Moving && !(std::abs(end.x - 40) < 4.5 && std::abs(end.z - 40) < 4.5 && end.y < 9.5) && least >= 0.499;
             if (!gate || !shut) ACH_LOG_WARN("Navigation", "air: gate {} ({:.1f} m, best {:.1f} m, {} frames, nearest wall {:.2f} m), shut {} (state {}, at {:.1f} {:.1f} {:.1f})", gate, took, best, frames, least, shut, static_cast<i32>(w.of(e).state), end.x, end.y, end.z);
-            ACH_LOG_INFO("Navigation", "T26.6: through a gate {:.1f} m, the shortest way is {:.1f} m", took, best);
-            report(gate, "T26.6: the short way through a gate");
-            report(shut, "T26.6: a room without a door is not entered");
+            ACH_LOG_INFO("Navigation", "Through a gate {:.1f} m, the shortest way is {:.1f} m", took, best);
+            report(gate, "the short way through a gate");
+            report(shut, "a room without a door is not entered");
         }
 
         // ---- something is built in the way ----
@@ -154,7 +154,7 @@ namespace acheron::world
             for (u32 i = 0; i < 60 * 20 && w.of(e).state == NavAgentState::Moving; ++i) { w.step(1.0f / 60.0f); least = (std::min)(least, w.away(w.at(e))); }
             const bool round = w.of(e).state == NavAgentState::Arrived && least >= 0.499f;
             if (!round) ACH_LOG_WARN("Navigation", "air: built in the way: state {}, nearest wall {:.2f} m", static_cast<i32>(w.of(e).state), least);
-            report(round, "T26.6: a wall that is built in the way is gone around");
+            report(round, "a wall that is built in the way is gone around");
         }
 
         // ---- sitting down and taking off ----
@@ -175,7 +175,7 @@ namespace acheron::world
             for (u32 i = 0; i < 60 * 15 && w.of(e).state == NavAgentState::Moving; ++i) { w.step(1.0f / 60.0f); if (i > 90) lowest = (std::min)(lowest, w.away(w.at(e))); }
             const bool off = !f.landed && w.of(e).state == NavAgentState::Arrived && lowest >= 0.499f;
             if (!down || !sits || !off) ACH_LOG_WARN("Navigation", "air: down {} (touches at {:.2f} m/s, {:.2f} {:.2f} {:.2f}), sits {}, off {} ({:.2f})", down, touch, w.at(e).x, w.at(e).y, w.at(e).z, sits, off, lowest);
-            report(down && sits && off, "T26.6: landing on a roof, sitting, taking off");
+            report(down && sits && off, "landing on a roof, sitting, taking off");
         }
 
         // ---- under water ----
@@ -194,7 +194,7 @@ namespace acheron::world
             const DVec3 end = w.at(e);
             const bool swims = w.of(e).state == NavAgentState::Arrived && highest <= -0.49 && least >= 0.499f && end.x > 13.0 && end.y > -3.0;
             if (!swims) ACH_LOG_WARN("Navigation", "water: state {}, highest {:.2f}, nearest wall {:.2f} m, ends at {:.1f} {:.1f} {:.1f}", static_cast<i32>(w.of(e).state), highest, least, end.x, end.y, end.z);
-            report(swims, "T26.6: a swimmer goes around a reef and stays below the surface");
+            report(swims, "a swimmer goes around a reef and stays below the surface");
         }
 
         // ---- 50 over and through a town ----
@@ -245,10 +245,10 @@ namespace acheron::world
                 }
             }
             const f64 average = ms / frames;
-            ACH_LOG_INFO("Navigation", "T26.6: 50 flyers over a town at {:.0f} fps for {:.0f} s: {:.3f} ms a frame ({:.2f} at most), {} arrived, {} failed, {:.1f} m/s, nearest wall {:.2f} m, {:.0f} % of the time within 2 m of one, {:.1f} % under an arch, hardest change of speed {:.0f} m/s2, {:.2f} jolts a minute and flyer, nearest pair {:.2f} m, touching {:.3f} % of the time, {} tiles of {:.1f} ms",
+            ACH_LOG_INFO("Navigation", "50 flyers over a town at {:.0f} fps for {:.0f} s: {:.3f} ms a frame ({:.2f} at most), {} arrived, {} failed, {:.1f} m/s, nearest wall {:.2f} m, {:.0f} % of the time within 2 m of one, {:.1f} % under an arch, hardest change of speed {:.0f} m/s2, {:.2f} jolts a minute and flyer, nearest pair {:.2f} m, touching {:.3f} % of the time, {} tiles of {:.1f} ms",
                 fps, seconds, average, most, arrived, failed, flown / (50.0 * seconds), wall, 100.0 * near1 / (50.0 * frames), 100.0 * under / (50.0 * frames), steepest, jolts / (50.0 * seconds / 60.0), each, 100.0 * touching / (50.0 * frames), w.nav.stats().airTiles, w.nav.stats().airBuildMsAvg);
             const bool fine = wall >= 0.499f && failed == 0 && arrived > static_cast<u32>(seconds * 2.5f) && under > 0 && average < 1.0 && flown / (50.0 * seconds) > 4.5 && touching * 1000 < 50 * frames;
-            report(fine, fps == 60.0f ? "T26.6: 50 cross a town with arches and never touch a wall, for less than 1 ms" : fps == 30.0f ? "T26.6: the same at 30 frames a second" : "T26.6: the same at 144 frames a second");
+            report(fine, fps == 60.0f ? "50 cross a town with arches and never touch a wall, for less than 1 ms" : fps == 30.0f ? "the same at 30 frames a second" : "the same at 144 frames a second");
         }
     }
 } // namespace acheron::world

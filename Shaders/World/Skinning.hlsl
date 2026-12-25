@@ -4,7 +4,7 @@
 // =====================================================================================
 #include "FurCoat.hlsli"
 
-struct SkinWeight  // 32 bytes — matches Content/Phase3Assets.h
+struct SkinWeight  // 32 bytes — matches Content/SceneAssets.h
 {
     uint4  joints;
     float4 weights;
@@ -20,10 +20,10 @@ struct SkinPassCB
     uint bonePaletteSrv;
     uint vertexUav;
     uint freshFrom;        // from this vertex on the slice holds no pose of last frame
-    uint morphSrv;         // T13.6: deltas of the morph targets by vertex; all ones = none
+    uint morphSrv;         // deltas of the morph targets by vertex; all ones = none
     uint morphWeightSrv;
-    uint skinCount;        // T13.7: the vertices the level of detail uses
-    uint coatSrv;          // T13.8: FurCoat by vertex; all ones = none
+    uint skinCount;        // the vertices the level of detail uses
+    uint coatSrv;          // FurCoat by vertex; all ones = none
     float coatLift;        // share of its height the skin is lifted by
     uint3 pad;
 };
@@ -61,7 +61,7 @@ void SkinningCS(uint3 id : SV_DispatchThreadID)
         if (dot(t, t) > 1e-6) src.tangent.xyz = normalize(t);
     }
     SkinWeight sw = { uint4(0, 0, 0, 0), float4(1, 0, 0, 0) };
-    if (g_Skin.skinOffset != 0xFFFFFFFFu) sw = weights[g_Skin.skinOffset + id.x];  // else cloth without bones (T13.5)
+    if (g_Skin.skinOffset != 0xFFFFFFFFu) sw = weights[g_Skin.skinOffset + id.x];  // else cloth without bones
 
     float4x4 skinMat =
         bones[sw.joints.x] * sw.weights.x +
@@ -121,7 +121,7 @@ void SkinBoundsCS(uint3 id : SV_DispatchThreadID)
     const Vertex before = vertices[g_Skin.dstVertexOffset + id.x];
     Vertex b = (Vertex)0;
     b.position = centre;
-    b.normal   = before.position;  // T16.5: last frame's sphere, for the shadow pages the piece left (VsmChangedSphere)
+    b.normal   = before.position;  // last frame's sphere, for the shadow pages the piece left (VsmChangedSphere)
     b.uv       = float2(sqrt(r2) * 1.0001 + 1e-5, before.uv.x);
     vertices[g_Skin.dstVertexOffset + id.x] = b;
 }

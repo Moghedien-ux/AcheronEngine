@@ -388,7 +388,7 @@ namespace acheron::script
                     (void)match(Tok::Semicolon);
                     return s;
                 }
-                if (isWord("say") && startsValue(1) && peek(1).kind != Tok::LParen)  // T24.3
+                if (isWord("say") && startsValue(1) && peek(1).kind != Tok::LParen)
                 {
                     ++m_pos;
                     const u32 line = prev().line;
@@ -609,7 +609,7 @@ namespace acheron::script
         };
     }
 
-    // ---- what say and choice stand for (T24.3) ----
+    // ---- what say and choice stand for ----
     namespace
     {
         // A space in it: no name of the player's own.

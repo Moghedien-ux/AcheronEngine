@@ -104,11 +104,11 @@ namespace acheron::gfx
     class PipelineCache : NonCopyable
     {
     public:
-        // T6.4: every created PSO desc is recorded in `<libraryPath dir>/pso_cache.bin` (hash -> desc).
+        // Every created PSO desc is recorded in `<libraryPath dir>/pso_cache.bin` (hash -> desc).
         // With `warmUp`, the recorded descs are compiled on worker threads at construction, and
         // create*() hands out the pre-built PSO instead of compiling on the calling thread.
         //
-        // T18.3: until the first frame is submitted, what is not in that database is compiled on worker threads
+        // Until the first frame is submitted, what is not in that database is compiled on worker threads
         // too: create*() returns at once and get() waits for the one pipeline that is asked for.
         PipelineCache(GfxDevice& device, std::string libraryPath, bool warmUp = true);
         ~PipelineCache();
@@ -125,7 +125,7 @@ namespace acheron::gfx
         // The first frame is out: from now on create*() without `async` compiles on the calling thread again.
         void endStartup();
         // For a start-up screen. True while pipelines are being made that the first picture may need; `done` of `total` are ready.
-        // T16.6: the database knows which ones were ever asked for. Only these are waited for; the others follow in the background.
+        // The database knows which ones were ever asked for. Only these are waited for; the others follow in the background.
         [[nodiscard]] bool startupProgress(u32& done, u32& total) const noexcept;
         // For "is this path possible at all": not failed so far. Never waits, and does not count as use.
         [[nodiscard]] bool canUse(PipelineHandle h) const noexcept;
@@ -195,7 +195,7 @@ namespace acheron::gfx
         ResourcePool<Entry, PipelineHandle> m_pipelines;
         std::mutex m_entryMutex;
         std::atomic<u32> m_pending{ 0 };
-        // T18.3: start-up pipelines
+        // start-up pipelines
         std::atomic<bool> m_startup{ true };
         // Where the start's time went, summed over all threads; the slowest pipelines of the graphics driver first.
         struct Slow { f64 ms{ 0.0 }; std::string name; };
@@ -212,13 +212,13 @@ namespace acheron::gfx
         std::atomic<u32> m_libraryHits{ 0 };
         std::atomic<u32> m_libraryMisses{ 0 };
 
-        // Warm-up database (T6.4).
+        // Warm-up database.
         struct Warm
         {
             ComPtr<ID3D12PipelineState> pso;
             std::vector<std::string> deps;
         };
-        // T16.6: whoever needs a known pipeline waits for this one and not for all of them.
+        // Whoever needs a known pipeline waits for this one and not for all of them.
         struct WarmItem
         {
             u64 key{ 0 };

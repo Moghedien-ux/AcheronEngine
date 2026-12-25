@@ -1,6 +1,5 @@
 #pragma once
-// T26.7: faces that speak, feel, blink and look about, for any mesh with named shapes and for any head with bones in its face.
-// Docs/Gameplay/Phase26.md.
+// Faces that speak, feel, blink and look about, for any mesh with named shapes and for any head with bones in its face.
 #include <Acheron/Anim/AnimSystem.h>
 #include <Acheron/Audio/Voice.h>
 #include <array>

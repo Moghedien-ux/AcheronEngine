@@ -1,5 +1,5 @@
 #pragma once
-// Shapes that bodies touch each other with (T25.1). Docs/Gameplay/Phase25.md, section T25.1.
+// Shapes that bodies touch each other with.
 //   * ConvexHull: the wrap around a mesh, with flat faces of any number of corners; also what a moving body uses for a mesh.
 //   * CollisionMesh: all triangles, one-sided, for what does not move by physics.
 //   * BoxTree: finds boxes; the triangles of a mesh, and the colliders of a scene.
@@ -107,7 +107,7 @@ namespace acheron::physics
         AABB bounds{};
         [[nodiscard]] usize triangles() const noexcept { return indices.size() / 3; }
     };
-    // `fromAbove`, one for a triangle: it holds only what comes down on it (T25.7). Empty: none.
+    // `fromAbove`, one for a triangle: it holds only what comes down on it. Empty: none.
     [[nodiscard]] std::shared_ptr<const CollisionMesh> buildCollisionMesh(std::span<const Vec3> points, std::span<const u32> indices, std::span<const u8> fromAbove = {});
     inline constexpr f32 kFromAboveMark = 2.0f;  // in Vertex::tangent.w of all three corners says the same
 

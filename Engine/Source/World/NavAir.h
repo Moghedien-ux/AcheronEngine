@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T26.6: ways through air and water (internal to Navigation).
+// Ways through air and water (internal to Navigation).
 //
 // A tile of the world as cubes of free space, the largest that fit (a sparse octree, as in Brewer: "3D Flight Navigation Using Sparse
 // Voxel Octrees", Game AI Pro 3, 2017). What stands there is made wider by the radius of the flyer first, so a middle

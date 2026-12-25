@@ -1,4 +1,4 @@
-// Scripts in saved games (T21.7). Variables go by name and survive a new version of the script. Handlers in the middle of a
+// Scripts in saved games. Variables go by name and survive a new version of the script. Handlers in the middle of a
 // wait are saved with their registers and go on where they were; that needs exactly the same code, so the program has a hash.
 #include "ScriptNatives.h"
 #include "ScriptVm.h"
@@ -118,7 +118,7 @@ namespace acheron::script
         for (const auto& [name, i] : byName) variables[std::string(name)] = toJson(host, m_variables[i], lists);
         if (!variables.empty()) out["variables"] = JsonValue(std::move(variables));
         out["random"] = random;
-        if (std::all_of(m_waiting.begin(), m_waiting.end(), [](const auto& f) { return f->task != 0 && !f->outlives; })) return;  // T24.2: tasks are decided on anew
+        if (std::all_of(m_waiting.begin(), m_waiting.end(), [](const auto& f) { return f->task != 0 && !f->outlives; })) return;  // tasks are decided on anew
         out["code"] = reflect::uuidText(programHash(*m_program));
         JsonValue::Array waiting;
         for (const std::unique_ptr<Fiber>& f : m_waiting)

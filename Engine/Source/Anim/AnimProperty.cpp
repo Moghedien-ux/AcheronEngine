@@ -8,7 +8,7 @@
 #include <mutex>
 #include <unordered_map>
 
-// T22.2: curves that move the fields of components. The name of the curve says which: "Light.intensity", "Transform.position.y",
+// Curves that move the fields of components. The name of the curve says which: "Light.intensity", "Transform.position.y",
 // "Lantern/Light.color.x" (Lantern is an entity below the character).
 
 namespace acheron::anim

@@ -127,8 +127,8 @@ namespace acheron::ui
     // DrawVertex::texture of glyphs: the atlas and this mark; kInvalidIndex has it too but means no texture.
     inline constexpr u32 kFontTexture = 0x80000000u, kSmoothFont = 0x40000000u;  // smooth: not in its own size or turned
 
-    inline constexpr u32 kColorPicture = 0x10000000u;  // T26.9: of an sRGB texture: reading it gives light, the screen wants display values
-    inline constexpr u32 kSquarePixels = 0x20000000u;  // T25.7: of a picture: its pixels stay squares
+    inline constexpr u32 kColorPicture = 0x10000000u;  // of an sRGB texture: reading it gives light, the screen wants display values
+    inline constexpr u32 kSquarePixels = 0x20000000u;  // of a picture: its pixels stay squares
     inline constexpr u32 kMipmapped = 0x40000000u;  // of a picture: smaller than it is from its mip maps
 
     inline constexpr u32 kFinestShift = 24;  // of a picture, 4 bits: its finest mip map that is loaded
@@ -148,7 +148,7 @@ namespace acheron::ui
     {
     public:
         bool build(const wchar_t* face, f32 pixelHeight);
-        // T25.10: letters that are not there yet, of any script Windows has a typeface for. True: the atlas is another one.
+        // Letters that are not there yet, of any script Windows has a typeface for. True: the atlas is another one.
         bool add(std::span<const u32> letters);
         [[nodiscard]] static bool standard(u32 codepoint) noexcept;  // build() has made it
         [[nodiscard]] const Glyph& glyph(u32 codepoint) const;
@@ -243,7 +243,7 @@ namespace acheron::ui
         bool checkbox(std::string_view label, bool& v);
         bool dragFloat(std::string_view label, f32& v, f32 speed = 0.1f, f32 min = 0, f32 max = 0, const char* fmt = "{:.3f}");
         bool dragFloat3(std::string_view label, Vec3& v, f32 speed = 0.1f, f32 min = 0, f32 max = 0);
-        bool dragDouble3(std::string_view label, DVec3& v, f32 speed = 0.1f, f32 min = 0, f32 max = 0);  // T10.1: positions
+        bool dragDouble3(std::string_view label, DVec3& v, f32 speed = 0.1f, f32 min = 0, f32 max = 0);  // positions
         bool dragInt(std::string_view label, i32& v, f32 speed = 0.2f, i32 min = 0, i32 max = 0);
         bool sliderFloat(std::string_view label, f32& v, f32 min, f32 max, u32 decimals = 3);
         bool inputText(std::string_view label, std::string& v, bool full = false);

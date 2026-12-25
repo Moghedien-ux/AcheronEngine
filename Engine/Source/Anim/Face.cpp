@@ -1,4 +1,4 @@
-// T26.7: see Face.h.
+// See Face.h.
 //  - What a face can do follows the Facial Action Coding System (Ekman & Friesen, 1978); the moods are its prototypes of the six basic emotions.
 //  - Jaw and lips are moved apart from each other: Edwards, Landreth, Fiume, Singh, "JALI: An Animator-Centric Viseme Model for Expressive Lip
 //    Synchronization", SIGGRAPH 2016.

@@ -1,6 +1,6 @@
 #pragma once
-// The mixer (T25.6): voices -> buses -> master, with filters, reverb, ducking and a limiter. It knows no threads and no sound card:
-// whoever calls mix() gets the next frames, so a test can listen to every sample. Docs/Gameplay/Phase25.md, section T25.6.
+// The mixer: voices -> buses -> master, with filters, reverb, ducking and a limiter. It knows no threads and no sound card:
+// whoever calls mix() gets the next frames, so a test can listen to every sample.
 #include <Acheron/Audio/Clip.h>
 #include <Acheron/Math/Math.h>
 #include <array>
@@ -46,7 +46,7 @@ namespace acheron::audio
 
     struct BusSetup { u32 parent{ 0 }; f32 volume{ 1.0f }, cutoff{ kOpen }; bool holds{ false }, window{ false }; };  // bus 0 is the master; parents come first; holds: once it is silent its voices stand still; window: its voices are in the loudness window
     struct DuckSetup { u32 bus{ 0 }, by{ 0 }; f32 threshold{ 0.02f }, lower{ 0.4f }, attack{ 0.08f }, release{ 0.6f }; };
-    // T26.13: the loudness window, in dB. The loudest voice comes out with `loudest` at most, and all others go down with it; what lies more
+    // The loudness window, in dB. The loudest voice comes out with `loudest` at most, and all others go down with it; what lies more
     // than `range` below it goes down twice as far. Then it opens again by `recover` dB a second.
     struct WindowSetup { bool on{ false }; f32 loudest{ -8.0f }, range{ 36.0f }, recover{ 20.0f }; };
     struct ReverbSetup

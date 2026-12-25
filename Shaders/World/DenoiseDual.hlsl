@@ -1,5 +1,5 @@
 // =====================================================================================
-// T9.7: the SVGF-style denoiser of Denoise.hlsl for two full-resolution signals that share one guide
+// The SVGF-style denoiser of Denoise.hlsl for two full-resolution signals that share one guide
 // (direct diffuse + specular of the ReSTIR passes). The guide is the packed surface (ReStir.hlsl) and depth;
 // last frame's depth sits in the reservoirs. Variance travels in each signal's alpha and is filtered
 // along with it (Schied et al. 2017), so later a-trous levels blur less where the noise is gone.

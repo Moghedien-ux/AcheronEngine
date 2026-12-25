@@ -1,4 +1,4 @@
-// T22.4 — Self-test & benchmarks for .achanimgraph assets, compiler, runtime, Hero parity,
+// Self-test & benchmarks for .achanimgraph assets, compiler, runtime, Hero parity,
 // damaged-file safety, hot-reload, saved games, scripts, multi-threading, and 100-char CPU cost.
 #include <Acheron/Anim/AnimGraphAsset.h>
 #include <Acheron/Anim/AnimSystem.h>
@@ -178,7 +178,7 @@ namespace acheron::anim
             constexpr u64 kExpectedHeroChecksum = 0x7A85E9C000BB54B3ull;
             if (sequenceHash != kExpectedHeroChecksum)
                 return std::format("Hero graph sequence checksum 0x{:016X} != expected 0x{:016X}", sequenceHash, kExpectedHeroChecksum);
-            ACH_LOG_INFO("AnimGraph", "T22.4 Hero parity (idle/turn/walk/run/jump/land/attack): max bone diff {:.4f} mm, checksum 0x{:016X}",
+            ACH_LOG_INFO("AnimGraph", "Hero parity (idle/turn/walk/run/jump/land/attack): max bone diff {:.4f} mm, checksum 0x{:016X}",
                 maxDiffMm, sequenceHash);
         }
 
@@ -586,7 +586,7 @@ namespace acheron::anim
             const f64 beforeMt = runLegacyBench(true);
             const f64 afterSt  = runCompiledBench(false);
             const f64 afterMt  = runCompiledBench(true);
-            ACH_LOG_INFO("AnimGraph", "T22.4 100-char HeroLocomotion (63-bone, median of 3): BEFORE ST={:.3f} ms / MT={:.3f} ms -> AFTER ST={:.3f} ms / MT={:.3f} ms",
+            ACH_LOG_INFO("AnimGraph", "100-char HeroLocomotion (63-bone, median of 3): BEFORE ST={:.3f} ms / MT={:.3f} ms -> AFTER ST={:.3f} ms / MT={:.3f} ms",
                 beforeSt, beforeMt, afterSt, afterMt);
         }
 

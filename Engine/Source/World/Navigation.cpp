@@ -1,5 +1,5 @@
 // =====================================================================================
-// T24.1 Navigation: which tiles exist, what they are made from, paths and agents.
+// Navigation: which tiles exist, what they are made from, paths and agents.
 // Tiles and questions about places: NavMesh.cpp. Avoidance: NavAvoid.cpp. Tests: NavigationCheck.cpp.
 //
 // A* over polygons with the place each one was entered at; the path is pulled tight with
@@ -466,7 +466,7 @@ namespace acheron::world
         in->cellSize = set.tileSize / static_cast<f32>(in->cells);
         in->agentRadius = set.agentRadius;
         const bool forAir = airLayer != 0xffffffffu;
-        if (forAir)  // T26.6
+        if (forAir)
         {
             const AirLayer l = nav::airLayer(airLayer);
             in->air = true;
@@ -672,7 +672,7 @@ namespace acheron::world
         s.half = c.halfExtents * scale;
         s.radius = c.radius * (std::max)(std::abs(scale.x), std::abs(scale.z));
         s.height = c.height * std::abs(scale.y);
-        if (c.shape == ColliderShape::Hull || c.shape == ColliderShape::Mesh)  // T25.1
+        if (c.shape == ColliderShape::Hull || c.shape == ColliderShape::Mesh)
         {
             s.kind = 0;
             u64 id = c.mesh.id;
@@ -784,7 +784,7 @@ namespace acheron::world
         if (moves && bodies.contains(e)) return;  // looked at every frame
         const u64 h = hashOf(*c);
         if (!moves && !c->isTrigger && !reg.has<BreakableComponent>(e) && known != solids.end() && known->second.colliderHash == h && std::memcmp(&known->second.world, &t->world, sizeof(Mat4)) == 0) return;
-        const auto* breaks = reg.tryGet<BreakableComponent>(e);  // T25.9
+        const auto* breaks = reg.tryGet<BreakableComponent>(e);
         if (c->isTrigger || (breaks && breaks->opened) || carried(scene, e)) { dropSolid(e); return; }
         const Shape s = shapeOf(scene, e, *c, *t);
         if (!moves) { bodies.erase(e); putSolid(e, s, t->world, h); return; }
@@ -1384,7 +1384,7 @@ namespace acheron::world
         ecs::Registry& reg = scene.registry();
         walkers.clear();
         reg.each<NavAgentComponent, TransformComponent>([&](EntityId e, NavAgentComponent& a, TransformComponent& t) {
-            if ((scene.localPlayer() > 0 && reg.has<NetworkComponent>(e)) || reg.has<FlyerComponent>(e)) return;  // T25.8, T26.6
+            if ((scene.localPlayer() > 0 && reg.has<NetworkComponent>(e)) || reg.has<FlyerComponent>(e)) return;
             Walker w{ e, &a, &t, reg.tryGet<CharacterControllerComponent>(e), t.worldPosition, t.worldPosition };
             w.velocity = w.cc ? Vec3{ w.cc->velocity.x, 0.0f, w.cc->velocity.z } : Vec3{ static_cast<f32>(a.velocity.x), 0.0f, static_cast<f32>(a.velocity.z) };
             w.radius = a.radius;
@@ -1421,7 +1421,7 @@ namespace acheron::world
             w.wish = w.choice = wish;
             w.steers = true;
         }
-        // T26.12: getting past each other is most of the work and changes nothing the others look at
+        // Getting past each other is most of the work and changes nothing the others look at
         const auto choose = [this](usize begin, usize end) {
             for (usize i = begin; i < end; ++i)
                 if (Walker& w = walkers[i]; w.steers && w.a->avoidance) w.choice = steer(static_cast<u32>(i), w.wish);
@@ -1508,7 +1508,7 @@ namespace acheron::world
         const f64 t2 = nowMs();
         walk(scene, jobs, dt);
 
-        fly(scene, jobs, dt);  // T26.6
+        fly(scene, jobs, dt);
 
         // Who walks through a tile that changed asks again, and walks on meanwhile.
         if (!changed.empty())
@@ -1583,7 +1583,7 @@ namespace acheron::world
         auto* a = scene.isValid(entity) ? scene.registry().tryGet<NavAgentComponent>(entity) : nullptr;
         if (!a) return false;
         const bool other = a->state != NavAgentState::Moving || (goal - a->goal).lengthSq() > 1.0;
-        if (auto* f = scene.registry().tryGet<FlyerComponent>(entity)) f->landing = false;  // T26.6
+        if (auto* f = scene.registry().tryGet<FlyerComponent>(entity)) f->landing = false;
         a->goal = goal;
         // Who has arrived and is told to go where it stands (somebody keeps next to the player) stays arrived.
         if (a->state == NavAgentState::Arrived && flatDistance(scene.transform(entity).worldPosition, goal) < a->stopDistance + 0.1f && std::abs(scene.transform(entity).worldPosition.y - goal.y) < 1.0) return true;

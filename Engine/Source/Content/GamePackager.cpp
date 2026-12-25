@@ -89,7 +89,7 @@ namespace acheron::content
             return res;
         }
 
-        // T26.14: a part is what a whole package of today has and the one that was given out has not
+        // A part is what a whole package of today has and the one that was given out has not
         const bool part = !options.partFor.empty();
         const fs::path given = fs::path(options.partFor);
         if (part && (!fs::is_regular_file(given / "Data" / "game.achpak", ec) || fs::equivalent(given, outRoot, ec)))
@@ -105,7 +105,7 @@ namespace acheron::content
         cook.compress    = options.compress && !part;
         cook.clusterHierarchies = options.clusterHierarchies;
         cook.clusterStreaming   = options.clusterStreaming;
-        cook.levels     = options.levels;  // T21.7
+        cook.levels     = options.levels;
         cook.startLevel = options.startLevel;
         cook.project    = options.project;
         if (const auto p = JsonValue::parse(options.project)) cook.game = (*p)["name"].asString();
@@ -165,7 +165,7 @@ namespace acheron::content
         res.executablePath = playerDst.string();
         res.totalBytes += fs::file_size(playerDst, ec);
 
-        // T21.3: the game's own C++ classes
+        // The game's own C++ classes
         if (const fs::path module = exeDir / "GameModule.dll"; fs::exists(module, ec))
         {
             fs::copy_file(module, outRoot / "GameModule.dll", fs::copy_options::overwrite_existing, ec);
@@ -174,9 +174,9 @@ namespace acheron::content
 
         // 4. Stage Shaders/, DXC DLLs, and optional Agility SDK D3D12/ runtime
         copyDirRecursive(exeDir / "Shaders", outRoot / "Shaders", res.totalBytes);
-        // T6.4: ship the editor's PSO desc database (GfxDeviceDesc default path, CWD-relative) so the
+        // Ship the editor's PSO desc database (GfxDeviceDesc default path, CWD-relative) so the
         // game warms up every pipeline the editor has seen; the game reads it from <exe>/ShaderCache/.
-        // T18.3: and the compiled shaders with it.
+        // And the compiled shaders with it.
         if (options.pipelines)
         {
             u32 missing = 0;
@@ -207,12 +207,12 @@ namespace acheron::content
 
         }
 
-        // 5. T11.1: the tiles of large terrains, sculpted ones included
+        // 5. the tiles of large terrains, sculpted ones included
         res.totalBytes += world::packageTerrains(scene, outRoot, res.error);
         for (const CookOptions::Level& l : options.levels) if (res.error.empty()) res.totalBytes += world::packageTerrains(*l.scene, outRoot, res.error);
         if (!res.error.empty()) return res;
 
-        // 6. T26.9: films lie beside the pak, with the lines that are said in them
+        // 6. films lie beside the pak, with the lines that are said in them
         for (const std::string& film : res.cookStats.films)
         {
             const fs::path from = fs::path(assets.contentRoot()) / film;

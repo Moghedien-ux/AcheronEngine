@@ -1,5 +1,5 @@
 // =====================================================================================
-// T20.1 God rays: a thin mist that only the sun lights, marched per half-resolution pixel through the sun's shadow
+// God rays: a thin mist that only the sun lights, marched per half-resolution pixel through the sun's shadow
 // maps. The froxel fog scatters the sun too, but one of its cells is about 16 pixels wide: gaps between leaves vanish in it.
 //   GodRayMarchCS    a few jittered steps per ray: lit mist, all mist
 //   GodRayFilterCS   3x3 by depth, last frame's result moved along
@@ -66,7 +66,7 @@ void GodRayMarchCS(uint3 id : SV_DispatchThreadID)
     const float2 uv = (float2(px) + 0.5) * g_View.invViewport;
     const float3 dir = RayDir(uv);
     float viewZ;
-    const float cosF = max(dot(dir, g_View.cameraForward.xyz), 0.05), start = AirStart() / cosF;  // T25.7
+    const float cosF = max(dot(dir, g_View.cameraForward.xyz), 0.05), start = AirStart() / cosF;
     const float end = clamp(RayEnd(px, depthTex.Load(int3(px, 0)), dir, viewZ) - start, 0.0, PushF(5));
     const float noise = frac(52.9829189 * frac(dot(float2(id.xy) + float(g_View.frameIndex & 63u) * 5.588238, float2(0.06711056, 0.00583715))));
     const float fogRange = max(g_View.fogAlbedo.w, 1.0);

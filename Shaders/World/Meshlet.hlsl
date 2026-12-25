@@ -22,7 +22,7 @@
 #include "Grass.hlsli"
 #include "Fur.hlsli"
 #define FUR_CODE (SHADE_MODEL == 6 || (SHADE_MODEL < 0 && SHADE_RARE))
-#define COAT_CODE (FUR_CODE || SHADE_MODEL == 4)    // T13.8: fur over skin
+#define COAT_CODE (FUR_CODE || SHADE_MODEL == 4)    // fur over skin
 #if COAT_CODE
 #include "FurCoat.hlsli"
 #include "Hair.hlsli"
@@ -48,16 +48,16 @@ struct Payload
 
 groupshared Payload s_Payload;
 groupshared uint s_Count;
-groupshared uint s_Tris;  // T10.3: triangles of the surviving meshlets (stats)
-groupshared uint s_SwCount, s_SwTris, s_SwBase;  // T10.4: clusters sent to the software rasterizer
+groupshared uint s_Tris;  // triangles of the surviving meshlets (stats)
+groupshared uint s_SwCount, s_SwTris, s_SwBase;  // clusters sent to the software rasterizer
 
 // push: [1] phase (0 = no occlusion, 1 = last frame's visible set, 2 = occlusion test)
 //       [2] visibility bits UAV  [3] Hi-Z SRV  [4] Hi-Z mip count  [5] stats UAV
-//       [6] T10.4 software-raster list UAV (kInvalidIndex = off)  [7] list capacity per phase
+//       [6] software-raster list UAV (kInvalidIndex = off)  [7] list capacity per phase
 //       [8] largest triangle (px, float) sent to it, 0 = feature off  [9] render height
 //       The qualifying triangles are counted (stats [10]) even while the list is off: the renderer
 //       turns the software passes on only when there are enough of them.
-//       [10] T16.7: 1 = the list holds two-sided materials, no normal cones
+//       [10] 1 = the list holds two-sided materials, no normal cones
 [numthreads(32, 1, 1)]
 void MeshletAS(uint gtid : SV_GroupThreadID, uint gid : SV_GroupID)
 {
@@ -134,7 +134,7 @@ void MeshletAS(uint gtid : SV_GroupThreadID, uint gid : SV_GroupID)
         }
     }
 
-    // T10.4: a cluster whose triangles project to about PushU(8) px or less goes to the software
+    // A cluster whose triangles project to about PushU(8) px or less goes to the software
     // rasterizer (SwRaster.hlsl). Estimated edge: projected sphere diameter / sqrt(triangles), with
     // the conservative radius r f / (d - r). Only clusters well in front of the camera (d > 2 r),
     // perspective views, and only while the list has room (else the mesh shader draws it).
@@ -193,7 +193,7 @@ void MeshletAS(uint gtid : SV_GroupThreadID, uint gid : SV_GroupID)
     {
         RWByteAddressBuffer stats = ResourceDescriptorHeap[PushU(5)];
         stats.InterlockedAdd(min(phase, 2u) * 4, s_Count);
-        stats.InterlockedAdd(16 + min(phase, 2u) * 4, s_Tris);  // T10.3: [4..6] triangles per phase
+        stats.InterlockedAdd(16 + min(phase, 2u) * 4, s_Tris);  // [4..6] triangles per phase
     }
     DispatchMesh(s_Count, 1, 1, s_Payload);
 }
@@ -240,18 +240,18 @@ uint2 MeshletPS(MSVertex v, MSPrimitive prim) : SV_Target0
     return prim.id;
 }
 
-// T10.6: a mesh that cross-fades into its impostor keeps the pixels the impostor leaves out.
+// A mesh that cross-fades into its impostor keeps the pixels the impostor leaves out.
 uint2 MeshletFadePS(MSVertex v, MSPrimitive prim) : SV_Target0
 {
     StructuredBuffer<Instance> instances = ResourceDescriptorHeap[g_View.instanceSrv];
     const float noise = ImpostorNoise(v.position.xy, 0.0);
     const Instance inst = instances[prim.id.x - 1];
     if (noise < InstanceImpostorFade(inst)) discard;
-    if (NearFoliageInstance(inst) && noise >= NearFoliage(v.position.w)) discard;  // T16.2
+    if (NearFoliageInstance(inst) && noise >= NearFoliage(v.position.w)) discard;
     return prim.id;
 }
 
-// T16.7: the same list with cut-out materials in it. No face culling: a leaf shows both sides, everything else its front.
+// The same list with cut-out materials in it. No face culling: a leaf shows both sides, everything else its front.
 struct CutVertex
 {
     float4 position : SV_Position;
@@ -370,7 +370,7 @@ void ShadowMS(uint gtid : SV_GroupThreadID, uint gid : SV_GroupID, in payload Pa
     }
 }
 
-// T16.7: the cascades of a scene with cut-out materials.
+// The cascades of a scene with cut-out materials.
 struct CutShadowVertex
 {
     float4 position : SV_Position;
@@ -452,7 +452,7 @@ Barycentrics ComputeBarycentrics(float4 p0, float4 p1, float4 p2, float2 pixelNd
 // `uniformMaterial` (material-binned shading) the material index is wave-uniform, so the
 // material and its texture descriptors are fetched once per wave.
 #if COAT_CODE
-// T13.3: a pixel of hair goes to the targets of the resolve.
+// A pixel of hair goes to the targets of the resolve.
 void WriteFur(uint2 xy, float3 shown, uint entityId, float2 moved, float3 normal, float w)
 {
     RWTexture2D<float4> outColor = ResourceDescriptorHeap[PushU(2)];
@@ -533,7 +533,7 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
     [branch]
     if (IsFur(v))
     {
-        // T13.3: the strand as the raster drew it, at the place along it that was nearest here.
+        // The strand as the raster drew it, at the place along it that was nearest here.
         const FurView f = LoadFur(FurOfVis(v.y));
         StructuredBuffer<FurDrawn> furDrawn = ResourceDescriptorHeap[g_View.grassSrv.w];
         const FurDrawn fd = furDrawn[DrawnOfVis(v.y)];
@@ -545,7 +545,7 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
         const float3 p = FurAt(curve, t);
         // Last frame: moved with its root; the tip also with the wind.
         float3 before = p + rootMoved + (f.prevWind - f.wind) * (0.03 * t * t);
-        before += FurAt(bent, t) - p;   // T13.4: and with the guides around it (the same curve without simulation)
+        before += FurAt(bent, t) - p;   // and with the guides around it (the same curve without simulation)
         const float4 cur = mul(float4(p, 1.0), g_View.viewProjNoJitter), prev = mul(float4(before, 1.0), g_View.prevViewProj);
         // Darker roots, brighter ends, and no two strands alike.
         const float3 color = min(FurColor(fd.look) * f.tint * lerp(0.62, 1.18, smoothstep(0.05, 0.95, t)), 0.92);
@@ -564,12 +564,12 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
     s.terrainSplat = 0.0;
     s.footprint = 0.0;
     s.terrainDdx = s.terrainDdy = 0.0;
-    s.normalDdx = s.normalDdy = 0.0;  // T17.2: geometric specular AA needs the normal's screen derivatives
+    s.normalDdx = s.normalDdy = 0.0;  // geometric specular AA needs the normal's screen derivatives
     float4 curClip;
     [branch]
     if (IsImpostor(v))
     {
-        // T10.6: base colour, roughness and normal come from the impostor atlases.
+        // Base colour, roughness and normal come from the impostor atlases.
         const ImpostorSurface im = ResolveImpostor(v, ndc);
         s.worldPos  = im.worldPos;
         s.normal    = im.normal;
@@ -590,7 +590,7 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
     }
     else if (IsGrass(v))
     {
-        // T11.4: the blade again from its place in the list.
+        // The blade again from its place in the list.
         const GrassView g = LoadGrass(g_View.grassSrv.x);
         StructuredBuffer<GrassItem> items = ResourceDescriptorHeap[g.listSrv];
         const GrassItem item = items[(v.y >> 12) & 0x7FFFFu];
@@ -653,13 +653,13 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
     }
     else if (IsTerrain(v))
     {
-        // T11.1: the triangle again, then normal and layers from the streamed tiles.
+        // The triangle again, then normal and layers from the streamed tiles.
         const TerrainView t = LoadTerrain();
         StructuredBuffer<TerrainSlot> slots = ResourceDescriptorHeap[t.slotSrv];
         float3 wa, wb, wc;
         int2 qa, qb, qc;
         uint level = 0u;
-        if ((v.y & kDeformVis) != 0u)  // T11.6: a stepped-on quad
+        if ((v.y & kDeformVis) != 0u)  // a stepped-on quad
         {
             const DeformView dv = LoadDeform(t);
             const int2 g = DeformTile(dv, uint2(v.y & 127u, (v.y >> 7) & 127u));
@@ -731,7 +731,7 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
     s.worldPos  = wa * l.x + wb * l.y + wc * l.z;
     if ((inst.flags & 4u) != 0u && (g_View.vsmFlags & 1u) != 0u) s.toRest = InstancePoint(inst.world, a.position * l.x + b.position * l.y + c.position * l.z) - s.worldPos;
     s.normal    = TransformNormal(inst, a.normal * l.x + b.normal * l.y + c.normal * l.z);
-    // T17.2: the normal's screen-space derivative, analytically from the barycentric ones.
+    // The normal's screen-space derivative, analytically from the barycentric ones.
     if ((g_View.meshletFlags & kMeshletFlagSpecularAa) != 0u)
     {
         s.normalDdx = TransformNormal(inst, a.normal * bc.ddx.x + b.normal * bc.ddx.y + c.normal * bc.ddx.z);
@@ -751,7 +751,7 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
     s.lod       = (inst.flags >> 4) & 15u;
     if (SHADE_DEBUG && g_View.debugMode == 11u && g_View.clusterLod.z != kInvalidIndex)
     {
-        // T10.3: a cut meshlet shows its hierarchy level
+        // A cut meshlet shows its hierarchy level
         StructuredBuffer<MeshInfo> meshInfos = ResourceDescriptorHeap[g_View.meshSrv];
         const MeshInfo mi = meshInfos[inst.mesh];
         if (mi.dag.y != 0u && meshletIndex >= mi.dag.w)
@@ -763,10 +763,10 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
     s.faceNormal = normalize(cross(wb - wa, wc - wa));
     if (dot(s.faceNormal, g_View.cameraPos.xyz - s.worldPos) < 0.0) s.faceNormal = -s.faceNormal;
     StructuredBuffer<Material> cutMaterials = ResourceDescriptorHeap[g_View.materialSrv];
-    if ((cutMaterials[inst.material].flags & kMaterialCutout) != 0u) s.frontFace = dot(s.normal, s.faceNormal) >= 0.0;  // T16.7: the back of a leaf
+    if ((cutMaterials[inst.material].flags & kMaterialCutout) != 0u) s.frontFace = dot(s.normal, s.faceNormal) >= 0.0;  // the back of a leaf
     s.instFlags = inst.flags;
 #if COAT_CODE
-    // T13.8: fur without strands.
+    // Fur without strands.
     const uint coat = CoatOf(inst);
     [branch] if (coat != 0u)
     {
@@ -788,7 +788,7 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
     [branch]
     if (SHADE_UNDERFUR && (inst.flags & kInstanceFur) != 0u)
     {
-        // T13.3: skin under fur gets the light that finds its way through.
+        // Skin under fur gets the light that finds its way through.
         for (uint i = 0u; i < g_View.grassSrv.z; ++i)
         {
             const FurView f = LoadFur(i);
@@ -800,7 +800,7 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
     s.bakedMetallic = 0.0;
     entityId    = inst.entityId;
     }
-#if !FUR_CODE     // T13.8: skins of several kinds below coats
+#if !FUR_CODE     // skins of several kinds below coats
     if (uniformMaterial) s.material = WaveReadLaneFirst(s.material);
 #endif
 
@@ -824,7 +824,7 @@ void ResolvePixel(uint2 xy, bool uniformMaterial, Texture2D<uint2> vis, RWTextur
     }
 }
 
-// push: [1] visibility SRV  [2] colour UAV  [3] entity-id UAV  [4] velocity UAV  [5] tile list SRV (T15.4, CoarseShading.hlsl; kInvalidIndex = the whole screen)
+// push: [1] visibility SRV  [2] colour UAV  [3] entity-id UAV  [4] velocity UAV  [5] tile list SRV (CoarseShading.hlsl; kInvalidIndex = the whole screen)
 //       [6] place of the first quarter-rate tile in it
 [numthreads(8, 8, 1)]
 void ResolveCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint gi : SV_GroupIndex)
@@ -857,7 +857,7 @@ void ResolveCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint3 tid
 
 // =====================================================================================
 // Material binning (deferred material shading in coherent per-material batches)
-// T8.6: bins are tile-granular. A list entry is one (8x8 tile, bin) pair, so the scatter writes
+// Bins are tile-granular. A list entry is one (8x8 tile, bin) pair, so the scatter writes
 // one 12-byte entry per distinct material in a tile instead of one dword per pixel, and the shade group reads
 // its pixels straight from the tile (2D-coherent, no per-pixel list load).
 //   MaterialClassifyCS : sky pixels are shaded directly; every tile appends one entry per
@@ -871,7 +871,7 @@ void ResolveCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint3 tid
 uint MaterialBinOf(uint2 v)
 {
     StructuredBuffer<Instance> instances = ResourceDescriptorHeap[g_View.instanceSrv];
-    // T19.1: with the top bit set, bin 0 holds all simple materials and bin 1 those of them that lie under fur.
+    // With the top bit set, bin 0 holds all simple materials and bin 1 those of them that lie under fur.
     const bool grouped = (PushU(6) >> 31) != 0u;
     StructuredBuffer<uint> binOf = ResourceDescriptorHeap[PushU(6) & 0x7FFFFFFFu];
     if (IsTerrain(v)) return binOf[LoadTerrain().material];
@@ -885,7 +885,7 @@ uint MaterialBinOf(uint2 v)
 
 groupshared uint s_First, s_Other;
 
-// T15.4 push: [1] visibility SRV  [2] depth SRV  [3] contrast SRV  [4] dispatch arguments UAV (raw, 2 x 3 dwords)
+// push: [1] visibility SRV  [2] depth SRV  [3] contrast SRV  [4] dispatch arguments UAV (raw, 2 x 3 dwords)
 //       [5] list UAV (raw: 4 dwords header, [0] = quarter-rate tiles; full-rate tiles; quarter-rate tiles; one flag per tile)
 //       [6] material -> bin SRV (see MaterialBinOf; kInvalidIndex = no binning: this pass lists the full-rate tiles too)
 //       [7] allowed contrast  [8] stats UAV (kInvalidIndex = none)  [9] tiles of the picture  [10] first bin that is always shaded in full
@@ -941,7 +941,7 @@ void ShadingTilesCS(uint3 id : SV_DispatchThreadID, uint3 gid : SV_GroupID, uint
 static const uint kNoBin = 0xFFFFFFFFu;
 groupshared uint s_Key[64];
 groupshared uint s_Cnt[64];
-groupshared uint s_MaskLo[64];  // T8.6: which of the tile's 64 pixels fall into the slot's bin
+groupshared uint s_MaskLo[64];  // which of the tile's 64 pixels fall into the slot's bin
 groupshared uint s_MaskHi[64];
 
 void GroupBinInit(uint gi)
@@ -970,7 +970,7 @@ uint GroupBinSlot(uint bin)
 
 uint GroupBinInsert(uint bin, uint gi, out uint rank)
 {
-    // T8.6: a wave whose active lanes share one bin (most of the screen) inserts once. Only
+    // A wave whose active lanes share one bin (most of the screen) inserts once. Only
     // rank == 0 (the slot's appending leader) matters since the scatter stopped re-classifying.
     if (WaveActiveAllEqual(bin))
     {
@@ -996,7 +996,7 @@ uint GroupBinInsert(uint bin, uint gi, out uint rank)
     return slot;
 }
 
-// T8.6: the prefix runs in the last classify group to finish ("last group done" counter at
+// The prefix runs in the last classify group to finish ("last group done" counter at
 // counts[bins + 1]), saving a dispatch and a barrier. 64 threads, each owns a run of bins.
 static const uint kShadePermCount = 8u;
 groupshared uint s_Last;
@@ -1051,7 +1051,7 @@ void MaterialBinPrefix(uint gi, uint binCount)
 //       [10] dispatch args UAV (raw, (8 + 64 + 1) x 3 dwords; last = scatter)  [11] classify group count
 //       [12..15] permEnd[0..6] packed 2 x 16 bit (StandardUntex, StandardTex, ClearCoat, Cloth, Aniso, SSS, Foliage = customStart)
 // Each (tile, bin) pair appends (tile xy, mask lo, mask hi, bin << 20 | rank in bin).
-// T16.5: entries are appended about in the order the groups start, and the shading follows that order. Groups walk through blocks of
+// Entries are appended about in the order the groups start, and the shading follows that order. Groups walk through blocks of
 // 8x8 tiles, in Z order inside: neighbours on screen are shaded together and share what the caches hold (textures, shadow pages).
 uint2 ClassifyTile(uint2 group, uint across)
 {
@@ -1081,7 +1081,7 @@ void MaterialClassifyCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, ui
         else
         {
             bin = MaterialBinOf(v);
-            if (g_View.shadingTileSrv != kInvalidIndex)  // T15.4: shaded at quarter rate, not here
+            if (g_View.shadingTileSrv != kInvalidIndex)  // shaded at quarter rate, not here
             {
                 ByteAddressBuffer tiles = ResourceDescriptorHeap[g_View.shadingTileSrv];
                 const uint2 grid = (uint2(g_View.viewport) + 7u) / 8u;
@@ -1148,7 +1148,7 @@ void MaterialShadeCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint 
 #if SHADE_MODEL >= 0 || defined(CUSTOM_MATERIAL_GRAPH)
     ResolvePixel(xy, true, vis, outColor, outIds, outVel);
 #else
-    ResolvePixel(xy, false, vis, outColor, outIds, outVel);  // T19.1: the bin of all simple materials together
+    ResolvePixel(xy, false, vis, outColor, outIds, outVel);  // the bin of all simple materials together
 #endif
 }
 
@@ -1163,9 +1163,9 @@ void HzbCopyCS(uint3 id : SV_DispatchThreadID)
     dst[id.xy] = depth.Load(int3(id.xy, 0));
 }
 
-// T7.5: share of the screen covered by geometry. A fixed 64x32 grid of depth samples
+// Share of the screen covered by geometry. A fixed 64x32 grid of depth samples
 // (reversed-Z: 0 = sky); the count goes to byte 12 of the meshlet stats buffer.
-// push: [1] depth SRV  [2] stats UAV  [3] width  [4] height  [5] 1 = T10.3 exact count: every pixel, to byte 28 (T11.1: holes to byte 64)
+// push: [1] depth SRV  [2] stats UAV  [3] width  [4] height  [5] 1 = exact count: every pixel, to byte 28 (holes to byte 64)
 [numthreads(8, 8, 1)]
 void GeometryCoverageCS(uint3 id : SV_DispatchThreadID)
 {
@@ -1180,7 +1180,7 @@ void GeometryCoverageCS(uint3 id : SV_DispatchThreadID)
         stats.InterlockedAdd(exact ? 28 : 12, hits);
     }
     if (!exact) return;
-    // T11.1: sky with geometry close above and below it: a crack (a heightfield never shows that otherwise).
+    // Sky with geometry close above and below it: a crack (a heightfield never shows that otherwise).
     bool up = false, down = false;
     for (int i = 1; i <= 3; ++i)
     {

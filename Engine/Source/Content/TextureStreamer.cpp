@@ -589,7 +589,7 @@ namespace acheron::content
         return true;
     }
 
-    // ---- T15.5: share of the video memory ---------------------------------------------------
+    // ---- Share of the video memory ---------------------------------------------------
     u64 TextureStreamer::maxPoolHeaps() const
     {
         constexpr u64 kHeapBytes = static_cast<u64>(kTilesPerHeap) * kTileBytes;
@@ -825,7 +825,7 @@ namespace acheron::content
     // =================================================================================
     void TextureStreamer::update()
     {
-        ACH_PROFILE_SCOPE("Streaming");  // T17.5: IO reads + mip uploads + possible copy-queue waits
+        ACH_PROFILE_SCOPE("Streaming");  // IO reads + mip uploads + possible copy-queue waits
         m_frame = m_device.frameIndex();
         m_nowMs = steadyMs();
         const u32 frameSlot = m_device.frameSlot();
@@ -842,7 +842,7 @@ namespace acheron::content
             // Over budget (budget lowered or wants changed): drop unwanted fine mips.
             const u64 budget = budgetBytes();
             while (m_residentBytes > budget && evictOne(kInvalidIndex)) {}
-            while (m_residentBytes > budget && evictFinest()) {}  // T15.5: not even what is in view fits
+            while (m_residentBytes > budget && evictFinest()) {}  // not even what is in view fits
             trimPool();
             if (!m_tileSets.empty()) updateTiles(frameSlot);
             drainIo();

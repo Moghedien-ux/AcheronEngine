@@ -1,4 +1,4 @@
-// T13.2 eyes (shading model Eye): what lies behind the cornea, found per pixel. The eyeball is a sphere; everything is
+// Eyes (shading model Eye): what lies behind the cornea, found per pixel. The eyeball is a sphere; everything is
 // computed on the unit sphere, so the material needs no size. Vertex data (see makeCreatureEyes): the normal points away
 // from the centre, the tangent away from the front pole, tangent.w = -1 mirrors the texture, and
 // uv = 0.5 + 0.5 * angle from the front / pi * direction.

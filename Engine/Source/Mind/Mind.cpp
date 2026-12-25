@@ -1,4 +1,4 @@
-// T24.2: senses, minds and groups. Docs/Gameplay/Phase24.md.
+// Senses, minds and groups.
 #include <Acheron/Mind/Mind.h>
 #include "../Script/ScriptVm.h"
 #include <Acheron/Content/AssetDatabase.h>
@@ -696,7 +696,7 @@ namespace acheron::mind
         m_impl->decide();
         m_stats.milliseconds = since();
         places.watch = m_explained;
-        places.update(runtime, scene, assets, viewers, dt);  // T26.5
+        places.update(runtime, scene, assets, viewers, dt);
         m_impl->runtime = nullptr;
     }
 
@@ -857,7 +857,7 @@ namespace acheron::mind
                 else if (p.noticed) { cross(p.place, kKnows); lines.push_back({ eyes, p.place + DVec3{ 0, 1.0, 0 }, kKnows }); }
             }
             if (s.noiseTime >= 0.0) cross(s.noise, kNoise);
-            if (e == selected)  // T26.5: its last question for a place: red did not hold, green was taken, white was not tried
+            if (e == selected)  // its last question for a place: red did not hold, green was taken, white was not tried
                 for (const PlaceSystem::Tried& p : places.lastTried(e))
                 {
                     const u32 color = p.how == PlaceSystem::Tried::How::Taken ? 0xFF40FF40u : p.how == PlaceSystem::Tried::How::No ? 0xE04040FFu : 0x80FFFFFFu;

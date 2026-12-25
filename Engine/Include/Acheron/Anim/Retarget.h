@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T22.5 — glTF Animation Import & Humanoid Retargeting:
+// glTF Animation Import & Humanoid Retargeting:
 //   * Canonical humanoid skeleton roles (hips, spine 1..4, neck, head, clavicles, arms,
 //     legs, toes, fingers — left & right)
 //   * Versioned .achbonemap JSON asset (Content/Rigs/*.achbonemap)
@@ -11,8 +11,7 @@
 //     counts, leg-length hip & root-motion scaling, two-bone foot IK with height+speed
 //     contact detection & ground clamping, optional hand-to-hand distance preservation)
 //   * Foot-sliding & ground-penetration metrics (before & after correction)
-//   * Synthetic glTF test & demo builders + comprehensive self-test
-// Docs/Gameplay/Phase22.md (section T22.5).
+//   * Synthetic glTF test builders + comprehensive self-test
 // =====================================================================================
 
 #include <Acheron/Anim/AnimRuntime.h>
@@ -199,8 +198,8 @@ namespace acheron::anim
 
     // Writes a synthetic glTF 2.0 humanoid walk clip (Mixamo naming, T-pose, 1.5x height, Z-up,
     // cm scale parent, 2 spine bones, planted feet) for demos and CLI tests.
-    [[nodiscard]] bool writeDemoRetargetSourceGltf(const std::string& gltfPath);
+    [[nodiscard]] bool writeSampleRetargetSourceGltf(const std::string& gltfPath);
 
-    // Full T22.5 self-test suite. Empty string = PASSED.
+    // Full self-test suite. Empty string = PASSED.
     [[nodiscard]] std::string checkImportAndRetarget(content::AssetDatabase& assets);
 }

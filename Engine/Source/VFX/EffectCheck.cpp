@@ -1,4 +1,4 @@
-// Self-test of effects (T25.5).
+// Self-test of effects.
 #include <Acheron/VFX/Effect.h>
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/World/Scene.h>

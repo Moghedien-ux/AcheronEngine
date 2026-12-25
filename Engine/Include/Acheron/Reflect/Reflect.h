@@ -37,8 +37,8 @@ namespace acheron::reflect
         String,
         Asset,     // AssetRef
         Enum,      // i32-backed enum with names
-        DVec3,     // T10.1: double position
-        Entity,    // T21.1: EntityRef
+        DVec3,     // double position
+        Entity,    // EntityRef
     };
 
     enum class AssetKind : u8
@@ -53,12 +53,12 @@ namespace acheron::reflect
         Prefab,
         MaterialGraph,
         Any,
-        Class,  // T21.1: entity class (.achclass)
-        AnimGraph,  // T22.4: animation state-machine graph (.achanimgraph)
-        Effect,     // T25.5: particle effect (.achfx)
-        Sound,      // T25.6: sound, music or mixer (.achsound, .achmusic, .achmix)
-        Sprite,     // T25.7: frames of an image, flipbooks, tiles (.achsprite)
-        Weather,    // T26.1: a kind of weather (.achweather)
+        Class,  // entity class (.achclass)
+        AnimGraph,  // animation state-machine graph (.achanimgraph)
+        Effect,     // particle effect (.achfx)
+        Sound,      // sound, music or mixer (.achsound, .achmusic, .achmix)
+        Sprite,     // frames of an image, flipbooks, tiles (.achsprite)
+        Weather,    // a kind of weather (.achweather)
     };
 
     // A reference to an asset by stable path id (see content::AssetDatabase).
@@ -69,7 +69,7 @@ namespace acheron::reflect
         bool operator==(const AssetRef&) const = default;
     };
 
-    // T21.1: a reference to another entity by its uuid; survives saving, copying and undo (see world::Scene::findByUuid).
+    // A reference to another entity by its uuid; survives saving, copying and undo (see world::Scene::findByUuid).
     struct EntityRef
     {
         u64 uuid{ 0 };
@@ -88,9 +88,9 @@ namespace acheron::reflect
         f32 speed{ 0.1f };
         AssetKind assetKind{ AssetKind::Any };
         std::vector<std::string> enumNames;
-        std::string choices;  // T25.1: a list of the project that a text or number is picked from ("physics.layers", "physics.materials")
+        std::string choices;  // a list of the project that a text or number is picked from ("physics.layers", "physics.materials")
         bool hidden{ false };
-        bool isArray{ false };  // T21.1: the member is a std::vector of `type` (see arraySize / arrayAt); of Bool: std::vector<u8>
+        bool isArray{ false };  // the member is a std::vector of `type` (see arraySize / arrayAt); of Bool: std::vector<u8>
 
         template <typename T>
         [[nodiscard]] T& ref(void* object) const noexcept { return *reinterpret_cast<T*>(static_cast<u8*>(object) + offset); }
@@ -103,7 +103,7 @@ namespace acheron::reflect
     {
         std::function<std::string(u64)> pathOf;
         std::function<u64(const std::string&, AssetKind)> idOf;  // may load on demand
-        entity::ClassLibrary* classes{ nullptr };                // T21.1: class instances are saved as differences from their class
+        entity::ClassLibrary* classes{ nullptr };                // class instances are saved as differences from their class
     };
 
     struct TypeInfo
@@ -119,7 +119,7 @@ namespace acheron::reflect
         std::function<void*(ecs::Registry&, ecs::EntityId)> add;
         std::function<void*(ecs::Registry&, ecs::EntityId)> get;  // null if absent
         std::function<void(ecs::Registry&, ecs::EntityId)> remove;
-        // T21.1: an object of the type outside of the registry (class templates), and copying one over another
+        // An object of the type outside of the registry (class templates), and copying one over another
         std::function<std::shared_ptr<void>()> make;
         std::function<void(void*, const void*)> assign;
 
@@ -134,7 +134,7 @@ namespace acheron::reflect
     {
     public:
         static TypeRegistry& instance();
-        static void share(TypeRegistry* host);  // T21.3: see Entity/GameModule.h
+        static void share(TypeRegistry* host);  // see Entity/GameModule.h
         TypeInfo& add(TypeInfo info);
         [[nodiscard]] const TypeInfo* find(std::string_view name) const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<TypeInfo>>& types() const noexcept { return m_types; }
@@ -221,7 +221,7 @@ namespace acheron::reflect
         }
 
         const TypeInfo& type() { return TypeRegistry::instance().add(std::move(m_info)); }
-        [[nodiscard]] TypeInfo build() { return std::move(m_info); }  // T21.3: without registering it
+        [[nodiscard]] TypeInfo build() { return std::move(m_info); }  // without registering it
 
     private:
         FieldInfo& last() { return m_info.fields.back(); }
@@ -236,7 +236,7 @@ namespace acheron::reflect
     [[nodiscard]] JsonValue toJson(const TypeInfo& type, const void* object, const AssetResolver* assets);
     void fromJson(const TypeInfo& type, void* object, const JsonValue& json, const AssetResolver* assets);
 
-    // ---- T21.1: one field's value, `value` = its address ---------------------------------------------------------------
+    // ---- One field's value, `value` = its address ---------------------------------------------------------------
     [[nodiscard]] JsonValue valueToJson(const FieldInfo& f, const void* value, const AssetResolver* assets);
     void valueFromJson(const FieldInfo& f, void* value, const JsonValue& json, const AssetResolver* assets);
     [[nodiscard]] bool equalValue(const FieldInfo& f, const void* a, const void* b);

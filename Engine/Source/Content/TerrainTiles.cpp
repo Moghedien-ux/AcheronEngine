@@ -36,7 +36,7 @@ namespace acheron::content
         static_assert(sizeof(WorldHeader) == 32);
 
         struct EditHeader { u32 magic, version; u64 key; u32 count, pad; };
-        struct EditRecord { u64 key; u32 size, holes; };  // T26.10: holes != 0: the tile has some
+        struct EditRecord { u64 key; u32 size, holes; };  // holes != 0: the tile has some
 
         [[nodiscard]] i32 floorDiv(i32 a, i32 b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
 
@@ -273,7 +273,7 @@ namespace acheron::content
         bits.put(sums, 1);
         for (u32 c = sums ? 1u : 0u; c < 4; ++c)
             writeField(bits, kTerrainSplatSide, [&](usize i) { return static_cast<i32>(((t.splat[i] >> (c * 8)) & 255u) >> (c ? shift : 0u)); });
-        if (!t.holes.empty())  // T26.10: tiles without one stay as they were; the reader finds a 0 or the end there
+        if (!t.holes.empty())  // tiles without one stay as they were; the reader finds a 0 or the end there
         {
             bits.put(1, 1);
             writeField(bits, kTerrainSide, [&](usize i) { return static_cast<i32>(t.holes[i]); });
@@ -679,7 +679,7 @@ namespace acheron::content
             f32 gap = 0.0f;
             const bool in = inside(t);
             if (in) gap = above(t, level);
-            if (open && in && t > 0.0f && gap >= 0.0f && !wasAbove)  // T26.10: up through the ground, from a cave
+            if (open && in && t > 0.0f && gap >= 0.0f && !wasAbove)  // up through the ground, from a cave
             {
                 f32 lo = prev, hi = t;
                 for (u32 i = 0; i < 20; ++i)
@@ -1162,7 +1162,7 @@ namespace acheron::content
             if (!again->loadEdits(edits, error)) return error;
             if (again->tile(2, 1, 1)->heights != sculpted || again->tile(1, 3, 3)->splat != painted) return "sculpted tiles do not read back";
 
-            // T26.10: a hole across a corner of four tiles of level 0, and one that is filled again.
+            // A hole across a corner of four tiles of level 0, and one that is filled again.
             {
                 if (store->anyHoles() || store->hole(700.0, 333.0)) return "a hole nobody made";
                 const auto dig = [&](f64 x, f64 z, f64 r, bool open) {

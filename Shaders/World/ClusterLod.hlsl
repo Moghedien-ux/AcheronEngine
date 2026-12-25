@@ -1,5 +1,5 @@
 // =====================================================================================
-// T10.3: cluster LOD selection (cluster DAG cut, Karis et al. SIGGRAPH 2021).
+// Cluster LOD selection (cluster DAG cut, Karis et al. SIGGRAPH 2021).
 // One thread group per instance stays on that instance until its whole hierarchy is
 // walked (persistent per instance: no global queue, no spin-wait):
 //   1. all 512 threads test the hierarchy groups in parallel: a group whose own error (the
@@ -8,7 +8,7 @@
 //   2. teams of 32 threads take the listed groups, one thread per member cluster: a member
 //      whose own error fits the view is part of the cut.
 // A cluster's error and sphere are copies of its parent group's, so the two tests of every
-// cluster pair agree and the cut is crack-free (Phase10.md). Far instances refine few
+// cluster pair agree and the cut is crack-free. Far instances refine few
 // groups, so step 2 is short for them.
 //   camera cut: projected error  error / (distance to the LOD sphere - its radius) <= tau
 //   shadow cut: world error <= a power of two picked per instance on the CPU (stable while
@@ -19,7 +19,7 @@
 // the cut list (meshlet indices). Header of the cut buffer (16 uints): [0] allocated
 // entries, [1] camera clusters, [2] camera triangles, [3] shadow clusters, [4] shadow
 // triangles, [5] instances that did not fit.
-// T10.5: with streaming, a group whose page is not resident is not refined, and the clusters made from it are then the
+// With streaming, a group whose page is not resident is not refined, and the clusters made from it are then the
 // finest there are (they stay in the cut). A resident page has the pages of its parent groups, so the cut has no holes.
 // The pass also writes how much each page is wanted (PagePriority) for the streamer.
 // =====================================================================================
@@ -31,7 +31,7 @@ struct DagGroup
     float error;
     uint firstMember;
     uint memberCount;
-    uint page;  // T10.5: page of the members (bit 31: and the next one), all ones = always resident
+    uint page;  // page of the members (bit 31: and the next one), all ones = always resident
 };
 
 static const uint kCutHeader = 16;  // uints before the first cut entry
@@ -59,7 +59,7 @@ float ProjectedError(Instance inst, float scale, float4 sphere, float error)
     return dist > 0.0 ? (error * scale) / dist : 3.0e38;
 }
 
-// T10.5: page table lookup of a page code.
+// Page table lookup of a page code.
 bool PageResident(uint code)
 {
     if (code == kInvalidIndex || g_View.clusterStream.x == kInvalidIndex) return true;
@@ -84,7 +84,7 @@ uint PagePriority(Instance inst, float scale, float4 sphere, float ratio)
 // push: [1] groups SRV  [2] members SRV  [3] clusters SRV  [4] table UAV  [5] cut UAV
 //       [6] cut capacity (entries)  [7] camera threshold (asfloat, error per unit of distance)
 //       [8] instance count  [9] groups per dispatch row  [10] page feedback UAV (kInvalidIndex = none)
-//       [11] camera threshold of plants (T16.8)  [12] T16.8: 1 = no camera cut outside the view (perspective views)
+//       [11] camera threshold of plants  [12] 1 = no camera cut outside the view (perspective views)
 [numthreads(kThreads, 1, 1)]
 void ClusterLodSelectCS(uint gi : SV_GroupIndex, uint3 gid : SV_GroupID)
 {
@@ -107,7 +107,7 @@ void ClusterLodSelectCS(uint gi : SV_GroupIndex, uint3 gid : SV_GroupID)
     // Shadow threshold: 2^e metres, e = flags bits 16..23 - 128 (WorldRenderer), in mesh units.
     const float tauShadow = exp2(float(int((inst.flags >> 16) & 0xFFu) - 128)) / max(scale, 1e-6);
 
-    // T16.8: nothing outside the view is drawn for the camera: such an instance gets a shadow cut only. Its pages stay wanted (feedback below).
+    // Nothing outside the view is drawn for the camera: such an instance gets a shadow cut only. Its pages stay wanted (feedback below).
     bool inView = true;
     if (PushU(12) != 0u)
     {
@@ -118,7 +118,7 @@ void ClusterLodSelectCS(uint gi : SV_GroupIndex, uint3 gid : SV_GroupID)
         inView = clip.w > -r * length(vp[3].xyz) && all(abs(clip.xy) < clip.w + slack);
     }
 
-    const bool casts = (inst.flags & 1u) != 0u;  // T16.8: no shadow, no shadow cut
+    const bool casts = (inst.flags & 1u) != 0u;  // no shadow, no shadow cut
 
     if (gi < 4) s_Count[gi] = 0;
     uint camCount = 0, shadowCount = 0, camTris = 0, shadowTris = 0;
@@ -126,7 +126,7 @@ void ClusterLodSelectCS(uint gi : SV_GroupIndex, uint3 gid : SV_GroupID)
     {
         for (uint start = 0; start < mesh.dag.y; start += kChunk)
         {
-            const bool listed0 = pass == 1 && mesh.dag.y <= kChunk;  // T16.8: one round holds the whole mesh: its list is still there
+            const bool listed0 = pass == 1 && mesh.dag.y <= kChunk;  // one round holds the whole mesh: its list is still there
             if (gi == 0 && !listed0) s_ListCount = 0;
             GroupMemoryBarrierWithGroupSync();
             const uint end = listed0 ? 0u : min(start + kChunk, mesh.dag.y);
@@ -166,7 +166,7 @@ void ClusterLodSelectCS(uint gi : SV_GroupIndex, uint3 gid : SV_GroupID)
                 {
                     const uint local = members[G.firstMember + k];
                     const DagCluster C = clusters[mesh.dag.z + local];
-                    const bool finest   = !PageResident(C.generatingPage);  // T10.5: the finer clusters are missing
+                    const bool finest   = !PageResident(C.generatingPage);  // the finer clusters are missing
                     const bool inCam    = camRefine && (finest || ProjectedError(inst, scale, C.lodSphere, C.lodError) <= tauCamera);
                     const bool inShadow = shadowRefine && (finest || C.lodError <= tauShadow);
                     if (pass == 0)

@@ -1,8 +1,8 @@
 #pragma once
 // =====================================================================================
-// T13.3: strands of hair and fur on a mesh. A strand is 20 bytes that name a place on a triangle and a
+// Strands of hair and fur on a mesh. A strand is 20 bytes that name a place on a triangle and a
 // shape; its curve is rebuilt on the GPU from the skinned triangle every time it is needed
-// (Shaders/World/Fur.hlsli, Engine/Source/Render/FurSystem.*). Docs/Graphics/Phase13.md.
+// (Shaders/World/Fur.hlsli, Engine/Source/Render/FurSystem.*).
 // =====================================================================================
 
 #include <Acheron/Content/AssetDatabase.h>
@@ -34,15 +34,15 @@ namespace acheron::world
 
     // About `count` strands over the mesh (a whole number of chunks), the same every time.
     [[nodiscard]] std::vector<FurStrand> growFur(std::span<const content::Vertex> vertices, std::span<const u32> indices, u32 count, const FurStyle& style);
-    // T13.8: the fur of a vertex as FurCoat.hlsli reads it: colour and density (4 x 8 bits), direction and length as in FurStrand::shape.
+    // The fur of a vertex as FurCoat.hlsli reads it: colour and density (4 x 8 bits), direction and length as in FurStrand::shape.
     struct FurCoatVertex { u32 look{ 0 }, shape{ 0 }; };
     [[nodiscard]] std::vector<FurCoatVertex> furCoat(std::span<const content::Vertex> vertices, const FurStyle& style);
     // Skin that carries the strands of growFur, m^2 (each part counts by its density).
     [[nodiscard]] f32 furArea(std::span<const content::Vertex> vertices, std::span<const u32> indices, std::span<const FurCoatVertex> coat);
-    // T13.4: which three guides (the first strand of a chunk is one) carry each strand, and how much. Two u32 per strand:
+    // Which three guides (the first strand of a chunk is one) carry each strand, and how much. Two u32 per strand:
     // three numbers of 16 bits, then the weights of the 2nd and 3rd with 8 bits. Weights fade to nothing where the set changes.
     [[nodiscard]] std::vector<u32> linkFur(std::span<const content::Vertex> vertices, std::span<const u32> indices, std::span<const FurStrand> strands);
-    // T13.4: the body as capsules in the rest pose, one per joint that moves enough of it. `inside`: share of its skin nearer to the axis than the radius.
+    // The body as capsules in the rest pose, one per joint that moves enough of it. `inside`: share of its skin nearer to the axis than the radius.
     struct BodyCapsule { u32 joint{ 0 }; Vec3 a{}, b{}; f32 radius{ 0.0f }; };
     [[nodiscard]] std::vector<BodyCapsule> bodyCapsules(std::span<const content::Vertex> vertices, std::span<const content::SkinWeight> weights, f32 inside = 0.3f);
     // The style of a builtin creature, or short fur that hangs down for any other mesh.

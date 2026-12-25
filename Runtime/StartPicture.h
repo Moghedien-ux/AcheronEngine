@@ -1,5 +1,5 @@
 #pragma once
-// T16.6: what the window shows while a game gets ready. The first start on a computer (and the first after a new graphics
+// What the window shows while a game gets ready. The first start on a computer (and the first after a new graphics
 // driver) takes the driver a while: it translates every shader for its card.
 
 #include <Acheron/Game/Texts.h>

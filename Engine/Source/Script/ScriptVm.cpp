@@ -476,7 +476,7 @@ namespace acheron::script
                     const FieldRef& ref = p.fields[i.c];
                     void* o = object(ref, i.a == kSelf ? m_self : k(i.a).toEntity());
                     if (!o) return failed(why);
-                    if (host.runtime && host.runtime->net) host.runtime->net->changed(i.a == kSelf ? m_self : k(i.a).toEntity());  // T25.8
+                    if (host.runtime && host.runtime->net) host.runtime->net->changed(i.a == kSelf ? m_self : k(i.a).toEntity());
                     const Value& v = k(i.b);
                     if (i.op == Op::AddField)
                     {
@@ -645,7 +645,7 @@ namespace acheron::script
                         c.self = r[i.a].toEntity();
                         if (!scene.isValid(c.self)) return failed(std::format("there is no entity (nil) for {}()", n.name));
                     }
-                    net::NetServices* const net = host.runtime ? host.runtime->net : nullptr;  // T25.8
+                    net::NetServices* const net = host.runtime ? host.runtime->net : nullptr;
                     const bool here = !net || net->called(i.b, m_self, c.self, c.args);
                     if (here) n.run(c);  // may run other scripts, never this fiber
                     else c.result = Value(true);

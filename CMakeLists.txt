@@ -10,7 +10,6 @@ if(NOT WIN32)
     message(FATAL_ERROR "Acheron Engine targets Windows with DirectX 12.")
 endif()
 
-option(ACHERON_BUILD_SAMPLES "Build the GPU-driven rendering demo" ON)
 option(ACHERON_BUILD_STUDIO  "Build Acheron Studio (the editor)" ON)
 
 # Optional D3D12 Agility SDK: extract the Microsoft.Direct3D.D3D12 NuGet package and point
@@ -228,14 +227,14 @@ file(GLOB ACHERON_RUNTIME_SHADERS CONFIGURE_DEPENDS
 set_source_files_properties(${ACHERON_RUNTIME_SHADERS} PROPERTIES HEADER_FILE_ONLY TRUE)
 list(REMOVE_ITEM ACHERON_RUNTIME_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Engine/Source/Entity/ModuleEntry.cpp")
 add_library(AcheronRuntime STATIC ${ACHERON_RUNTIME_SOURCES} ${ACHERON_RUNTIME_HEADERS} ${ACHERON_RUNTIME_SHADERS})
-target_include_directories(AcheronRuntime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/External/DirectStorage/include")  # T15.2: loaded at run time
+target_include_directories(AcheronRuntime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/External/DirectStorage/include")  # loaded at run time
 target_link_libraries(AcheronRuntime PUBLIC AcheronGfx ws2_32 xaudio2 mfuuid windowscodecs ole32 comdlg32 user32 gdi32 shell32)
 if(MSVC)
     target_compile_options(AcheronRuntime PRIVATE ${ACHERON_MSVC_FLAGS})
 endif()
 
 # -----------------------------------------------------------------------------
-# GameModule.dll — the game's own C++ classes: every .cpp in Game/ (T21.3). The editor
+# GameModule.dll — the game's own C++ classes: every .cpp in Game/. The editor
 # reloads it while running; see Engine/Include/Acheron/Entity/GameModule.h.
 # -----------------------------------------------------------------------------
 if(ACHERON_BUILD_STUDIO)
@@ -255,7 +254,7 @@ endif()
 if(ACHERON_BUILD_STUDIO)
     add_executable(AcheronPlayer Runtime/GameMain.cpp)
     target_link_libraries(AcheronPlayer PRIVATE AcheronRuntime)
-    target_link_options(AcheronPlayer PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF /INCREMENTAL:NO>)  # T25.10: a .pdb with the names of functions for crash reports; the code is the same
+    target_link_options(AcheronPlayer PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF /INCREMENTAL:NO>)  # a .pdb with the names of functions for crash reports; the code is the same
     if(MSVC)
         target_compile_options(AcheronPlayer PRIVATE ${ACHERON_MSVC_FLAGS})
         target_link_options(AcheronPlayer PRIVATE "/SUBSYSTEM:CONSOLE")
@@ -270,24 +269,10 @@ if(ACHERON_BUILD_STUDIO)
     file(GLOB ACHERON_STUDIO_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Editor/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/Editor/*.h")
     add_executable(AcheronStudio ${ACHERON_STUDIO_SOURCES})
     target_link_libraries(AcheronStudio PRIVATE AcheronRuntime)
-    target_link_options(AcheronStudio PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF /INCREMENTAL:NO>)  # T25.10
+    target_link_options(AcheronStudio PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF /INCREMENTAL:NO>)
     if(MSVC)
         target_compile_options(AcheronStudio PRIVATE ${ACHERON_MSVC_FLAGS})
         target_link_options(AcheronStudio PRIVATE "/SUBSYSTEM:CONSOLE")
     endif()
     acheron_stage_runtime(AcheronStudio)
 endif()
-
-# -----------------------------------------------------------------------------
-# GPU-driven rendering demo
-# -----------------------------------------------------------------------------
-if(ACHERON_BUILD_SAMPLES)
-    add_executable(GpuDrivenDemo Samples/GpuDrivenDemo/main.cpp)
-    target_link_libraries(GpuDrivenDemo PRIVATE AcheronGfx)
-    if(MSVC)
-        target_compile_options(GpuDrivenDemo PRIVATE ${ACHERON_MSVC_FLAGS})
-        target_link_options(GpuDrivenDemo PRIVATE "/SUBSYSTEM:CONSOLE")
-    endif()
-    acheron_stage_runtime(GpuDrivenDemo)
-endif()
-

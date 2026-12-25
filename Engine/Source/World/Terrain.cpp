@@ -172,7 +172,7 @@ namespace acheron::world
             device.uploads().uploadTexture(existing->texture, { &sub, 1 });
         }
 
-        // ---- T10.7: megatexture ------------------------------------------------------------
+        // ---- Megatexture ------------------------------------------------------------
         // Bakes what the terrain shader blends live (the same four layers and weights) with finer relief, in linear
         // colour, plus the relief itself for the normal map. Lengths in metres of terrain space.
         class GroundBaker
@@ -440,7 +440,7 @@ namespace acheron::world
         bool found = false;
         scene.registry().each<TerrainComponent, TransformComponent>([&](ecs::EntityId, const TerrainComponent& tc, const TransformComponent& tr) {
             if (found || tc.heights.empty()) return;
-            // T10.1: sample in the terrain's own xz frame (offsets in double), so it stays exact far from the origin
+            // Sample in the terrain's own xz frame (offsets in double), so it stays exact far from the origin
             const f32 lx = static_cast<f32>(wx - tr.worldPosition.x), lz = static_cast<f32>(wz - tr.worldPosition.z);
             const f32 half = tc.worldSize * 0.5f;
             if (lx >= -half && lx <= half && lz >= -half && lz <= half)

@@ -254,7 +254,7 @@ namespace acheron::render::detail
         constexpr f32 kReach = 24.0f;
         std::vector<Scene::Trunk>& out = scene.trunks();
         out.clear();
-        world::nearPlantTrunks(scene, camera, kReach, out);  // T25.3
+        world::nearPlantTrunks(scene, camera, kReach, out);
         if (!m_active) return;
         const Vec3 eye = (camera - m_corner).toFloat();
         for (const auto& [key, t] : m_tiles)
@@ -307,7 +307,7 @@ namespace acheron::render::detail
             const Vec4 at(static_cast<f32>(p.x), static_cast<f32>(p.z), c.radius, 0.0f);
             add(at, at);
         });
-        // T16.8: rivers and lakes, for every species that does not stand in water. The banks come as 3/4 of the half width (grass grows into the edge).
+        // Rivers and lakes, for every species that does not stand in water. The banks come as 3/4 of the half width (grass grows into the edge).
         eachWaterBank(scene, m_corner, m_knots, [&](u32) {
             for (Vec4& k : m_knots) k.z = (k.z - 1.15f) / 0.75f + 0.4f;
             m_curve.clear();
@@ -413,7 +413,7 @@ namespace acheron::render::detail
             const Placed& p = placed[i];
             const u32 id = p.look & 63u;
             u64 rank = id < species.size() ? id + (species[id].impostor ? 0u : 64u) : 255u;
-            if (holes && store.hole(cx + (p.at & 0xFFFFu) / 128.0, cz + (p.at >> 16) / 128.0)) rank = 255u;  // T26.10
+            if (holes && store.hole(cx + (p.at & 0xFFFFu) / 128.0, cz + (p.at >> 16) / 128.0)) rank = 255u;
             order[i] = { (rank << 32) | spread(p.at & 0xFFFFu) | (u64{ spread(p.at >> 16) } << 1), i };
         }
         std::sort(order.begin(), order.end());

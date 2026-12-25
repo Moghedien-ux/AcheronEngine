@@ -1,10 +1,10 @@
 #pragma once
 // =====================================================================================
-// T13.5 / T23.2 cloth: what the simulation (Shaders/World/Cloth.hlsl) needs to know about a mesh,
+// / cloth: what the simulation (Shaders/World/Cloth.hlsl) needs to know about a mesh,
 // made once on the CPU. Vertices at one place (or paired thick front/back shells) are one particle,
 // so a sheet with a front and a back side moves as one. Large meshes automatically simulate a coarse
 // proxy and deform visible vertices with barycentric bindings.
-// Docs/Graphics/Phase13.md, Docs/Gameplay/Phase23.md.
+//,
 // =====================================================================================
 #include <Acheron/Content/AssetDatabase.h>
 #include <span>
@@ -25,8 +25,8 @@ namespace acheron::world
         u32 tether{ ~0u };     // the pinned particle it hangs from, ~0 = none
         f32 tetherLength{ 0.0f };
         u32 fanStart{ 0 }, fanCount{ 0 };   // its triangles in `fan`
-        f32 stiffness{ 1.0f };              // T23.2: 0..1 per-particle stiffness scale
-        f32 bodyDistance{ -1.0f };          // T23.2: m per-particle body margin; < 0 = component default
+        f32 stiffness{ 1.0f };              // 0..1 per-particle stiffness scale
+        f32 bodyDistance{ -1.0f };          // m per-particle body margin; < 0 = component default
     };
     static_assert(sizeof(ClothParticle) == 32);
 
@@ -34,12 +34,12 @@ namespace acheron::world
     {
         u32 ends{ 0 };         // two particles of 16 bits
         f32 rest{ 0.0f };      // negative length marks a bending link
-        f32 stiffMul{ 1.0f };  // T23.2: precomputed compliance multiplier from endpoint stiffness
-        f32 bendExtra{ 0.0f }; // T23.2: precomputed extra bending compliance (divided by h^2 on GPU)
+        f32 stiffMul{ 1.0f };  // precomputed compliance multiplier from endpoint stiffness
+        f32 bendExtra{ 0.0f }; // precomputed extra bending compliance (divided by h^2 on GPU)
     };
     static_assert(sizeof(ClothLink) == 16);
 
-    // T23.2: barycentric binding of one visible vertex to a coarse proxy triangle (Cloth.hlsl).
+    // Barycentric binding of one visible vertex to a coarse proxy triangle (Cloth.hlsl).
     struct ClothProxyBind
     {
         u32 p0p1{ 0 };         // p0 (16 bits) | (p1 << 16)

@@ -77,7 +77,7 @@ namespace acheron::gfx
         // First to last timestamp of the queue in the frame: includes idle gaps and cross-queue
         // waits, so with async compute it is the better measure of frame cost.
         [[nodiscard]] f64 queueSpanMs(QueueType q) const noexcept { return m_queueSpanMs[static_cast<u32>(q)]; }
-        // T15.6: when the queue wrote its last timestamp of that frame, on the CPU's performance counter. 0 = unknown.
+        // When the queue wrote its last timestamp of that frame, on the CPU's performance counter. 0 = unknown.
         [[nodiscard]] i64 queueEndTime(QueueType q) const noexcept { return m_queueEndTime[static_cast<u32>(q)]; }
         void setEnabled(bool e) noexcept { m_enabled = e; }
         [[nodiscard]] bool enabled() const noexcept { return m_enabled; }

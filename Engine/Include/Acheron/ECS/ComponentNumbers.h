@@ -6,7 +6,7 @@
 
 namespace acheron::ecs
 {
-    // T21.3: the number of each component type, by its name: a game module (DLL) and the program that loads it agree on them.
+    // The number of each component type, by its name: a game module (DLL) and the program that loads it agree on them.
     class ComponentNumbers
     {
     public:

@@ -1,5 +1,5 @@
 #pragma once
-// One run of the game: levels, facts, saving and loading (T21.7). The Studio's play mode and a packaged game use the same one.
+// One run of the game: levels, facts, saving and loading. The Studio's play mode and a packaged game use the same one.
 #include <Acheron/Game/Facts.h>
 #include <Acheron/Game/GameProject.h>
 #include <Acheron/Game/GameServices.h>
@@ -46,11 +46,11 @@ namespace acheron::game
         GameProject project;
         platform::InputMap controls;      // the project's, with the player's changes
         std::filesystem::path folder;     // of the saves
-        std::vector<AddOn> installed;     // T26.14: the add-ons that are there
+        std::vector<AddOn> installed;     // the add-ons that are there
         struct Trouble { std::string text, what; } trouble;  // why a save was not loaded, for the menu; what stands for {}
         [[nodiscard]] std::string missing(const SaveInfo& save) const;  // the first add-on it needs and that is not there
         std::function<std::optional<JsonValue>(const std::string&)> readLevel;  // the scene document; its materials are known by then
-        std::optional<DVec3> viewer;                                            // T25.4: where the camera is; set it every frame
+        std::optional<DVec3> viewer;                                            // where the camera is; set it every frame
         [[nodiscard]] LevelStream& stream() noexcept { return m_stream; }       // set its readPiece
         std::function<std::string()> cannotSave;                                // the reason, or nothing
         std::function<void(const std::string& level, bool terrainsKept)> opened;  // another scene is there: cameras, terrains
@@ -69,7 +69,7 @@ namespace acheron::game
         void requestLoad(std::string slot) override;
         void requestLevel(std::string path) override;
         void requestRestart() override;
-        void requestFresh(std::string path);  // T25.8: a level as it was made, whatever was left there
+        void requestFresh(std::string path);  // a level as it was made, whatever was left there
         void requestQuit() override;
         [[nodiscard]] bool hasSave(const std::string& slot) const override;
         [[nodiscard]] std::string level() const override { return m_level; }
@@ -80,9 +80,9 @@ namespace acheron::game
         bool playScreen(const std::string& name, const std::string& animation) override;
         bool setScreenValue(const std::string& name, const std::string& parameter, FactValue value) override;
         void setScreenList(const std::string& list, std::vector<ScreenRow> rows) override;
-        void setLanguage(const std::string& code) override;  // T25.10
+        void setLanguage(const std::string& code) override;
         void subtitle(const std::string& text, f32 seconds, const std::string& speaker) override;
-        bool playFilm(const std::string& path, bool canSkip) override;  // T26.9
+        bool playFilm(const std::string& path, bool canSkip) override;
         void stopFilm() override;
         [[nodiscard]] bool filmPlaying(ecs::EntityId screen) override;
         void requestHost() override;
@@ -94,12 +94,12 @@ namespace acheron::game
         [[nodiscard]] std::string networkState() const override;
         [[nodiscard]] std::string networkError() const override;
         [[nodiscard]] std::vector<ScreenRow> addOns() const override;
-        net::NetGame* network{ nullptr };  // T25.8: sets itself
+        net::NetGame* network{ nullptr };  // sets itself
         bool guest{ false };               // of a game at another computer: levels and saves are its business
 
-        [[nodiscard]] GameScreens& ui() noexcept { return *m_ui; }  // T24.4: HUD, menu; the program updates and draws them
+        [[nodiscard]] GameScreens& ui() noexcept { return *m_ui; }  // HUD, menu; the program updates and draws them
 
-        [[nodiscard]] story::StorySystem& story() noexcept { return *m_story; }  // T24.3: quests, conversations, cutscenes
+        [[nodiscard]] story::StorySystem& story() noexcept { return *m_story; }  // quests, conversations, cutscenes
 
         [[nodiscard]] world::TerrainStores firstTerrains() const;  // of the first level, to put them back when play ends
         [[nodiscard]] bool saving() const noexcept { return m_writing.valid(); }

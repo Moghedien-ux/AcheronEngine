@@ -20,7 +20,7 @@
 
 static const float kPi = 3.14159265;
 
-static float s_FurCover = 1.0;   // T13.3: share of the light that reaches skin under fur
+static float s_FurCover = 1.0;   // share of the light that reaches skin under fur
 
 struct SurfaceInput
 {
@@ -36,22 +36,22 @@ struct SurfaceInput
     uint debugId;       // meshlet / triangle id for the meshlet debug view
     uint lod;           // selected mesh LOD (debug view)
     bool frontFace;
-    float3 faceNormal;  // T9.2: world-space triangle normal facing the camera (the interpolated normal can point away from the real face)
-    uint instFlags;     // Instance.flags (T8.4: bit8 translucent, bit9 dynamic = decal mask); bit31: no traced reflections (grass, never set on an instance)
-    bool baked;         // T10.6: an impostor; bakedColor (rgb, a = roughness) and bakedMetallic replace the material's values and textures
+    float3 faceNormal;  // world-space triangle normal facing the camera (the interpolated normal can point away from the real face)
+    uint instFlags;     // Instance.flags (bit8 translucent, bit9 dynamic = decal mask); bit31: no traced reflections (grass, never set on an instance)
+    bool baked;         // an impostor; bakedColor (rgb, a = roughness) and bakedMetallic replace the material's values and textures
     float4 bakedColor;
     float bakedMetallic;
-    bool terrain;       // T11.1: large terrain; layer weights and pixel footprint (m) replace the splat texture
+    bool terrain;       // large terrain; layer weights and pixel footprint (m) replace the splat texture
     float4 terrainSplat;
     float footprint;
-    float2 terrainDdx;  // T11.2: screen derivatives of the position's xz (m)
+    float2 terrainDdx;  // screen derivatives of the position's xz (m)
     float2 terrainDdy;
-    float3 normalDdx;   // T17.2: screen-space derivatives of the interpolated shading normal (world space, per pixel)
+    float3 normalDdx;   // screen-space derivatives of the interpolated shading normal (world space, per pixel)
     float3 normalDdy;   //        (0 = none known: no geometric antialiasing for this pixel)
     float3 toRest;      // from worldPos to where the point is without wind (0 but for plants): virtual shadow maps hold plants at rest
 };
 
-// ---- T17.2: geometric specular antialiasing ----------------------------------------------
+// ---- Geometric specular antialiasing ----------------------------------------------
 // A pixel covers an area, not a point. Where the shading normal turns quickly across one
 // pixel - silhouettes, high curvature, fine normal-map detail at distance - a narrow GGX
 // lobe only samples a part of the normal distribution the pixel integrates, so isolated
@@ -119,7 +119,7 @@ float3 Brdf(float3 n, float3 v, float3 l, float3 albedo, float3 f0, float metall
     return (diff + spec) * nl;
 }
 
-// ---- Extended BRDF lobes (Phase 8, T8.1) -----------------------------------------------
+// ---- Extended BRDF lobes -----------------------------------------------
 // References:
 //   ClearCoat   : Burley 2012 (Disney BSDF), Lagarde & de Rousiers 2014 (Frostbite)
 //   Cloth/Sheen : Estevez & Kulla 2017 ("Production Friendly Microfacet Sheen BRDF")
@@ -319,7 +319,7 @@ uint CascadeIndex(float3 worldPos)
     return c;
 }
 
-// T19.1: the texels of a small kernel nearly always lie in one page. Its address is then looked up once, and the depths are
+// The texels of a small kernel nearly always lie in one page. Its address is then looked up once, and the depths are
 // gathered four at a time: the same texels as one lookup per tap, for a third of the reads.
 bool VsmPageOrigin(ByteAddressBuffer table, ByteAddressBuffer tags, uint level, int2 page, out uint2 origin)
 {
@@ -499,7 +499,7 @@ LocalShadowView VsmLocalViewOfLight(Light L)
     {
         const float cosOuter = clamp(-L.spotOffset / L.spotScale, 0.02, 1.0);  // outer cone <= ~89 degrees
         v.tanHalfFov = sqrt(1.0 - cosOuter * cosOuter) / cosOuter;
-        if (IsStrike(L)) v.tanHalfFov = L.pad.y;  // T26.1: lights to all sides, its map lies around the camera
+        if (IsStrike(L)) v.tanHalfFov = L.pad.y;  // lights to all sides, its map lies around the camera
         v.faces = 1;
     }
     else
@@ -510,7 +510,7 @@ LocalShadowView VsmLocalViewOfLight(Light L)
     return v;
 }
 
-// T9.1 local-light VSM lookup: 2x2 bilinear PCF (one hardware tap) on the finest resident mip of the light's face, falling
+// local-light VSM lookup: 2x2 bilinear PCF (one hardware tap) on the finest resident mip of the light's face, falling
 // back to coarser mips while pages are allocated; unshadowed (1) when nothing is resident.
 float LocalShadow(Light L, float3 worldPos, float3 n)
 {
@@ -576,7 +576,7 @@ bool LocalShadowTap(LocalShadowView v, uint slot, uint firstMip, float3 q, float
     return false;
 }
 
-// T9.9 soft shadow of an area light from the shadow map of its centre (after Fernando 2005, PCSS). The ray from P to the
+// Soft shadow of an area light from the shadow map of its centre (after Fernando 2005, PCSS). The ray from P to the
 // light point c + e crosses an occluder at distance zb where the ray from the centre to P + e * w does, w = (z - zb) / zb.
 // So: find the mean w of the occluders the light can see, then average the light's points through it.
 float LocalShadowArea(Light L, AreaShape a, float3 P, float3 n, float2 pixel)
@@ -625,7 +625,7 @@ float LocalShadowArea(Light L, AreaShape a, float3 P, float3 n, float2 pixel)
     return count > 0.0 ? sum / count : 1.0;
 }
 
-// Shadow-map thickness along the sun ray (in metres) for thin-object transmission (T8.2).
+// Shadow-map thickness along the sun ray (in metres) for thin-object transmission.
 // Works with both VSM (reversed linear light depth in physical pool) and CSM (ortho atlas).
 // Returns 0 for zero-thickness planes/leaves directly facing the sun on their back side,
 // chord thickness in metres for solid meshes, and large distance when externally shadowed.
@@ -728,10 +728,10 @@ float3 BrdfSpecularOnly(float3 n, float3 v, float3 l, float3 f0, float roughness
     return D_GGX(nh, a) * V_SmithCorrelated(nv, nl, a) * F_Schlick(f0, vh) * nl;
 }
 
-// T13.2: cosine of a light, through the cornea where there is one (defined below).
+// Cosine of a light, through the cornea where there is one (defined below).
 float DiffuseShare(float3 n, float3 l);
 
-// T13.1: two highlights of different roughness, the second one with the share `mix`.
+// Two highlights of different roughness, the second one with the share `mix`.
 float3 SkinSpecular(float3 n, float3 v, float3 l, float3 f0, float roughness, float roughness2, float mix)
 {
     const float3 first = BrdfSpecularOnly(n, v, l, f0, roughness);
@@ -763,7 +763,7 @@ float3 EvaluateThinTransmission(float3 n, float3 geoN, float3 v, float3 l, float
            (0.45 * backNl + 1.15 * backView * backSide) / kPi;
 }
 
-// T9.3: specular occlusion as the fraction of the reflection cone inside the visibility cone
+// Specular occlusion as the fraction of the reflection cone inside the visibility cone
 // (Jimenez et al. 2016, "Practical Real-Time Strategies for Accurate Indirect Occlusion"). The
 // cap intersection uses the smoothstep fit of Oat & Sander 2007; visibility cone from the
 // cosine-weighted AO (cos a = sqrt(1 - ao)) around the bent normal, specular cone fitted to
@@ -795,7 +795,7 @@ float3 HashColor(uint id)
 
 // Shader permutation: SHADE_TEXTURES=0 compiles out every material-texture path (used by
 // the material-binned resolve for materials without textures).
-// T19.1: code a view has no use for still costs registers in every pixel, so the visibility-buffer passes run a variant without it
+// Code a view has no use for still costs registers in every pixel, so the visibility-buffer passes run a variant without it
 // (WorldRenderer::leanShading). Bits: 1 debug views, 2 weather layers and parallax, 4 wet surfaces, 8 every model but Standard
 // and foliage, fur strands with them (only with SHADE_MODEL < 0), 16 skin under fur. A variant shades exactly like the full shader.
 #ifndef SHADE_FEATURES
@@ -817,12 +817,12 @@ float3 HashColor(uint id)
 #define SHADE_MODEL -1
 #endif
 
-// Shader permutation: AREA_LIGHTS=0 leaves out rectangle / disk lights (T9.9; scenes without any).
+// Shader permutation: AREA_LIGHTS=0 leaves out rectangle / disk lights (scenes without any).
 #ifndef AREA_LIGHTS
 #define AREA_LIGHTS 1
 #endif
 
-// T13.2: eyes are shaded by the Subsurface permutation (the white of the eye scatters light as well).
+// Eyes are shaded by the Subsurface permutation (the white of the eye scatters light as well).
 #define EYE_CODE (SHADE_MODEL == 4 || (SHADE_MODEL < 0 && SHADE_RARE))
 #if EYE_CODE
 #include "Eye.hlsli"
@@ -901,7 +901,7 @@ float4 SampleMaterialTexture(uint srv, uint slot, float2 uv, float2 dx, float2 d
     return t.SampleGrad(g_AnisoWrap, uv, dx, dy, int2(0, 0), lodClamp);
 }
 
-// T25.7: pixel art. Square pixels with a rim of one screen pixel; seen from afar the usual filter.
+// Pixel art. Square pixels with a rim of one screen pixel; seen from afar the usual filter.
 float2 SharpPixels(uint srv, float2 uv, float2 dx, float2 dy)
 {
     Texture2D<float4> t = ResourceDescriptorHeap[NonUniformResourceIndex(srv)];
@@ -918,7 +918,7 @@ float3 MipColor(float mip)
     return c[(uint)clamp(mip, 0.0, 7.0)];
 }
 
-// T16.3: procedural radial fracture cracks & charred scorch crater (DecalPattern::RadialCracks).
+// Procedural radial fracture cracks & charred scorch crater (DecalPattern::RadialCracks).
 float DecalHash21(float2 p)
 {
     p = frac(p * float2(123.34, 456.21));
@@ -979,7 +979,7 @@ float3 EvalScorchCracks(float2 q, float edge)
     return float3(crack, scorch, height);
 }
 
-// T8.4 deferred decals: box projectors clustered in the light grid (cells after the light
+// Deferred decals: box projectors clustered in the light grid (cells after the light
 // cells), applied before lighting. Normals blend with Reoriented Normal Mapping
 // (Barre-Brisebois & Hill, "Blending in Detail", 2012) in the decal's frame.
 void ApplyDecalList(uint2 cell, float4 p, bool dynamicSurface, bool terrain, float3 geoN, inout float3 albedo, inout float roughness, inout float3 n, inout float3 emissive)
@@ -1001,7 +1001,7 @@ void ApplyDecalList(uint2 cell, float4 p, bool dynamicSurface, bool terrain, flo
         const Decal d = decals[di];
         const uint flags = asuint(d.params.w);
         if (dynamicSurface && (flags & 2u) == 0u) continue;
-        if (terrain && (flags & 4u) != 0u) continue;  // T11.2: part of the ground's virtual texture
+        if (terrain && (flags & 4u) != 0u) continue;  // part of the ground's virtual texture
         // angle fade on the geometric normal: surfaces nearly parallel to the projection axis
         // fade out instead of showing the stretched projection
         const float angleFade = saturate((dot(geoN, r1.xyz) * rsqrt(dot(r1.xyz, r1.xyz)) - d.params.y) / max(1.0 - d.params.y, 1e-3) * 4.0);
@@ -1077,7 +1077,7 @@ void ApplyDecals(SurfaceInput s, float3 geoN, inout float3 albedo, inout float r
     ApplyDecalList(grid[ci], float4(s.worldPos, 1.0), dynamicSurface, s.terrain, geoN, albedo, roughness, n, emissive);
 }
 
-// T8.5 parallax occlusion mapping: linear ray march through the height field in tangent space
+// Parallax occlusion mapping: linear ray march through the height field in tangent space
 // with a secant refinement between the last two layers (Tatarchuk, "Practical Parallax Occlusion
 // Mapping", GDC 2006). The vis-buffer resolve has analytic UV derivatives, so every tap is a
 // SampleGrad at the pixel's footprint (no divergent-derivative artefacts in the loop).
@@ -1113,7 +1113,7 @@ float2 ParallaxOcclusionUv(Material m, float2 uv, float2 dx, float2 dy, float3 v
     return cur - delta * w;
 }
 
-// T8.5 height-based layer blend (Mittring-style "height lerp"): layers whose height + weight is
+// height-based layer blend (Mittring-style "height lerp"): layers whose height + weight is
 // within `depth` of the tallest survive, so rock pokes through grass at its peaks instead of a
 // linear cross-fade. Weights are re-normalised; absent layers (w == 0) never appear.
 float4 HeightBlend(float4 w, float4 h, float depth)
@@ -1124,7 +1124,7 @@ float4 HeightBlend(float4 w, float4 h, float depth)
     return r / max(dot(r, 1.0.xxxx), 1e-4);
 }
 
-// T9.9: one rectangle / disk light. GGX and diffuse are exact shapes (AreaLights.hlsli); lobes without a fit (sheen,
+// One rectangle / disk light. GGX and diffuse are exact shapes (AreaLights.hlsli); lobes without a fit (sheen,
 // wrapped diffuse, transmission) take the light as one direction of the same solid angle.
 void AddAreaLight(Light L, SurfaceInput s, Material m, uint shadingModel, float3 n, float3 geoN, float3 anisoT, float3 anisoB, float3 v,
                   float3 albedo, float3 f0, float metallic, float roughness, float skinRough, float skinMix, bool useSssPass, bool eye, float texThickness, inout float3 color, inout float3 sssDiffIrr)
@@ -1188,7 +1188,7 @@ float DiffuseShare(float3 n, float3 l)
 #endif
 }
 
-// T9.2 local-light contact shadow: 8-step view-space march from the surface toward the light
+// local-light contact shadow: 8-step view-space march from the surface toward the light
 // position through the full-res visibility depth (same test as ContactShadowCS in Gtao.hlsl).
 // Returns 1 = lit. Only called for the 4 brightest lights of the pixel's cluster cell.
 float LocalContactShadow(float3 worldPos, float3 lightPos, uint2 pixel)
@@ -1218,7 +1218,7 @@ float LocalContactShadow(float3 worldPos, float3 lightPos, uint2 pixel)
     return 1.0;
 }
 
-// T8.7 layered materials. 3D value noise (hash lattice, quintic fade) evaluated in world space so
+// Layered materials. 3D value noise (hash lattice, quintic fade) evaluated in world space so
 // it never repeats with the base texture's UV tiling.
 float LayerHash(float3 p)
 {
@@ -1226,7 +1226,7 @@ float LayerHash(float3 p)
     p *= 17.0;
     return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
 }
-// T10.1: the lattice wraps every `period` cells (= 4096 m at the caller's frequency), so a position relative to the
+// The lattice wraps every `period` cells (= 4096 m at the caller's frequency), so a position relative to the
 // render origin plus g_View.worldTile gives the same pattern as the absolute position, without its precision loss.
 float LayerNoise(float3 x, float period)
 {
@@ -1268,13 +1268,13 @@ void ApplySurfaceLayers(Material m, SurfaceInput s, float3 geoN, inout float3 al
         const float hz = LayerNoise(p + float3(0, 0, e), N1) + 0.5 * LayerNoise((p + float3(0, 0, e)) * kDetailFreq2, N2);
         float3 grad = float3(hx - h0, hy - h0, hz - h0) / e;
         grad -= n * dot(grad, n);   // tangential part only
-        // T9.8: traced reflections follow this normal: a polished surface has no grain to ripple them.
+        // Traced reflections follow this normal: a polished surface has no grain to ripple them.
         const float grain = g_View.reflSurfaceUav != kInvalidIndex ? smoothstep(0.05, 0.35, roughness) : 1.0;
         n = normalize(n - grad * (0.06 * detailFade * grain));
         albedo *= lerp(1.0, 0.82 + 0.24 * h0, detailFade);
         roughness = saturate(roughness * lerp(1.0, 0.9 + 0.2 * h0, detailFade));
     }
-    if (g_View.coverTint.w > 0.0 && max(L.x, L.y) > 0.0) L.xy *= OpenToSky(g_View.roofs.x, s.worldPos) * ((s.instFlags & 512u) != 0u ? 0.4 : 1.0);  // T26.1: what falls from the sky; little stays on who moves
+    if (g_View.coverTint.w > 0.0 && max(L.x, L.y) > 0.0) L.xy *= OpenToSky(g_View.roofs.x, s.worldPos) * ((s.instFlags & 512u) != 0u ? 0.4 : 1.0);  // what falls from the sky; little stays on who moves
     if (max(L.x, max(L.y, L.z)) <= 0.0) return;
     const float3 wp = s.worldPos + g_View.worldTile.xyz;
     const float breakup = LayerNoise(wp * kBreakupFreq, 6963.0) * 0.6 + LayerNoise(wp * kBreakupFreq2, 29901.0) * 0.4;
@@ -1328,7 +1328,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
 #if EYE_CODE
     const bool eyeModel = ((m.flags >> 8u) & 0xFu) == kShadingEye;
     const bool eye = eyeModel && (g_View.meshletFlags & kMeshletFlagEye) != 0u && (g_View.meshletFlags & kMeshletFlagExtendedBrdf) != 0u;
-    if (eye) s_Eye = EyeAt(m, s.tangent, geoN, normalize(g_View.cameraPos.xyz - s.worldPos), uv);  // T13.2: every later tap sees the iris behind the cornea
+    if (eye) s_Eye = EyeAt(m, s.tangent, geoN, normalize(g_View.cameraPos.xyz - s.worldPos), uv);  // every later tap sees the iris behind the cornea
     else if (eyeModel) m.subsurfaceRadius = 0.0;  // off: a plain ball
 #else
     static const bool eyeModel = false, eye = false;
@@ -1336,7 +1336,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
 
     if (SHADE_TEXTURES && (m.flags & 4u) != 0u && min(m.baseColorTex, m.emissiveTex) != kInvalidIndex) uv = SharpPixels(m.baseColorTex != kInvalidIndex ? m.baseColorTex : m.emissiveTex, uv, dx, dy);
 
-    // T8.5 POM: shifts every later texture tap (base, MR, normal, emissive, thickness)
+    // POM: shifts every later texture tap (base, MR, normal, emissive, thickness)
     if (SHADE_TEXTURES && SHADE_LAYERS && pomOn && m.heightTex != kInvalidIndex && m.heightScale > 0.0 && (m.flags & 1u) == 0u)
     {
         const float3 toCam = g_View.cameraPos.xyz - s.worldPos;
@@ -1372,9 +1372,9 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
     // Terrain 4-layer PBR splat shading (m.flags bit0: R=Grass, G=Rock, B=Dirt, A=Snow)
     else if ((m.flags & 1u) != 0u)
     {
-        // T10.1: 4096 m periodic (worldTile), see LayerNoise
+        // 4096 m periodic (worldTile), see LayerNoise
         const float3 tp = s.worldPos + g_View.worldTile.xyz;
-        // T19.3: the 0.4 m detail lattice read through a hexagon (three taps, offset and turned at
+        // The 0.4 m detail lattice read through a hexagon (three taps, offset and turned at
         // random per hexagon), each layer mixing them by its own strength: the square checkerboard
         // of the single tap turns into an irregular mosaic. HexTiling.hlsli.
         const bool antiTile = (g_View.meshletFlags & kMeshletFlagAntiTiling) != 0u;
@@ -1410,7 +1410,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
         const float3 cDirt  = float3(0.34, 0.23, 0.14) * detail4.z;
         const float3 cSnow  = float3(0.88, 0.92, 0.97);
         const float slopeRock = saturate((0.86 - geoN.y) * 5.0);
-        // T8.5 height blend: per-layer relief (rock strata peaks, pebbly dirt, flat grass, drifted snow)
+        // Height blend: per-layer relief (rock strata peaks, pebbly dirt, flat grass, drifted snow)
         const float4 lh = float4(0.30 * detail4.x, 0.55 * strata * detail4.y, 0.40 * detail4.z, 0.45);
         float4 splat = float4(0.6, 0.2, 0.15, 0.05);
         if (SHADE_TEXTURES && m.baseColorTex != kInvalidIndex)
@@ -1420,7 +1420,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
                 // Two texels of the painted map per hexagon: the bilinear grid of the splat fades
                 // into the average of three taps. StreamLodClamp is the finest loaded mip (a
                 // MINIMUM), which SampleGrad's clamp argument keeps as one.
-                // The salt is fixed: with the texture's slot the edges moved whenever another texture was loaded before it (T26.9).
+                // The salt is fixed: with the texture's slot the edges moved whenever another texture was loaded before it.
                 const HexTaps hs = HexTiling(s.uv, s.uvDdx, s.uvDdy, (2.0 / 128.0) / max(m.uvScale, 1e-3), 11u, 1.0);
                 Texture2D<float4> t = ResourceDescriptorHeap[NonUniformResourceIndex(m.baseColorTex)];
                 StreamRequest(t, m.baseColorSlot, s.uv, s.uvDdx, s.uvDdy);
@@ -1433,7 +1433,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
                     const float4 c = w.z > 0.004 ? t.SampleGrad(g_AnisoWrap, hs.uv[2], hs.dx[2], hs.dy[2], int2(0, 0), lodClamp) : 0.0;
                     [unroll] for (uint i = 0; i < 4; ++i)
                     {
-                        // The T8.5 height of the layer decides how much of the tap mix it keeps.
+                        // The height of the layer decides how much of the tap mix it keeps.
                         const float3 wi = lerp(1.0 / 3.0, w, kDetailStrength[i] * saturate(0.35 + 1.3 * lh[i]));
                         splat[i] = dot(wi / dot(wi, 1.0.xxx), float3(a[i], b[i], c[i]));
                     }
@@ -1465,7 +1465,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
             metallic *= mr.b;
         }
     }
-    if (s.terrain)  // T11.6: footprints and trails
+    if (s.terrain)  // footprints and trails
     {
         const TerrainView t = LoadTerrain();
         if (t.deformSrv != kInvalidIndex) DeformSurface(t, s.worldPos, s.terrainSplat, s.footprint, baseColor.rgb, roughness, groundN, groundAo);
@@ -1473,7 +1473,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
     roughness = clamp(roughness, 0.03, 1.0);
 
     float3 n = groundN;
-    float normalMapVariance = 0.0;  // T17.2: the variance the normal map's mip chain removed at this scale
+    float normalMapVariance = 0.0;  // the variance the normal map's mip chain removed at this scale
     if (SHADE_TEXTURES && m.normalTex != kInvalidIndex)
     {
         float3 tn = SampleMaterialTexture(m.normalTex, m.normalSlot, uv, dx, dy, float4(0.5, 0.5, 1.0, 1.0)).xyz * 2.0 - 1.0;
@@ -1482,7 +1482,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
         const float3 T = normalize(s.tangent.xyz - n * dot(n, s.tangent.xyz));
         const float3 B = cross(n, T) * sign(s.tangent.w);
         n = normalize(tn.x * T + tn.y * B + tn.z * n);
-        // T17.2: the same lookup one mip coarser gives the normal-map variance: the difference
+        // The same lookup one mip coarser gives the normal-map variance: the difference
         // of the two filtered normals is the detail the mip chain removed at this scale. BC5
         // stores only x and y, so the average length (the usual Toksvig variance) is not in the
         // mip; the difference of neighbouring mips is. One bilinear tap at lod + 1 (no
@@ -1568,7 +1568,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
         m.subsurfaceRadius = max(m.subsurfaceRadius * (1.0 - s_Eye.iris), 0.012);
     }
 #endif
-    // T13.1 skin: a second, sharper highlight (the oil film; Weyrich 2006, d'Eon 2007 fit two lobes to measured faces),
+    // skin: a second, sharper highlight (the oil film; Weyrich 2006, d'Eon 2007 fit two lobes to measured faces),
     // tiled pores over the normal map, and cavities that keep light and highlights out of pores and folds.
     const uint detailTex = asuint(m.sheenColor.x);
     const bool skin = !eyeModel && shadingModel == kShadingSubsurface && (g_View.meshletFlags & kMeshletFlagSkin) != 0u &&
@@ -1596,7 +1596,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
         if (skin || eye) cavity = lerp(1.0, tc.g, saturate(m.sheenColor.z));
     }
 
-    // T17.2: geometric specular antialiasing from the normal's screen-space variation. The
+    // Geometric specular antialiasing from the normal's screen-space variation. The
     // clear coat gets its own widening from the same geometric normal. Hair, eyes and skin keep
     // their own lobes (T13.x): widening them would change their look without being asked for.
     if ((g_View.meshletFlags & kMeshletFlagSpecularAa) != 0u && !eye && !skin && shadingModel != kShadingHair)
@@ -1617,7 +1617,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
         const float cloudSh = CloudShadow(s.worldPos) * TerrainShadow(s.worldPos);
         shadow = SunShadow(shadowPos, geoN, cascade);
         [branch] if (cascade == kVsmNoPage && any(s.toRest != 0.0)) shadow = SunShadow(s.worldPos, geoN, cascade);  // pages are asked for where the plant is seen
-        if (g_View.contactShadowSrv != kInvalidIndex)  // T9.2: min() with the screen-space contact shadow (half res, bilinear upsample)
+        if (g_View.contactShadowSrv != kInvalidIndex)  // min() with the screen-space contact shadow (half res, bilinear upsample)
         {
             Texture2D<float> contactTex = ResourceDescriptorHeap[g_View.contactShadowSrv];
             shadow = min(shadow, contactTex.SampleLevel(g_LinearClamp, (s.pixel + 0.5) / g_View.viewport, 0));
@@ -1673,7 +1673,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
             if (skin) color += SkinSpecularChange(n, v, g_View.sunDirection.xyz, f0, roughness, skinRough, skinMix) * g_View.sunColor.rgb * shadow;
         }
     }
-    // T7.1 moonlight: second directional light, no VSM; clouds dim it by coverage (no moon-space cloud map)
+    // moonlight: second directional light, no VSM; clouds dim it by coverage (no moon-space cloud map)
     if (g_View.moonDirection.w > 0.0 && any(g_View.moonColor.rgb > 0.0) && ((skin && useSssPass) || eye))
     {
         const float3 moon = g_View.moonColor.rgb * (1.0 - g_View.moonColor.w);
@@ -1685,14 +1685,14 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
 
     // Clustered local lights
     uint clusterLights = 0;
-    if (g_View.restirSurfaceUav != kInvalidIndex)  // T9.7: the ReSTIR passes light this surface
+    if (g_View.restirSurfaceUav != kInvalidIndex)  // the ReSTIR passes light this surface
     {
         RWTexture2D<uint2> outSurface = ResourceDescriptorHeap[g_View.restirSurfaceUav];
         RWTexture2D<float4> outAlbedo = ResourceDescriptorHeap[g_View.restirAlbedoUav];
         WRITE_PIXEL(outSurface, s.pixel, (uint2(RsPackNormal(n), RsPackFace(s.faceNormal, roughness))));
         WRITE_PIXEL(outAlbedo, s.pixel, (float4(sqrt(saturate(albedo)), metallic)));
     }
-    // T26.1: ReSTIR's lights have a memory, which a strike must not have: it stays with this loop.
+    // ReSTIR's lights have a memory, which a strike must not have: it stays with this loop.
     const bool strikeOnly = (g_View.manyLightFlags & 1u) != 0u;
     if (g_View.clusterGridSrv != kInvalidIndex && (!strikeOnly || g_View.flashColor.w > 0.0))
     {
@@ -1702,7 +1702,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
         const float viewZ = mul(float4(s.worldPos, 1.0), g_View.view).z;
         const uint2 cell = grid[ClusterIndex(s.pixel, viewZ)];
         clusterLights = cell.y;
-        // T9.2: ClusterCS put the cell's 4 brightest lights first (contact shadows on), so list positions 0..3 march.
+        // ClusterCS put the cell's 4 brightest lights first (contact shadows on), so list positions 0..3 march.
         const bool localContact = g_View.contactDepthSrv != kInvalidIndex;
         for (uint k = 0; k < cell.y; ++k)
         {
@@ -1726,7 +1726,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
             if (shadingModel == kShadingStandard && dot(n, l) <= 0.0) atten = 0.0;
             if (atten > 0.0)
             {
-                // T9.1 local VSM, then T9.2: min() with the screen-space contact march for the cell's top 4 lights.
+                // Local VSM, then min() with the screen-space contact march for the cell's top 4 lights.
                 float vis = LocalShadow(L, shadowPos, geoN);
                 if (vis > 0.0 && localContact && k < 4u && dot(s.faceNormal, l) > 0.0)  // real face toward the light: no self-hit
                     vis = min(vis, LocalContactShadow(s.worldPos, L.position, uint2(s.pixel)));
@@ -1774,7 +1774,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
     const float nv = shadingModel == kShadingTwoSidedFoliage ? max(abs(dot(n, v)), 0.35) : saturate(dot(n, v));
     const float3 envF = f0 + (max(1.0 - roughness, f0) - f0) * pow(1.0 - nv, 5.0);
     float ao = 1.0;
-    float3 irrN = n;  // T9.3: bent normal (average unoccluded direction) when GTAO provides one
+    float3 irrN = n;  // bent normal (average unoccluded direction) when GTAO provides one
     const bool hasAo = (g_View.atmoFlags & kAtmoAo) != 0u && g_View.aoSrv != kInvalidIndex;
     const bool hasBent = hasAo && (g_View.atmoFlags & kAtmoBentNormal) != 0u;
     if (hasAo)
@@ -1790,10 +1790,10 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
             if (bl2 > 1e-4) irrN = normalize(lerp(n, bentW * rsqrt(bl2), saturate(1.0 - ao)));
         }
     }
-    ao *= groundAo;  // T11.2
-    const bool fourProbes = shadingModel == kShadingTwoSidedFoliage && (g_View.meshletFlags & kMeshletFlagFoliageGi4) != 0u;  // T19.1
-    float known;  // T26.10
-    const float4 ddgi = SampleDdgi(s.worldPos, irrN, v, fourProbes, known);  // T9.5: nested cascades, premultiplied by coverage
+    ao *= groundAo;
+    const bool fourProbes = shadingModel == kShadingTwoSidedFoliage && (g_View.meshletFlags & kMeshletFlagFoliageGi4) != 0u;
+    float known;
+    const float4 ddgi = SampleDdgi(s.worldPos, irrN, v, fourProbes, known);  // nested cascades, premultiplied by coverage
     const float ddgiWeight = ddgi.a;
     const float3 irradiance = ddgiWeight < 0.999 ? ddgi.rgb + SkyIrradianceAt(s.worldPos, irrN) * ambient * ((1.0 - ddgiWeight) * known) : ddgi.rgb;
 
@@ -1820,7 +1820,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
         rtReflSample = rtTex.Load(int3(int2(s.pixel), 0));
         reflected = lerp(reflected, rtReflSample.rgb, saturate(rtReflSample.a));
     }
-    // T9.8: the reflection passes after the resolve trace this share; the lookup above keeps the rest.
+    // The reflection passes after the resolve trace this share; the lookup above keeps the rest.
     float reflShare = 0.0, reflRough = roughness;
     if (g_View.reflSurfaceUav != kInvalidIndex && shadingModel != kShadingCloth && (s.instFlags & 0x80000000u) == 0u)
     {
@@ -1833,7 +1833,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
     // with bent normals, the visibility-cone vs reflection-cone intersection (Jimenez 2016).
     const float3 ma = 2.0404 * albedo - 0.3324, mb = -4.7951 * albedo + 0.6417, mc = 2.7552 * albedo + 0.6903;
     float3 aoColor = max(ao.xxx, ((ao * ma + mb) * ao + mc) * ao);
-    // T9.6 short-range GI: the far field only reaches the open share of the hemisphere, the occluded share
+    // short-range GI: the far field only reaches the open share of the hemisphere, the occluded share
     // shows the lit surfaces found there (replaces the multi-bounce AO colour, which guesses them).
     float3 nearIrr = 0.0;
     if (g_View.giSrv != kInvalidIndex)
@@ -1849,7 +1849,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
                         : hasAo   ? saturate(pow(nv + ao, exp2(-16.0 * roughness - 1.0)) - 1.0 + ao)
                                   : (ddgiWeight > 0.0 ? 1.0 : lerp(0.4, 1.0, shadow));
     if (skin || eye) specOcc *= cavity;
-    // T11.5: leaves in the shade of a canopy do not mirror the open sky; only the sun's shadow knows of what is above the screen.
+    // Leaves in the shade of a canopy do not mirror the open sky; only the sun's shadow knows of what is above the screen.
     if (shadingModel == kShadingTwoSidedFoliage && (hasBent || hasAo || ddgiWeight > 0.0)) specOcc *= lerp(0.3, 1.0, shadow);
 
 #if SHADE_MODEL == 0
@@ -1997,7 +1997,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
         case 1: color = albedo; break;
         case 2: color = n * 0.5 + 0.5; break;
         case 3: color = roughness.xxx; break;
-        case 16:  // T15.4: green = shaded at quarter rate. The brightness stays, the next frame decides by it.
+        case 16:  // green = shaded at quarter rate. The brightness stays, the next frame decides by it.
         {
             const float3 tint = COARSE_SHADING ? float3(0.25, 1.25, 0.25) : float3(1.9, 0.6, 0.6);
             const float3 weights = float3(0.2126, 0.7152, 0.0722);
@@ -2026,7 +2026,7 @@ float3 ShadeSurfaceEx(SurfaceInput s, out float3 outDiffIrr, out float4 outSssMa
         case 11: color = MipColor((float)s.lod) * (0.35 + 0.65 * saturate(dot(n, v))); break;
         case 10:
         {
-            // texture streaming: resident mip (of the tile, T10.7) of the base colour map (red = mip 0 ... purple = 6+),
+            // texture streaming: resident mip (of the tile, of the base colour map (red = mip 0 ... purple = 6+),
             // darkened where a finer mip is wanted than is resident; grey = not streamed.
             color = float3(0.25, 0.25, 0.25);
             if (SHADE_TEXTURES && m.baseColorTex != kInvalidIndex && m.baseColorSlot != kInvalidIndex)

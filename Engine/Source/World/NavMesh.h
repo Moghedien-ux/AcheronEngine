@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T24.1: the walkable ground of a world as rectangles in tiles (internal to Navigation).
+// The walkable ground of a world as rectangles in tiles (internal to Navigation).
 //
 //  * buildNavTile() turns what stands in one tile into polygons. Any thread, no Scene.
 //  * NavMesh keeps the tiles, joins neighbours at their borders and answers questions
@@ -37,7 +37,7 @@ namespace acheron::world::nav
         Quat rotation{};
         Vec3 half{};
         f32 radius{ 0 }, height{ 0 };
-        // T25.1: hull and mesh; `center` is where their 0, 0, 0 is, `half` their scale
+        // Hull and mesh; `center` is where their 0, 0, 0 is, `half` their scale
         std::shared_ptr<const physics::ConvexHull> hull;
         std::shared_ptr<const physics::CollisionMesh> mesh;
     };
@@ -67,7 +67,7 @@ namespace acheron::world::nav
         DVec3 storeCorner{};
         std::vector<NavShape> shapes;
         std::vector<NavArea> areas;
-        bool air{ false };  // T26.6: for flying: all below a landscape is solid, and nothing may be left out
+        bool air{ false };  // for flying: all below a landscape is solid, and nothing may be left out
 
         [[nodiscard]] u32 border() const noexcept { return static_cast<u32>(std::ceil(agentRadius / cellSize)) + 2; }
     };
@@ -112,7 +112,7 @@ namespace acheron::world::nav
     };
     [[nodiscard]] Tile buildNavTile(const TileInput& in);
 
-    // T26.6: what is solid in each column of a tile and the strip around it.
+    // What is solid in each column of a tile and the strip around it.
     struct SolidColumns
     {
         u32 side{ 0 };

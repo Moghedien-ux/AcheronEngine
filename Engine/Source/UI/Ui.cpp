@@ -1370,7 +1370,7 @@ namespace acheron::ui
         pushId(tid);
         const f32 h = frameHeight();
         bool changed = false;
-        // Too many for the width (T21.7): first they move closer, then the short names are used, then there are more rows (T25.10).
+        // Too many for the width: first they move closer, then the short names are used, then there are more rows.
         const auto first = [](std::string_view t) { return t.substr(0, t.find('|')); };
         const auto second = [](std::string_view t) { return t.substr(t.find('|') + 1); };  // the whole when there is only one
         const f32 n = static_cast<f32>((std::max)(tabs.size(), usize{ 1 })), space = availableWidth() - (n - 1.0f);

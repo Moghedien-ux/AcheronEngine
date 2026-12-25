@@ -1,4 +1,4 @@
-// T21.3: compiled into the game module only (see CMakeLists.txt), not into the engine library.
+// Compiled into the game module only (see CMakeLists.txt), not into the engine library.
 #include <Acheron/Entity/GameModule.h>
 
 extern "C" __declspec(dllexport) bool acheronModuleLoad(acheron::entity::ModuleHost& host)

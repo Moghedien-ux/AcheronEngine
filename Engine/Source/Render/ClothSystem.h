@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T13.5 / T23.2 cloth (Shaders/World/Cloth.hlsl). Skinning writes the pose of a cloth mesh into its
+// Internal to the world renderer: / cloth (Shaders/World/Cloth.hlsl). Skinning writes the pose of a cloth mesh into its
 // dynamic vertices; this pass moves them on from there. Links, tethers, colours and coarse proxy bindings are made once per mesh and
 // paint (Engine/Source/World/Cloth.cpp), the state of the particles and smooth LOD transitions are kept per entity.
 #include "WorldViewConstants.h"
@@ -31,9 +31,9 @@ namespace acheron::render::detail
             const content::MeshAsset* mesh{ nullptr };
             Mat4 world{};
             u64 entity{ 0 };
-            u64 character{ 0 };       // T23.2: character root entity id (for layer isolation)
+            u64 character{ 0 };       // character root entity id (for layer isolation)
             u32 firstVertex{ 0 };     // of the posed copy
-            f32 clothBlend{ 1.0f };   // T23.2: 0..1 smooth LOD blend with skinned pose
+            f32 clothBlend{ 1.0f };   // 0..1 smooth LOD blend with skinned pose
         };
         struct Body              // a skinned mesh that cloth must stay out of
         {
@@ -43,7 +43,7 @@ namespace acheron::render::detail
             u64 entity{ 0 };
         };
 
-        // T23.2: shared inner-layer range planner (used by addPass and tested directly for multi-character x multi-layer).
+        // Shared inner-layer range planner (used by addPass and tested directly for multi-character x multi-layer).
         struct InnerLayerInput
         {
             u64 character{ 0 };
@@ -64,7 +64,7 @@ namespace acheron::render::detail
                                         std::unordered_map<u64, u32>& scratchStart,
                                         std::unordered_map<u64, u32>& scratchCursor);
 
-        // T23.2: evaluates camera-distance + budget LOD for every ClothComponent in the scene, updating smooth
+        // Evaluates camera-distance + budget LOD for every ClothComponent in the scene, updating smooth
         // cross-fade weights and DynamicBonesComponent::suppressedByCloth (without jumping).
         void evaluateLods(world::Scene& scene, const DVec3& cameraPos, f32 dt, u32 maxActiveCloths, bool clothOn);
         [[nodiscard]] f32 blendFor(u64 entityKey) const noexcept;
@@ -78,7 +78,7 @@ namespace acheron::render::detail
 
         [[nodiscard]] const ClothStats& stats() const noexcept { return m_stats; }
 
-        // T23.2: GPU readback self-test (ONLY called in --selftest, never during normal frames).
+        // GPU readback self-test (ONLY called in --selftest, never during normal frames).
         // Tests 600 frames of hero gait/turn/crouch/fall, 30/60/144 fps, layered cloth, multi-char ranges,
         // Step1k vs Step2k parity, 5k & 50k proxy, LOD transition & back, pierce cache invalidation, and ablations.
         [[nodiscard]] std::string runGpuSelfTest(std::string& report);
@@ -111,7 +111,7 @@ namespace acheron::render::detail
             f32 reach{ 0.0f };
             bool twoSided{ false };
             bool isProxy{ false };
-            // T23.2: per-cage piercing-capsule mask cache keyed by (bodyMesh.id, bodyMesh.revision, rig.revision, capCount).
+            // per-cage piercing-capsule mask cache keyed by (bodyMesh.id, bodyMesh.revision, rig.revision, capCount).
             std::unordered_map<u64, u64> pierceCache;
         };
         struct CageBindings
@@ -128,7 +128,7 @@ namespace acheron::render::detail
             DVec3 origin{};
             std::vector<world::BodyCapsule> before;    // in the world, relative to `origin`
         };
-        struct LodState          // T23.2: persistent smooth LOD crossfade state per entity
+        struct LodState          // persistent smooth LOD crossfade state per entity
         {
             f32 blend{ 1.0f };
             f32 warmup{ 0.0f };

@@ -29,12 +29,12 @@ namespace acheron::content
         u64 pagesLoaded{ 0 }, pagesEvicted{ 0 }, bytesUploaded{ 0 };
         u64 poolBytes{ 0 }, totalBytes{ 0 };
         u32 peakUsedSlots{ 0 };
-        LatencyHistogram latency;                    // T15.2: from the first frame that misses a page on screen until it is drawn
+        LatencyHistogram latency;                    // from the first frame that misses a page on screen until it is drawn
         f64 cpuMs{ 0 };                              // average time of update(), without pool rebuilds
     };
 
     // ---------------------------------------------------------------------------------
-    // ClusterStreamer (T10.5) — GPU-feedback-driven streaming of cluster pages.
+    // ClusterStreamer — GPU-feedback-driven streaming of cluster pages.
     //
     //  * One fixed pool buffer of 128 KiB slots. The page table (slot per page, or
     //    kInvalidIndex) is uploaded every frame, so a frame always sees one consistent
@@ -137,7 +137,7 @@ namespace acheron::content
         void ensureFeedback();
 
         gfx::GfxDevice& m_device;
-        u32 m_vramPool{ kInvalidIndex };  // T15.5
+        u32 m_vramPool{ kInvalidIndex };
         AsyncFileReader& m_io;
         u32 m_channel{ 0 };
         ClusterStreamingSettings m_settings{};

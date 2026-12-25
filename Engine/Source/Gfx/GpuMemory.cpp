@@ -133,7 +133,7 @@ namespace acheron::gfx
             hr = m_device->CreateHeap(&hd, IID_PPV_ARGS(&heap));
             if (hr == E_OUTOFMEMORY && size > alignUp(minSize, kPageSize))
             {
-                // T15.5: no room for a whole block; one just large enough may still fit.
+                // No room for a whole block; one just large enough may still fit.
                 size = hd.SizeInBytes = alignUp(minSize, kPageSize);
                 GFX_LOG_WARN("Video memory is full: heap block reduced to {} MiB.", (size + (1ull << 20) - 1) >> 20);
                 hr = m_device->CreateHeap(&hd, IID_PPV_ARGS(&heap));

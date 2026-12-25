@@ -1,5 +1,5 @@
-// Levels inside of levels and large worlds in the editor (T25.4): previews of Level Parts, making a level of what is selected,
-// the grid of World Cells, what a package needs, a demo and its check. Docs/Gameplay/Phase25.md.
+// Levels inside of levels and large worlds in the editor: previews of Level Parts, making a level of what is selected,
+// the grid of World Cells, what a package needs and its check.
 #include "EditorApp.h"
 #include <Acheron/Content/MaterialGraph.h>
 #include <Acheron/Core/JsonWriter.h>
@@ -231,121 +231,6 @@ namespace acheron::editor
         m_ui.textf("Topmost entities {} and {} pictures", s.entities, s.pictures);
         m_ui.textf("Came / went      {} / {} ({} at once)", s.arrived, s.left, s.atOnce);
         m_ui.textf("Main thread      {:.2f} ms, most {:.2f} ms", s.ms, s.mostMs);
-    }
-
-    // ---- demo: --world-demo [cells along a side]. A town of cells with things that move and towers that are a level of their own.
-    void EditorApp::createWorldDemoScene(u32 side)
-    {
-        m_scene.clear();
-        m_selected = ecs::kNullEntity;
-        ecs::Registry& reg = m_scene.registry();
-        const auto material = [&](const char* name) { return m_assets->resolve(std::string("builtin://material/") + name, reflect::AssetKind::Material); };
-        const u64 stone = material("Rough Stone"), wood = material("Wood");
-        const auto paint = [&](EntityId e, u64 with) { if (with) reg.get<MeshRendererComponent>(e).material.id = with; };
-
-        // The tower: a level that exists only here.
-        {
-            const EntityId tower = createBlock("Tower", BlockShape::Box, { 6, 14, 6 });
-            paint(tower, stone);
-            const EntityId roof = createBlock("Roof", BlockShape::Roof, { 7, 3, 7 }, tower);
-            m_scene.transform(roof).position = { 0, 14, 0 };
-            paint(roof, wood);
-            const EntityId lamp = createLight(LightType::Point);
-            m_scene.transform(lamp).position = { 0, 4, 4.5 };
-            const EntityId crate = createPrimitive("Crate in the Tower Yard", m_assets->cube, wood, ecs::kNullEntity);
-            m_scene.transform(crate).position = { 5, 0.5, 0 };
-            reg.emplace<ColliderComponent>(crate);
-            reg.emplace<RigidBodyComponent>(crate);
-            m_scene.updateTransforms();
-            LevelFile& f = m_levelFiles["demo://Tower"];
-            f.made     = true;
-            f.document = std::make_shared<const JsonValue>(JsonValue(cutLevel(m_scene, *m_assets, CutFor::Part).document));
-            m_scene.clear();
-        }
-
-        reg.emplace<EnvironmentComponent>(m_scene.createEntity("Environment"));
-        const EntityId sun = createLight(LightType::Directional);
-        m_scene.transform(sun).rotation = Quat::fromEulerDegrees({ 42.0f, -50.0f, 0.0f });
-        constexpr f32 kCell = 48.0f;
-        const f64 half = side * kCell * 0.5;
-        WorldCellsComponent& cells = reg.emplace<WorldCellsComponent>(m_scene.createEntity("World Cells"));
-        cells.cellSize = kCell;
-        cells.distance = 80.0f;
-        const EntityId floor = createPrimitive("Floor", m_assets->cube, 0, ecs::kNullEntity);
-        m_scene.transform(floor).position = { 0, -0.5, 0 };
-        m_scene.transform(floor).scale = { static_cast<f32>(half * 2.0) + 200.0f, 1.0f, static_cast<f32>(half * 2.0) + 200.0f };
-        reg.emplace<ColliderComponent>(floor);
-
-        const u64 door = m_assets->resolve("Content/Classes/Library/Door.achclass", reflect::AssetKind::Class);
-        for (u32 z = 0; z < side; ++z)
-            for (u32 x = 0; x < side; ++x)
-            {
-                const DVec3 at{ -half + (x + 0.5) * kCell, 0, -half + (z + 0.5) * kCell };
-                const u32 dice = (x * 7919u + z * 104729u + x * z * 31u) % 97u;
-                if (dice % 11 == 0)
-                {
-                    const EntityId part = createLevelPart("demo://Tower");
-                    m_scene.transform(part).position = at + DVec3{ -12, 0, 12 };
-                    m_scene.transform(part).rotation = Quat::fromEulerDegrees({ 0, static_cast<f32>(dice) * 13.0f, 0 });
-                }
-                const f32 h = 3.0f + static_cast<f32>(dice % 5);
-                const EntityId house = createBlock(std::format("House {} {}", x, z), BlockShape::Box, { 8, h, 6 });
-                m_scene.transform(house).position = at + DVec3{ 8, 0, 8 };
-                m_scene.transform(house).rotation = Quat::fromEulerDegrees({ 0, static_cast<f32>(dice % 4) * 90.0f, 0 });
-                const EntityId roof = createBlock("Roof", BlockShape::Roof, { 9, 2.5f, 7 }, house);
-                m_scene.transform(roof).position = { 0, h, 0 };
-                paint(roof, wood);
-                for (u32 i = 0; i < 6; ++i)
-                {
-                    const EntityId crate = createPrimitive("Crate", m_assets->cube, wood, ecs::kNullEntity);
-                    m_scene.transform(crate).position = at + DVec3{ -6.0 + (i % 3) * 1.1, 0.5 + (i / 3) * 1.0, 3.0 };
-                    reg.emplace<ColliderComponent>(crate);
-                    reg.emplace<RigidBodyComponent>(crate);
-                }
-                for (u32 i = 0; i < 5; ++i)
-                {
-                    const EntityId post = createPrimitive("Post", m_assets->cylinder, stone, ecs::kNullEntity);
-                    m_scene.transform(post).position = at + DVec3{ -20.0 + i * 9.0, 0.6, -20.0 };
-                    m_scene.transform(post).scale = { 0.3f, 1.2f, 0.3f };
-                    reg.emplace<ColliderComponent>(post);
-                }
-                const EntityId lamp = createLight(LightType::Point);
-                m_scene.transform(lamp).position = at + DVec3{ 0, 3.5, -6 };
-                if (door) m_scene.transform(m_assets->classLibrary().spawn(m_scene, door, {})).position = at + DVec3{ 4, 0, -8 };
-            }
-
-        // It drives round and round; the camera comes along.
-        const f64 r = (std::max)(half * 0.7, 30.0);
-        std::vector<Vec3> way;
-        for (u32 i = 0; i < 16; ++i)
-        {
-            const f64 a = i * 2.0 * 3.14159265358979 / 16.0;
-            way.push_back(DVec3{ std::cos(a) * r, 0.05, std::sin(a) * r }.toFloat());
-        }
-        const EntityId road = createCurve(CurveKind::Empty, ecs::kNullEntity, way);
-        reg.get<SplineComponent>(road).closed = true;
-        const EntityId cart = createPrimitive("Cart", m_assets->cube, wood, ecs::kNullEntity);
-        m_scene.transform(cart).position = DVec3(way[0]);
-        SplineFollowerComponent& f = reg.emplace<SplineFollowerComponent>(cart);
-        f.spline.uuid = m_scene.uuid(road);
-        f.speed  = 30.0f;
-        f.offset = { 0, 0.6f, 0 };
-        reg.emplace<StreamingSourceComponent>(cart);
-        const EntityId eye = m_scene.createEntity("Camera", cart);
-        CameraComponent& lens = reg.emplace<CameraComponent>(eye);
-        lens.primary  = true;
-        lens.priority = 10;  // it takes the view
-        FollowCameraComponent& follow = reg.emplace<FollowCameraComponent>(eye);
-        follow.distance = 14.0f;
-        follow.height   = 3.0f;
-        follow.collide  = false;
-        m_scene.updateTransforms();
-        EditorCamera& c = m_viewports[0].camera;
-        c.position = DVec3(way[0]) + DVec3{ 10, 9, -30 };
-        c.yaw   = -0.3f;
-        c.pitch = -0.2f;
-        for (ViewportPane& vp : m_viewports) vp.cameraCut = true;
-        notify(std::format("A world of {} x {} cells", side, side));
     }
 
     // Previews, a level made of the selection, and what a scene with parts writes to its file.

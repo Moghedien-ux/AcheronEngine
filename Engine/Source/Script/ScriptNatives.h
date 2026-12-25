@@ -1,5 +1,5 @@
 #pragma once
-// What scripts can call besides their own functions (T21.3). One table: `f(a, b)` and `a.f(b)` are the same call; a function
+// What scripts can call besides their own functions. One table: `f(a, b)` and `a.f(b)` are the same call; a function
 // about an entity takes the script's own one when none is given.
 #include <Acheron/Script/ScriptValue.h>
 #include <span>
@@ -31,7 +31,7 @@ namespace acheron::script
         u8 minArgs{ 0 }, maxArgs{ 0 };
         bool entity{ false };
         void (*run)(NativeCall&){ nullptr };
-        std::string_view help;  // "clamp(x, low, high)": shown by the editor and used by the graph (T21.4)
+        std::string_view help;  // "clamp(x, low, high)": shown by the editor and used by the graph
     };
 
     [[nodiscard]] std::span<const Native> natives();

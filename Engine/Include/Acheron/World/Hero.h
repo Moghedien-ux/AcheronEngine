@@ -1,9 +1,9 @@
 #pragma once
 // =====================================================================================
-// T16.2: the playable character. HeroComponent sits next to a CharacterController on the root of a
+// The playable character. HeroComponent sits next to a CharacterController on the root of a
 // creature (CreatureGenerator.h). Every frame `updateHeroes` turns the movement of the root into a
 // pose: a gait computed from the distance walked, legs solved onto the ground, a body that leans.
-// HeroCamera follows on a spring arm. Docs/Showcase.md, section T16.2.
+// HeroCamera follows on a spring arm.
 // =====================================================================================
 
 #include <Acheron/Content/AssetDatabase.h>
@@ -21,14 +21,14 @@ namespace acheron::world
     // `simulated` false (the editor while nothing plays): no physics tells who stands on the ground, so all of them do.
     void updateHeroes(Scene& scene, const content::AssetDatabase& assets, f32 dt, const Vec3& lookDirection, bool simulated = true);
 
-    // T22.4: registers procedural Hero locomotion clips (walk, run, sprint, turn, jump, land) used by HeroLocomotion.achanimgraph.
+    // Registers procedural Hero locomotion clips (walk, run, sprint, turn, jump, land) used by HeroLocomotion.achanimgraph.
     void ensureHeroLocomotionClips(content::AssetDatabase& assets);
     bool loadHeroClip(content::AssetDatabase& assets, u64 id);
-    // T22.4: applies ground-height Foot IK, planted foot locking, lean/bank and landing squash after Stage 1 evaluates the graph.
+    // Applies ground-height Foot IK, planted foot locking, lean/bank and landing squash after Stage 1 evaluates the graph.
     void applyHeroGrounding(const Scene& scene, ecs::EntityId meshEntity, const content::SkeletonAsset& skel, f32 dt, anim::Pose& pose);
 
-    // Steers a hero through walk, run, sprint, turns, jumps and stops (--hero-demo). `time` in seconds.
-    void driveHeroDemo(Scene& scene, ecs::EntityId hero, f64 time);
+    // Steers a hero through walk, run, sprint, turns, jumps and stops. `time` in seconds.
+    void driveHero(Scene& scene, ecs::EntityId hero, f64 time);
 
     struct HeroCamera
     {

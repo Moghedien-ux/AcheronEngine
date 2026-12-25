@@ -448,7 +448,7 @@ namespace acheron::game
         (void)frame(none);
         if (p.views().size() != 1 || std::abs(p.views()[0].camera.position.y - 50.0) > 1e-3) return "a camera for all";
 
-        // ---- T26.13: who feels what ----
+        // ---- Who feels what ----
         InputState pads;
         pads.pad.connected = pads.morePads[2].connected = true;
         pads.morePads[2].number = 3;

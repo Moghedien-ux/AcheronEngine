@@ -1,4 +1,4 @@
-// Self-test of a game on several computers (T25.8): two whole games in one program with a bad connection between them.
+// Self-test of a game on several computers: two whole games in one program with a bad connection between them.
 #include <Acheron/Net/NetGame.h>
 #include <Acheron/Audio/SpatialAudio.h>
 #include <Acheron/Content/AssetDatabase.h>

@@ -1,5 +1,5 @@
 // =====================================================================================
-// T11.1 large terrain - culling, the visibility-buffer draw and shadow casters (see Terrain.hlsli).
+// Large terrain - culling, the visibility-buffer draw and shadow casters (see Terrain.hlsli).
 //   TerrainArgsCS         empty indirect arguments
 //   TerrainCullCS         one group per 64 patches of a candidate tile: level selection, frustum, Hi-Z.
 //                         Two phases like the meshlets: first what was visible last frame, then what
@@ -150,7 +150,7 @@ void TerrainMS(uint gtid : SV_GroupThreadID, uint gid : SV_GroupID, out vertices
     tris[gtid] = uint3(a.y * 9 + a.x, b.y * 9 + b.x, c.y * 9 + c.x);
     prims[gtid].id = PackTerrainVis(slot, patch, gtid);
     {
-        // T11.6: DeformMS draws the quads that something stepped on.
+        // DeformMS draws the quads that something stepped on.
         const TerrainView t = LoadTerrain();
         StructuredBuffer<TerrainSlot> slots = ResourceDescriptorHeap[t.slotSrv];
         const TerrainSlot s = slots[slot];

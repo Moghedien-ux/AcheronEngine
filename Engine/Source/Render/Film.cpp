@@ -1,4 +1,4 @@
-// T26.9: films through Media Foundation, loaded when needed (Windows without its media pack does not have it).
+// Films through Media Foundation, loaded when needed (Windows without its media pack does not have it).
 #include <Acheron/Render/Film.h>
 
 #include <Acheron/Core/Logger.h>

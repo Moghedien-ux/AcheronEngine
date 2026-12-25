@@ -22,7 +22,7 @@ void ClearHistogramCS(uint gi : SV_GroupIndex)
     histogram.Store(gi * 4, 0);
 }
 
-// push: [1] HDR SRV  [2] histogram UAV  [3] width  [4] height. One pixel of 2x2 (T20.2): shares are what counts.
+// push: [1] HDR SRV  [2] histogram UAV  [3] width  [4] height. One pixel of 2x2: shares are what counts.
 [numthreads(16, 16, 1)]
 void HistogramCS(uint3 id : SV_DispatchThreadID, uint gi : SV_GroupIndex)
 {
@@ -48,7 +48,7 @@ void HistogramCS(uint3 id : SV_DispatchThreadID, uint gi : SV_GroupIndex)
 
 // push: [1] histogram UAV  [2] exposure state UAV  [3] pixel count  [4] dt  [5] flags (bit0 reset)
 //       [6] exposure compensation multiplier  [7] min luminance  [8] max luminance
-//       [9] stops below the minimum that the eye can still open at most, 0 = none (T20.2)
+//       [9] stops below the minimum that the eye can still open at most, 0 = none
 groupshared float gs_Counts[kBins];
 
 [numthreads(256, 1, 1)]

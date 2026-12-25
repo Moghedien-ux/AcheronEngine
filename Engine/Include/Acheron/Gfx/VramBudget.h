@@ -11,7 +11,7 @@ namespace acheron::gfx
     class GpuMemoryAllocator;
 
     // ---------------------------------------------------------------------------------
-    // VramBudget (T15.5) — shares the video memory between the pools that can change size.
+    // VramBudget — shares the video memory between the pools that can change size.
     //
     //  * The target is what Windows grants this process (DXGI_QUERY_VIDEO_MEMORY_INFO; it falls when other
     //    programs need memory) or a forced number (--vram-budget), minus some headroom.

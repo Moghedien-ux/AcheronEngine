@@ -1,5 +1,5 @@
 // =====================================================================================
-// T14.5 — Color Pipeline: 32^3 RGBA16F 3D LUT Baker & Screen-Space Lens Flare (SM 6.6).
+// Color Pipeline: 32^3 RGBA16F 3D LUT Baker & Screen-Space Lens Flare (SM 6.6).
 //
 //   BakeLutCS   : Bakes lift / gamma / gain, white balance (temperature + tint),
 //                 contrast, saturation, and a 5-point Fritsch-Carlson monotone cubic

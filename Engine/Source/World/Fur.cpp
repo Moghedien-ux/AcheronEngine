@@ -301,7 +301,7 @@ namespace acheron::world
 
     FurStyle furStyleOf(const MeshAsset& mesh)
     {
-        const u64 covered = bodyOfCovered(mesh.path);  // T23.3: it keeps its style under clothes
+        const u64 covered = bodyOfCovered(mesh.path);  // it keeps its style under clothes
         if ((covered ? covered : mesh.id) == AssetDatabase::idFromPath(kCreatureMesh)) return creatureFur;
         return [](const Vec3&, const Vec3& n, f32 chance) {
             FurPoint f{};
@@ -336,7 +336,7 @@ namespace acheron::world
         widest /= static_cast<f32>(a.size());
         if (widest > 0.15f) return "chunks are not patches";  // 312 of them on 1.6 square metres: 7 cm wide
 
-        // T13.8: the coat has the length, colour and place of the strands around it.
+        // The coat has the length, colour and place of the strands around it.
         const std::vector<FurCoatVertex> coat = furCoat(m.vertices, creatureFur);
         const f32 area = furArea(m.vertices, m.indices, coat);
         if (area < 0.5f || area > 4.0f) return "a coat of the wrong size";
@@ -351,7 +351,7 @@ namespace acheron::world
         if (std::fabs(coatLengths / lengths - 1.0) > 0.08) return "a coat of another length";
         if (std::fabs(coatRed / red - 1.0) > 0.08) return "a coat of another colour";
 
-        // T13.4: guides near their strands, on skin that faces the same way, and weights that add up.
+        // Guides near their strands, on skin that faces the same way, and weights that add up.
         const std::vector<u32> links = linkFur(m.vertices, m.indices, a);
         const auto normalOf = [&](const FurStrand& s) {
             const f32 u = static_cast<f32>(s.bary & 0xFFFFu) / 65535.0f, v = static_cast<f32>(s.bary >> 16) / 65535.0f;

@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// Cluster pages (T10.5): the streaming layout of a cluster hierarchy (T10.2).
+// Cluster pages: the streaming layout of a cluster hierarchy.
 //
 //  The geometry of a hierarchy is cut into fixed 128 KiB pages. The unit is the group: its
 //  member clusters are what a view needs when it refines the clusters made from the group.
@@ -13,7 +13,7 @@
 //  Dependencies: a group may only be used while every group that its simplification led to
 //  is there too. Each page lists the pages of those parent groups; they always come earlier
 //  in the file. Any set of pages that contains the dependencies of its members gives a cut
-//  without cracks or overlaps (Phase10.md).
+//  without cracks or overlaps.
 //
 //  The proxy is a coarse, crack-free version of the whole mesh (at most ~16k triangles). It
 //  stays in the ordinary vertex / index pools for everything that isn't drawn through the

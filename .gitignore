@@ -12,17 +12,12 @@ ShaderCache/
 .dxc_cache/
 *.dxil
 *.cso
-# Free models of the sample scenes (Tools/samples/fetch_cove.ps1)
-Content/External/
 # DirectStorage DLLs (Tools/fetch_directstorage.ps1)
 External/DirectStorage/bin/
 # Logs, screenshots
 Tools/logs/
 *.bmp
-!Tools/golden/*.bmp
 # IDE
 .vs/
 .idea/
 *.user
-# Keep doc images
-!Docs/Graphics/img/*.png

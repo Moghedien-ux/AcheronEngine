@@ -1,10 +1,10 @@
 #pragma once
 // =====================================================================================
-// T26.1 — Weather made in data.
+// Weather made in data.
 //
 // A kind (.achweather) says what the sky, the air, rain and falling flakes, the ground, lightning, northern lights and the
 // sound are like. The Environment names one and goes over to it within its transition time; scripts can name others, and a
-// Weather Cycle lets several follow one another. Without a kind the five states of T7.7 stay what they were.
+// Weather Cycle lets several follow one another. Without a kind the five states of stay what they were.
 //
 // WeatherNow is what the weather is like in this moment. The renderer writes it, sounds, scripts and the game read it.
 // =====================================================================================

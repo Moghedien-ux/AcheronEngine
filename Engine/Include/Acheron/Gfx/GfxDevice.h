@@ -38,13 +38,13 @@ namespace acheron::gfx
         u32 rtvDescriptors{ 4'096 };
         u32 dsvDescriptors{ 1'024 };
         u64 vramBlockSize{ GpuMemoryAllocator::kDefaultBlockSize };
-        u32 vramBudgetMB{ 0 };                     // T15.5: --vram-budget, 0 = what Windows allows; small budgets use smaller heap blocks
+        u32 vramBudgetMB{ 0 };                     // --vram-budget, 0 = what Windows allows; small budgets use smaller heap blocks
         u64 uploadRingSize{ 128ull << 20 };        // async copy-queue staging ring
         u64 frameUploadSize{ 32ull << 20 };        // per-frame linear upload memory (constants, dynamic data); a frame that needs more gets more blocks
         u32 maxGpuTimers{ 256 };
         std::string shaderCacheDirectory{ "ShaderCache" };
-        std::string pipelineCachePath{ "ShaderCache/AcheronPipelines.bin" };  // pso_cache.bin (T6.4) lives next to it
-        bool psoWarmUp{ true };                    // --no-pso-warmup: skip the start-up PSO compile (T6.4)
+        std::string pipelineCachePath{ "ShaderCache/AcheronPipelines.bin" };  // pso_cache.bin lives next to it
+        bool psoWarmUp{ true };                    // --no-pso-warmup: skip the start-up PSO compile
         std::vector<std::string> shaderDirectories{ "Shaders" };
         bool shaderDebugInfo{ false };
     };
@@ -103,9 +103,9 @@ namespace acheron::gfx
         void beginFrame();
         void endFrame();
         [[nodiscard]] u64 frameIndex() const noexcept { return m_frameIndex; }
-        // T16.6: frames of a start-up screen. The first one after them counts as the first frame: only then do pipelines stop going to the workers.
+        // Frames of a start-up screen. The first one after them counts as the first frame: only then do pipelines stop going to the workers.
         void setLoading(bool on) noexcept { m_loading = on; }
-        // T16.6: say it before anything is taken down: the program ends now, with this exit code. Then it need not wait for pipelines that the driver still makes
+        // Say it before anything is taken down: the program ends now, with this exit code. Then it need not wait for pipelines that the driver still makes
         // for later (up to 20 s at a first start): what is there is saved, and the process ends.
         void endsProcess(int code);
         [[nodiscard]] u64 framesShown() const noexcept { return m_firstFrame == ~0ull ? 0 : m_frameIndex - m_firstFrame; }
@@ -180,7 +180,7 @@ namespace acheron::gfx
         [[nodiscard]] CpuDescriptorHeap& rtvHeap() noexcept { return m_rtvHeap; }
         [[nodiscard]] CpuDescriptorHeap& dsvHeap() noexcept { return m_dsvHeap; }
         [[nodiscard]] GpuMemoryAllocator& memory() noexcept { return m_memory; }
-        [[nodiscard]] VramBudget& vram() noexcept { return m_vram; }  // T15.5
+        [[nodiscard]] VramBudget& vram() noexcept { return m_vram; }
         [[nodiscard]] UploadManager& uploads() noexcept { return *m_uploads; }
         [[nodiscard]] ShaderCompiler& shaders() noexcept { return *m_shaders; }
         [[nodiscard]] PipelineCache& pipelines() noexcept { return *m_pipelines; }
@@ -262,7 +262,7 @@ namespace acheron::gfx
         u8* m_frameUploadCpu{ nullptr };
         D3D12_GPU_VIRTUAL_ADDRESS m_frameUploadGpu{ 0 };
         std::atomic<u64> m_frameUploadOffset{ 0 };
-        // T25.4: more, for frames that need it. They stay as long as every frame does.
+        // More, for frames that need it. They stay as long as every frame does.
         struct UploadBlock { ComPtr<ID3D12Resource> buffer; u8* cpu{ nullptr }; u64 gpu{ 0 }, size{ 0 }, used{ 0 }; };
         std::array<std::vector<UploadBlock>, kMaxFramesInFlight> m_moreUpload;
         std::mutex m_moreUploadMutex;

@@ -1,9 +1,0 @@
-{
-  "format" : "AcheronClass",
-  "name" : "WellKeeper",
-  "parent" : "Content/Classes/Library/Talker.achclass",
-  "settings" : {
-    "logic" : "Content/Classes/Examples/WellKeeper.achscript"
-  },
-  "version" : 1
-}

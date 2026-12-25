@@ -1,5 +1,5 @@
 #pragma once
-// Physics of a project (T25.1): the names of the layers, which of them meet, and what things are made of. Kept in Content/Game.json.
+// Physics of a project: the names of the layers, which of them meet, and what things are made of. Kept in Content/Game.json.
 #include <Acheron/Core/Json.h>
 #include <Acheron/Core/Types.h>
 #include <array>

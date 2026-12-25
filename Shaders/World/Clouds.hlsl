@@ -1,11 +1,11 @@
 // =====================================================================================
-// Phase 5 volumetric cloud passes (all compute):
+// Volumetric cloud passes (all compute):
 //   CloudShapeNoiseCS   128^3 RGBA8  r: Perlin-Worley, gba: Worley fBm at 4 / 8 / 16 cells (tiling)
 //   CloudDetailNoiseCS   32^3 RGBA8  rgb: Worley at 2 / 4 / 8 cells (tiling)
 //   CloudWeatherCS      256^2 RGBA8  r: coverage, g: cloud type (tiling)
 //     (the three above run once, at start-up)
 //   CloudShadowCS       256^2 R16F   sun transmittance through the layer, every frame (near 16 km +
-//                                    T7.4 far 64 km cascade)
+//                                    far 64 km cascade)
 //   CloudTraceCS        quarter res  ray march (density, sun + ambient lighting), jittered start: one
 //                                    pixel of every 2x2 half-res block per frame (rotating offset)
 //   CloudTemporalCS     half res     reprojection by cloud depth + neighbourhood clamp; fills the three
@@ -119,7 +119,7 @@ void CloudDetailNoiseCS(uint3 id : SV_DispatchThreadID)
     outTex[id] = float4(Worley(p, 2, 51u), Worley(p, 4, 61u), Worley(p, 8, 71u), 1.0);
 }
 
-// T7.9 fog density noise: 64^3 R8, Perlin fBm (4 cells per tile, 4 octaves), contrast-stretched
+// Fog density noise: 64^3 R8, Perlin fBm (4 cells per tile, 4 octaves), contrast-stretched
 // to roughly uniform [0, 1] like the old two-octave value noise it replaces. Runs once.
 // push: [1] 3D UAV  [2] size
 [numthreads(4, 4, 4)]
@@ -150,7 +150,7 @@ void CloudWeatherCS(uint3 id : SV_DispatchThreadID)
     outTex[id.xy] = float4(saturate(coverage), type, 0.0, 1.0);
 }
 
-// ---- T7.3 cirrus ----------------------------------------------------------------------
+// ---- Cirrus ----------------------------------------------------------------------
 // 2D gradient noise in [-1, 1], periodic over the unit square with its own period per axis
 // (cells of any proportion).
 float Perlin2(float2 p, int2 period, uint seed)
@@ -184,7 +184,7 @@ float Perlin2Fbm(float2 p, int2 period, uint octaves, uint seed)
     return sum / norm;  // ~[-0.7, 0.7]
 }
 
-// T26.16. High clouds are ice that falls out of small cells and is drawn out by the wind below them:
+// High clouds are ice that falls out of small cells and is drawn out by the wind below them:
 // a head with a tail that thins, crossed by others, in patches ("mare's tails"). So the cells are made
 // first and then drawn out along a turning wind, each as far as it is there; nothing is stretched noise,
 // which looks like the stroke of a brush. After the idea of line integral convolution (Cabral and
@@ -242,7 +242,7 @@ void CirrusNoiseCS(uint3 id : SV_DispatchThreadID)
 }
 
 // Sun transmittance through the layer, from points on the cloud base plane.
-// push: [1] UAV  [2] size  [3] cascade (0 near: cloudShadow, 1 far: cloudShadowFar, T7.4)
+// push: [1] UAV  [2] size  [3] cascade (0 near: cloudShadow, 1 far: cloudShadowFar,
 [numthreads(8, 8, 1)]
 void CloudShadowCS(uint3 id : SV_DispatchThreadID)
 {
@@ -317,7 +317,7 @@ void CloudTraceCS(uint3 id : SV_DispatchThreadID)
         }
     }
     const float ign = frac(52.9829189 * frac(dot(float2(hp), float2(0.06711056, 0.00583715))));
-    // T7.6: inside the layer the froxel fog holds the cloud up to its range (viewZ, as FroxelWorldPos)
+    // Inside the layer the froxel fog holds the cloud up to its range (viewZ, as FroxelWorldPos)
     const float tMin = CloudFroxelHandoff() ? (AirStart() + max(g_View.fogAlbedo.w, 1.0)) / max(dot(rd, g_View.cameraForward.xyz), 0.05) : 0.0;
     const CloudMarch m = MarchClouds(g_View.cameraPos.xyz, rd, tMin, tLimit, g_View.quality >> 22, frac(ign + PushF(4)), true, 5u, CloudSetupLighting(rd));
     outColor[id.xy] = float4(m.radiance, m.transmittance);
@@ -373,7 +373,7 @@ void CloudTemporalCS(uint3 id : SV_DispatchThreadID)
                 const float hD = histD.SampleLevel(g_LinearClamp, prevUv, 0);
                 // a pixel is traced every 4th frame: blend its new sample in harder, and let
                 // the other three carry the (clamped) history
-                // T26.16: while the picture moves the history is a little off everywhere: more of this frame, between
+                // While the picture moves the history is a little off everywhere: more of this frame, between
                 // its samples where there is none, or their pattern shows.
                 const float moving = saturate(length((prevUv - uv) * float2(dims)) * 0.5);
                 const float2 rawUv = (float2(int2(id.xy) - int2(CloudTraceOffset(PushU(10)))) * 0.5 + 0.5) / float2(rawMax + 1);

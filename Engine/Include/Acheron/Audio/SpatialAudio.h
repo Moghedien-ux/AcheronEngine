@@ -1,7 +1,7 @@
 #pragma once
-// The sound of a running game (T25.6): which sounds play, where, how loud; music that follows the state of the game; zones; steps;
+// The sound of a running game: which sounds play, where, how loud; music that follows the state of the game; zones; steps;
 // things that hit each other. It tells the mixer (Mixer.h) once per frame; the mixer runs on its own thread and XAudio2 plays what
-// comes out. Without a sound card, or muted, everything goes on the same way and nothing is heard. Docs/Gameplay/Phase25.md, T25.6.
+// comes out. Without a sound card, or muted, everything goes on the same way and nothing is heard.,.
 #include <Acheron/Audio/Mixer.h>
 #include <Acheron/Audio/Sounds.h>
 #include <Acheron/Content/AssetDatabase.h>
@@ -22,8 +22,8 @@ namespace acheron::audio
         u64 footstep{ 0 };
         u64 impact{ 0 };
         u64 wind{ 0 };
-        u64 engine{ 0 };  // T25.2: at 3000 turns a minute; pitch = rpm / 3000
-        u64 rain{ 0 }, gale{ 0 }, thunder{ 0 };  // T26.1: loops of rain and strong wind; one thunder clap from close by
+        u64 engine{ 0 };  // at 3000 turns a minute; pitch = rpm / 3000
+        u64 rain{ 0 }, gale{ 0 }, thunder{ 0 };  // loops of rain and strong wind; one thunder clap from close by
     };
 
     BuiltinAudioIds registerBuiltinAudio(content::AssetDatabase& assets);
@@ -41,7 +41,7 @@ namespace acheron::audio
         u32 frames{ 0 }, mostVoices{ 0 }, sounds{ 0 };
         f64 load{ 0.0 };            // share of its time the mixer needs
         std::array<f32, kMixBuses> peak{}, duck{};
-        f32 loudest{ -80.0f }, pushed{ 0.0f }, mostPushed{ 0.0f };  // dB (T26.13)
+        f32 loudest{ -80.0f }, pushed{ 0.0f }, mostPushed{ 0.0f };  // dB
         ReverbSetup reverb;
     };
 
@@ -53,11 +53,11 @@ namespace acheron::audio
         f32 volume{ 1.0f }, pitch{ 1.0f };
         std::vector<std::pair<std::string, std::string>> words;  // "ground" = "Wood"
         std::vector<std::pair<std::string, f32>> numbers;        // "speed" = 4
-        bool voice{ false };        // T26.7: what the entity says; a sound with a subtitle, or for the bus "Voice", is one anyway
+        bool voice{ false };        // what the entity says; a sound with a subtitle, or for the bus "Voice", is one anyway
         ecs::EntityId to{ ecs::kNullEntity };  // whom it speaks to
         bool preview{ false };      // of the editor: also while the game does not run
-        bool flat{ false };         // T26.9: from no place, as the sound of a film on the whole screen
-        bool always{ false };       // T26.9: also where nobody hears it yet: a listener may come nearer
+        bool flat{ false };         // from no place, as the sound of a film on the whole screen
+        bool always{ false };       // also where nobody hears it yet: a listener may come nearer
     };
 
     class SpatialAudio : NonCopyable
@@ -70,7 +70,7 @@ namespace acheron::audio
         void stopAll();
 
         // Once per frame. `frozen`: the game stands still behind its menu; the snapshot "Paused" of the mixer is on.
-        // T25.7: several players at one screen. Each sound is heard by the ear nearest to it. For the next update().
+        // Several players at one screen. Each sound is heard by the ear nearest to it. For the next update().
         struct Ear { Vec3 at{}, forward{ 0, 0, 1 }, up{ 0, 1, 0 }; ecs::EntityId on{ ecs::kNullEntity }; };
         void moreEars(std::span<const Ear> ears);
 
@@ -98,10 +98,10 @@ namespace acheron::audio
         [[nodiscard]] f32 busVolume(const std::string& bus) const;
         void setHeadphones(bool on);
         struct Said { u64 playing{ 0 }; std::string speaker, text; f32 seconds{ 0.0f }; };
-        [[nodiscard]] std::vector<Said> takeSaid();                // T25.10: what began to be said since the last call
+        [[nodiscard]] std::vector<Said> takeSaid();                // what began to be said since the last call
 
         void setMuted(bool muted) noexcept { m_muted = muted; }
-        bool window{ true };                                      // T26.13: --no-loudness-window. The mixer says how
+        bool window{ true };                                      // --no-loudness-window. The mixer says how
         void setSilent(bool silent) noexcept { m_silent = silent; }  // for tests: the sound card works, and nothing is heard
         [[nodiscard]] bool isMuted() const noexcept { return m_muted; }
         // From now on what would be heard is worked out frame by frame and written there when this ends. For tests and films.

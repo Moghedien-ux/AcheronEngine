@@ -273,7 +273,7 @@ namespace acheron::world
                         const float target=b.level+std::lerp(-depth,0.5f,smooth((b.distance-0.42f)/0.58f));
                         auto& value=v[j*w+i];
                         int next=int(std::round(std::lerp(target/kTerrainHeightStep,float(value),smooth((b.distance-1)/0.6f))));
-                        // The demo inlet must not rebuild a bank across the existing pool.
+                        // The inlet must not rebuild a bank across the existing pool.
                         if (pool && std::hypot(float(bx+int(i))*kTerrainSpacing-center.x,
                                                float(bz+int(j))*kTerrainSpacing-center.z)<pool->radius)
                             next=std::min(next,value);

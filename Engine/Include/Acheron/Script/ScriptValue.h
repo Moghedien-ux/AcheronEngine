@@ -1,5 +1,5 @@
 #pragma once
-// A value of AcheronScript (T21.3): 16 bytes; strings and lists are shared and counted.
+// A value of AcheronScript: 16 bytes; strings and lists are shared and counted.
 #include <Acheron/Core/Types.h>
 #include <Acheron/ECS/Registry.h>
 #include <Acheron/Math/Math.h>

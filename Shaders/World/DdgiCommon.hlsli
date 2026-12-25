@@ -13,7 +13,7 @@ static const uint kDdgiVisInterior  = 16;
 static const uint kDdgiVisTile      = 18;  // 16x16 + 1px border each side
 static const uint kDdgiRaysPerProbe = 64;
 
-// T9.5: nested camera-following cascades. Cascade 0 is the base volume; cascade k has the same probe
+// Nested camera-following cascades. Cascade 0 is the base volume; cascade k has the same probe
 // dims at 3^k times the spacing. Atlases stack the cascades vertically (ddgiDims.z tile rows each),
 // the probe-data and ray buffers one cascade after the other.
 uint DdgiCascadeCount()
@@ -53,7 +53,7 @@ uint3 DdgiStorageCoord(uint c, uint3 coord)
     return (coord + uint3(g_View.ddgiCascadeScroll[c].xyz)) % max(g_View.ddgiDims.xyz, 1u);
 }
 
-// ---- T9.4 probe relocation and classification ------------------------------------------
+// ---- Probe relocation and classification ------------------------------------------
 // One float4 per probe, indexed by storage slot (so it scrolls with the atlases):
 // xyz = relocation offset from the grid point (world units, each axis within +-0.45 spacing),
 // w = state, plus kDdgiProbeFresh. With the buffer unbound (switch off) every probe is active
@@ -125,7 +125,7 @@ float DdgiCascadeWeight(uint c, float3 worldPos)
 }
 
 // Multi-bounce diffuse indirect irradiance from one cascade: rgb = irradiance, a = 0 when all
-// probes are off (T9.4: stuck inside geometry), else 1. `four` (T19.1): the cell is cut into six tetrahedra and only the four probes
+// probes are off (stuck inside geometry), else 1. `four`: the cell is cut into six tetrahedra and only the four probes
 // at the corners of the one around the point count (as in colour tables): half the reads, just as continuous, a little less even.
 float4 SampleDdgiCascade(uint c, float3 worldPos, float3 normal, float3 viewDir, bool four)
 {
@@ -158,7 +158,7 @@ float4 SampleDdgiCascade(uint c, float3 worldPos, float3 normal, float3 viewDir,
         const uint3 tetra  = i == 0u ? 0u.xxx : i == 1u ? first : i == 2u ? second : 1u.xxx;
         const uint3 offset = four ? tetra : corner;
         const uint3 pCoord = min(uint3(base) + offset, g_View.ddgiDims.xyz - 1u);
-        // T9.4: relocated position (trilinear weights stay on the grid); Off probes have irradiance alpha 0.
+        // Relocated position (trilinear weights stay on the grid); Off probes have irradiance alpha 0.
         const float3 probePos = DdgiProbePos(c, pCoord) + DdgiProbeData(c, pCoord).xyz;
 
         const float3 trilinear = lerp(1.0 - alpha, alpha, float3(corner));
@@ -190,7 +190,7 @@ float4 SampleDdgiCascade(uint c, float3 worldPos, float3 normal, float3 viewDir,
         const float4 irrSample = irrTex.SampleLevel(g_LinearClamp, irrUv, 0);
         const float3 irr = irrSample.rgb * irrSample.rgb;
 
-        weight = max(weight, 1e-5) * irrSample.a;  // T9.4: alpha 0 = probe stuck inside geometry (would leak dark)
+        weight = max(weight, 1e-5) * irrSample.a;  // alpha 0 = probe stuck inside geometry (would leak dark)
         sumIrr += irr * weight;
         sumWeight += weight;
     }
@@ -198,9 +198,9 @@ float4 SampleDdgiCascade(uint c, float3 worldPos, float3 normal, float3 viewDir,
     return float4((sumIrr / max(sumWeight, 1e-5)) * g_View.ddgiIntensity, sumWeight > 0.0 ? 1.0 : 0.0);
 }
 
-// T9.5: the finest cascade containing the point, cross-faded into the next one over its outermost
+// The finest cascade containing the point, cross-faded into the next one over its outermost
 // cell. rgb is premultiplied by a; a < 1 past the last cascade (the caller adds sky * (1 - a)).
-// In a cave (T26.10) the probes of the wider cascades stand outside of it: `known` is what remains of their light, and of the sky.
+// In a cave the probes of the wider cascades stand outside of it: `known` is what remains of their light, and of the sky.
 static const float kDdgiCaveLight = 0.03;
 float4 SampleDdgi(float3 worldPos, float3 normal, float3 viewDir, bool four, out float known)
 {
@@ -255,7 +255,7 @@ float4 SampleDdgiIsotropic(float3 worldPos, out float known)
             const float3 tri = lerp(1.0 - alpha, alpha, float3(offset));
             const float4 up = irrTex.SampleLevel(g_LinearClamp, DdgiAtlasUv(c, pCoord, float3(0, 1, 0), kDdgiIrrInterior, kDdgiIrrTile, irrSize), 0);
             const float4 dn = irrTex.SampleLevel(g_LinearClamp, DdgiAtlasUv(c, pCoord, float3(0, -1, 0), kDdgiIrrInterior, kDdgiIrrTile, irrSize), 0);
-            const float w = tri.x * tri.y * tri.z * up.a;  // T9.4: alpha 0 = Off probe
+            const float w = tri.x * tri.y * tri.z * up.a;  // alpha 0 = Off probe
             sum += (up.rgb * up.rgb + dn.rgb * dn.rgb) * (0.5 * w);
             wSum += w;
         }

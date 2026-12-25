@@ -1,4 +1,4 @@
-// What the calls of scripts mean to the other computers of a game (T25.8). Docs/Gameplay/Phase25.md, section T25.8.
+// What the calls of scripts mean to the other computers of a game.
 #include <Acheron/Script/ScriptLogic.h>
 #include "ScriptNatives.h"
 #include "ScriptVm.h"

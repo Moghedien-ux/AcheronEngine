@@ -1,4 +1,4 @@
-// Acheron Studio - the Logic Graph tab (T21.4): nodes for what an entity class does. Edits take effect at once, also while the
+// Acheron Studio - the Logic Graph tab: nodes for what an entity class does. Edits take effect at once, also while the
 // game runs; values on the wires, breakpoints and single steps show what it does.
 #include "EditorApp.h"
 #include "GraphCanvas.h"

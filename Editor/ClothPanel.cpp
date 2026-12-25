@@ -1,4 +1,4 @@
-// T23.2: the Clothing tab (Editor/ClothPanel.cpp).
+// The Clothing tab (Editor/ClothPanel.cpp).
 // Turns all or part of any skinned mesh into GPU cloth without mutating the source asset.
 // Reuses content::WeightSurface & content::brushWeights (Rig.h) for freedom, stiffness,
 // body distance and selection painting with mirroring, smoothing, live preview and undo.

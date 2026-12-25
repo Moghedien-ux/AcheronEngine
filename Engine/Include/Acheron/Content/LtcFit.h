@@ -1,5 +1,5 @@
 #pragma once
-// T9.9: offline fit of the Linearly Transformed Cosine tables for GGX area lights (Heitz et al. 2016).
+// Offline fit of the Linearly Transformed Cosine tables for GGX area lights (Heitz et al. 2016).
 // The result is committed as Engine/Source/Content/LtcTables.inl; `AcheronStudio --cook-ltc <file>` rebuilds it.
 #include <Acheron/Core/Types.h>
 #include <array>

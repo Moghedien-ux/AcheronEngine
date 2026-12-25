@@ -1,4 +1,4 @@
-// A door in C++ (T21.3): the same one as Content/Classes/Library/Door.achscript. The classes give it a part "Leaf".
+// A door in C++: the same one as Content/Classes/Library/Door.achscript. The classes give it a part "Leaf".
 #include <Acheron/Entity/GameModule.h>
 #include <algorithm>
 

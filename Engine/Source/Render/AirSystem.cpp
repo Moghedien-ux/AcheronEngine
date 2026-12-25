@@ -1,4 +1,4 @@
-// T26.3 (see AirSystem.h).
+// (see AirSystem.h).
 #include "AirSystem.h"
 #include <Acheron/Render/WorldRenderer.h>
 #include <Acheron/Gfx/GfxDevice.h>

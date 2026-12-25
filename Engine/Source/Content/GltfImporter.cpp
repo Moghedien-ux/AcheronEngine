@@ -1,7 +1,7 @@
 // =====================================================================================
 // glTF 2.0 importer (.gltf + external/embedded buffers, and binary .glb), from scratch.
 // Converts glTF's right-handed space to Acheron's left-handed space by mirroring Z.
-// T22.5: full skins/animations import (STEP/LINEAR/CUBICSPLINE, multiple skins & clips,
+// Full skins/animations import (STEP/LINEAR/CUBICSPLINE, multiple skins & clips,
 // mesh-less clips, intermediate/parent node hierarchies, non-unit scale & up-axis
 // folding, resampling, error-bounded compression, non-overwriting .achanim output,
 // and strict bounds validation on every index, count, and offset).
@@ -460,7 +460,7 @@ namespace acheron::content
             return buffers[buffer].data() + static_cast<usize>(off64);
         };
 
-        std::deque<std::vector<u8>> unpacked;  // T13.6: sparse accessors, how exporters store morph targets
+        std::deque<std::vector<u8>> unpacked;  // sparse accessors, how exporters store morph targets
         auto accessor = [&](u32 index, Accessor& acc) -> bool {
             acc = {};
             if (index >= accessorsArr.size()) return false;
@@ -792,7 +792,7 @@ namespace acheron::content
         const auto& texturesArr = g["textures"].asArray();
         const auto& imagesArr   = g["images"].asArray();
         std::map<std::pair<u32, TextureKind>, u64> textureCache;
-        // T16.7: an opacity map beside a colour map without alpha (x_diff_4k.jpg, x_alpha_4k.png), as scan libraries ship them.
+        // An opacity map beside a colour map without alpha (x_diff_4k.jpg, x_alpha_4k.png), as scan libraries ship them.
         const auto alphaBeside = [&](const std::string& uri) -> std::filesystem::path {
             for (const char* word : { "_diff", "_diffuse", "_basecolor", "_albedo", "_color", "_col" })
             {
@@ -810,7 +810,7 @@ namespace acheron::content
             return {};
         };
         const auto pngWithAlpha = [](const u8* p, usize n) { return n > 25 && p[0] == 0x89 && p[1] == 'P' && (p[25] == 4 || p[25] == 6); };
-        // T16.8: a picture with holes; the colour of its solid parts goes on under them.
+        // A picture with holes; the colour of its solid parts goes on under them.
         constexpr u64 kFilled = 0x46494c4c31ull;  // part of the key of the cooked file
         const auto cutPicture = [&](const std::string& path, const std::string& name, TextureKind kind, const u8* p, usize n) {
             return addTextureSource(path, name, kind, hashBytes(p, n, kFilled), [&](std::vector<u8>& rgba, u32& w, u32& h) {
@@ -895,9 +895,9 @@ namespace acheron::content
 
         // ---- materials ------------------------------------------------------------------
         std::vector<u64> materials;
-        std::vector<u8> leafy;  // T16.7: cut out by its texture
+        std::vector<u8> leafy;  // cut out by its texture
         struct UvTransform { f32 a{ 1 }, b{ 0 }, c{ 0 }, d{ 1 }, x{ 0 }, y{ 0 }; bool any{ false }; };
-        std::vector<UvTransform> uvOf;  // T16.7: KHR_texture_transform of the colour texture, put into the vertices of its meshes
+        std::vector<UvTransform> uvOf;  // KHR_texture_transform of the colour texture, put into the vertices of its meshes
         const auto& mats = g["materials"].asArray();
         for (usize i = 0; i < mats.size(); ++i)
         {
@@ -923,9 +923,9 @@ namespace acheron::content
                 ma.emissive = { e[0].asFloat(), e[1].asFloat(), e[2].asFloat() };
                 ma.emissiveIntensity = (ma.emissive.lengthSq() > 0.0f) ? 1.0f : 0.0f;
             }
-            // T16.7: MASK and BLEND with an alpha in the texture are cut-outs (leaves); BLEND without one is glass.
+            // MASK and BLEND with an alpha in the texture are cut-outs (leaves); BLEND without one is glass.
             const std::string alphaMode = m["alphaMode"].asString();
-            // T16.8: some files forget the mode although the picture of the holes lies beside the colour picture.
+            // Some files forget the mode although the picture of the holes lies beside the colour picture.
             const auto forgotten = [&] {
                 u32 at = 0;
                 if (!alphaMode.empty() || !jsonIndex(pbr["baseColorTexture"]["index"], texturesArr.size(), at) || !jsonIndex(texturesArr[at]["source"], imagesArr.size(), at)) return false;
@@ -987,7 +987,7 @@ namespace acheron::content
         };
         std::vector<std::vector<std::pair<u64, u64>>> meshPrims;
         const auto& meshes = g["meshes"].asArray();
-        // T16.7: exporters mark nearly everything double-sided, which only matters for open sheets (sails, rope strips, banners).
+        // Exporters mark nearly everything double-sided, which only matters for open sheets (sails, rope strips, banners).
         // Those have many edges with a triangle on one side only; closed bodies and large scans have few and keep the cheaper path.
         {
             constexpr u32 kMaxSheetTriangles = 100000;
@@ -1069,7 +1069,7 @@ namespace acheron::content
                 u32 matIndex = kInvalidIndex;
                 if (p.contains("material")) (void)jsonIndex(p["material"], materials.size(), matIndex);
 
-                // T16.7: a large rigid mesh is cooked once into streaming clusters (T10.5) and comes from the derived data cache
+                // A large rigid mesh is cooked once into streaming clusters and comes from the derived data cache
                 // from then on: scans have hundreds of thousands of triangles.
                 // Leaves always, for the levels that keep their area.
                 const bool leaves = matIndex < leafy.size() && leafy[matIndex];
@@ -1144,11 +1144,11 @@ namespace acheron::content
                     }
                 if (!hasN) computeNormals(md);
                 if (!hasT) computeTangents(md);
-                // T16.8: leaves flutter where the plant bends like a tree (packTreeWind).
+                // Leaves flutter where the plant bends like a tree (packTreeWind).
                 if (const MaterialAsset* leaf = leaves && matIndex < materials.size() ? material(materials[matIndex]) : nullptr; leaf && leaf->shadingModel == ShadingModel::TwoSidedFoliage)
                     for (Vertex& v : md.vertices) v.tangent.w = world::packTreeWind(v.tangent.w, 0.0f, 0.0f, 0.7f);
 
-                // T13.6: morph targets, sparse. Their names are a convention of the exporters.
+                // Morph targets, sparse. Their names are a convention of the exporters.
                 bool morphNormals = true;
                 const auto& targets = p["targets"].asArray();
                 for (usize ti = 0; ti < targets.size(); ++ti)
@@ -1343,7 +1343,7 @@ namespace acheron::content
 
             if (rawTrs.empty() && morphTracks.empty()) continue;
 
-            // Morph-only animation (no bone TRS channels, e.g. T13.6 face morphs).
+            // Morph-only animation (no bone TRS channels, e.g. face morphs).
             if (rawTrs.empty())
             {
                 AnimClipAsset clip{};
@@ -1351,7 +1351,7 @@ namespace acheron::content
                 clip.duration  = duration > 0.0f ? duration : 1.0f;
                 clip.frameRate = 30.0f;
                 clip.looping   = !an["extras"]["looping"].isBool() || an["extras"]["looping"].asBool();
-                clip.rootMotion = an["extras"]["rootMotion"].asBool();  // T26.11: Blender: custom properties of the action, exported with them
+                clip.rootMotion = an["extras"]["rootMotion"].asBool();  // Blender: custom properties of the action, exported with them
                 clip.rootBone  = an["extras"]["rootBone"].asString();
                 clip.morphs    = std::move(morphTracks);
                 std::string assetPath = std::format("{}#anim{}", file, ai);
@@ -1489,7 +1489,7 @@ namespace acheron::content
                 clip.duration  = clipDur;
                 clip.frameRate = fps;
                 clip.looping   = !an["extras"]["looping"].isBool() || an["extras"]["looping"].asBool();
-                clip.rootMotion = an["extras"]["rootMotion"].asBool();  // T26.11: Blender: custom properties of the action, exported with them
+                clip.rootMotion = an["extras"]["rootMotion"].asBool();  // Blender: custom properties of the action, exported with them
                 clip.rootBone  = an["extras"]["rootBone"].asString();
                 if (mi == 0 && !morphTracks.empty()) clip.morphs = morphTracks;
 

@@ -1,7 +1,7 @@
 // =====================================================================================
 // AcheronPlayer — Standalone Packaged Game Executable (zero Editor UI, zero gizmos).
 // Boots from game.json + Data/game.achpak (or --pak <path>) and runs the full Acheron
-// Phase 3 runtime: DXR DDGI + RT Reflections, Meshlet Visibility + VSM + Material
+// runtime: DXR DDGI + RT Reflections, Meshlet Visibility + VSM + Material
 // Graphs, Skeletal Animation + IK, Terrain, Foliage, GPU Particles, Physics + Character
 // Controller, 3D Spatial Audio, AcheronScript, and World Partition streaming.
 // =====================================================================================
@@ -142,47 +142,47 @@ int main(int argc, char** argv)
     using namespace acheron::world;
 
     u32 maxFrames = 0;
-    bool soundCard = false;   // T25.6: --sound-card, see the editor's
-    bool noParts = false;     // T26.14: the game without its patches and add-ons
-    std::string recordSound;  // T25.6: --record-sound file.wav
+    bool soundCard = false;   // --sound-card, see the editor's
+    bool noParts = false;     // the game without its patches and add-ons
+    std::string recordSound;  // --record-sound file.wav
     bool debugLayer = false;
     bool gpuValidation = false;
     std::string pakOverride;
     std::string screenshotPath;
     bool noRivers = false, noOcean = false, noWaterShading = false, noUnderwater = false;
     bool noClouds = false;
-    bool noNavigation = false;  // T24.1
-    bool noMinds = false;       // T24.2
-    bool noStory = false;       // T24.3
+    bool noNavigation = false;
+    bool noMinds = false;
+    bool noStory = false;
     std::string firstCutscene;
-    bool noHud = false;  // T24.4
+    bool noHud = false;
     bool noClusterLod = false;
     bool noSwRaster = false;
     bool noCutouts = false;
     bool noClusterStreaming = false;
-    bool noDirectStorage = false;  // T15.2
+    bool noDirectStorage = false;
     bool noImpostors = false;
     bool deterministic = false;
     std::string cameraOverride;
     u32 textureBudgetMB = 0;
-    u32 vramBudgetMB = 0;  // T15.5
+    u32 vramBudgetMB = 0;
     bool noVramBudget = false;
     bool noTextureTiles = false;
     bool noLargeTerrain = false;
     bool noTerrainVt = false, noGroundTextures = false, noTerrainHoles = false;
-    bool noFlakes = false, noLightning = false, noAurora = false;  // T26.1
-    bool noBodyPlacement = false;  // T26.4
-    bool noMotionMatching = false;  // T26.11
-    bool noCrowdLod = false;  // T26.12
-    bool noVibration = false, noLoudnessWindow = false;  // T26.13
-    bool noLightPatterns = false;  // T26.8
-    bool noLivePictures = false, withFilms = false;  // T26.9
-    bool noFaces = false;  // T26.7
-    bool noSharedAir = false;  // T26.3
-    bool noLookZones = false;  // T26.2
+    bool noFlakes = false, noLightning = false, noAurora = false;
+    bool noBodyPlacement = false;
+    bool noMotionMatching = false;
+    bool noCrowdLod = false;
+    bool noVibration = false, noLoudnessWindow = false;
+    bool noLightPatterns = false;
+    bool noLivePictures = false, withFilms = false;
+    bool noFaces = false;
+    bool noSharedAir = false;
+    bool noLookZones = false;
     std::string weatherName;
     bool noImpostorCards = false;
-    f32 foliageLod = 0.0f;  // T16.8
+    f32 foliageLod = 0.0f;
     bool noAntiTiling = false;
     bool noBiomes = false;
     bool noGrass = false;
@@ -224,11 +224,11 @@ int main(int argc, char** argv)
     bool noFurCoat = false;
     bool noMtFrame = false;
     bool noUpdateRates = false;
-    std::string presetArg;       // T15.3
+    std::string presetArg;
     bool menuAtStart = false;
     bool noCloth = false;
     bool noDynamicBones = false;
-    bool noRagdoll = false;  // T23.4
+    bool noRagdoll = false;
     bool noInertialBlend = false;
     bool noMorphs = false;
     bool noCharacterLod = false;
@@ -238,15 +238,15 @@ int main(int argc, char** argv)
     bool noForwardBinning = false;
     bool forwardPrepass = false;
     bool noForwardPrepass = false;
-    bool noSpecularAa = false;  // T17.2 A/B
-    bool specularAa = false;    // T17.2: off by default (Phase17.md)
-    bool forceVSync = false;    // T15.6: vsync also in measured runs
+    bool noSpecularAa = false;  // A/B
+    bool specularAa = false;    // off by default
+    bool forceVSync = false;    // vsync also in measured runs
     i32 latencyArg = -1;
     f32 fpsLimitArg = -1.0f;
-    bool noAdaptiveShading = false;  // T15.4 A/B
-    bool noIncrementalRt = false;    // T18.4 A/B
-    bool noLeanShading = false;      // T19.1 A/B
-    bool noFastFoliageGi = false;    // T19.1 A/B
+    bool noAdaptiveShading = false;  // A/B
+    bool noIncrementalRt = false;    // A/B
+    bool noLeanShading = false;      // A/B
+    bool noFastFoliageGi = false;    // A/B
     bool noMotionBlur = false;
     bool noDof = false;
     bool dofOverride = false;
@@ -266,34 +266,34 @@ int main(int argc, char** argv)
     bool noParticleFog = false;
     bool noParticleFeatures = false;
     bool noCombatVfx = false;
-    bool heroAuto = false;  // T16.2
-    std::string saveDir, loadSave, saveAs;  // T21.7
+    bool heroAuto = false;
+    std::string saveDir, loadSave, saveAs;
     i32 menuPage = 0;
-    std::string language;  // T25.10
+    std::string language;
     f32 brightness = 0.0f;
     i32 colorVision = -1, crashTest = 0;
     bool fullscreen = false;
-    net::NetStart netStart;  // T25.8
-    bool autoPlay = false;   // T25.8: somebody presses this and that, to try a game without hands
+    net::NetStart netStart;
+    bool autoPlay = false;   // somebody presses this and that, to try a game without hands
 
     for (int i = 1; i < argc; ++i)
     {
         const std::string arg = argv[i];
         auto next = [&]() -> std::string { return (i + 1 < argc) ? std::string(argv[++i]) : std::string{}; };
-        if (arg == "--no-terrain-holes") { noTerrainHoles = true; continue; }  // T26.10
-        if (arg == "--no-ground-textures") { noGroundTextures = true; continue; }  // T16.8
-        if (arg == "--weather") { weatherName = next(); continue; }  // T26.1: a state or a kind of the project
+        if (arg == "--no-terrain-holes") { noTerrainHoles = true; continue; }
+        if (arg == "--no-ground-textures") { noGroundTextures = true; continue; }
+        if (arg == "--weather") { weatherName = next(); continue; }  // a state or a kind of the project
         if (arg == "--no-flakes") { noFlakes = true; continue; }
         if (arg == "--no-lightning") { noLightning = true; continue; }
         if (arg == "--no-aurora") { noAurora = true; continue; }
-        if (arg == "--no-live-pictures") { noLivePictures = true; continue; }  // T26.9
+        if (arg == "--no-live-pictures") { noLivePictures = true; continue; }
         if (arg == "--films") { withFilms = true; continue; }  // those before the first level, also with --frames
         if (arg == "--no-light-patterns") { noLightPatterns = true; continue; }
         if (arg == "--no-faces") { noFaces = true; continue; }
         if (arg == "--no-body-placement") { noBodyPlacement = true; continue; }
-        if (arg == "--no-vibration") { noVibration = true; continue; }  // T26.13
+        if (arg == "--no-vibration") { noVibration = true; continue; }
         if (arg == "--no-loudness-window") { noLoudnessWindow = true; continue; }
-        if (arg == "--no-crowd-lod") { noCrowdLod = true; continue; }  // T26.12
+        if (arg == "--no-crowd-lod") { noCrowdLod = true; continue; }
         if (arg == "--no-motion-matching") { noMotionMatching = true; continue; }
         if (arg == "--no-shared-air") { noSharedAir = true; continue; }
         if (arg == "--no-look-zones") { noLookZones = true; continue; }
@@ -303,24 +303,24 @@ int main(int argc, char** argv)
         if (arg == "--foliage-lod") { foliageLod = std::stof(next()); continue; }
         if (arg == "--sound-card") { soundCard = true; continue; }
         if (arg == "--record-sound") { recordSound = next(); continue; }
-        if (net::netArgument(arg, next, netStart)) continue;  // T25.8
+        if (net::netArgument(arg, next, netStart)) continue;
         if (arg == "--auto-play") { autoPlay = true; continue; }
-        if (arg == "--no-cutouts") { noCutouts = true; continue; }  // T16.7 A/B
-        if (arg == "--no-hud") { noHud = true; continue; }  // T24.4 A/B
-        if (arg == "--no-parts") { noParts = true; continue; }  // T26.14
-        if (arg == "--language") { language = next(); continue; }  // T25.10
+        if (arg == "--no-cutouts") { noCutouts = true; continue; }  // A/B
+        if (arg == "--no-hud") { noHud = true; continue; }  // A/B
+        if (arg == "--no-parts") { noParts = true; continue; }
+        if (arg == "--language") { language = next(); continue; }
         if (arg == "--brightness") { brightness = std::stof(next()); continue; }
         if (arg == "--color-vision") { colorVision = std::atoi(next().c_str()); continue; }
-        if (arg == "--no-shadow-spread") { noShadowSpread = true; continue; }  // T16.5 A/B
+        if (arg == "--no-shadow-spread") { noShadowSpread = true; continue; }  // A/B
         if (arg == "--no-cloth-pages") { noClothPages = true; continue; }
         if (arg == "--fullscreen") { fullscreen = true; continue; }
         if (arg == "--crash-test") { crashTest = std::atoi(next().c_str()); continue; }  // at frame 30
-        if (arg == "--no-ai") { noMinds = true; continue; }  // T24.2 A/B
+        if (arg == "--no-ai") { noMinds = true; continue; }  // A/B
         if (arg == "--no-local-exposure") { noLocalExposure = true; continue; }
-        if (arg == "--no-night-light") { noNightLight = true; continue; }  // T20.2
-        if (arg == "--no-direct-storage") { noDirectStorage = true; continue; }  // T15.2 A/B
-        if (arg == "--no-story") { noStory = true; continue; }  // T24.3 A/B
-        if (arg == "--cutscene") { firstCutscene = next(); continue; }  // T24.3: plays this one at the start
+        if (arg == "--no-night-light") { noNightLight = true; continue; }
+        if (arg == "--no-direct-storage") { noDirectStorage = true; continue; }  // A/B
+        if (arg == "--no-story") { noStory = true; continue; }  // A/B
+        if (arg == "--cutscene") { firstCutscene = next(); continue; }  // plays this one at the start
         if (arg == "--frames")              maxFrames = static_cast<u32>(std::strtoul(next().c_str(), nullptr, 10));
         else if (arg == "--debug")          debugLayer = true;
         else if (arg == "--gpu-validation") { debugLayer = true; gpuValidation = true; }
@@ -328,67 +328,67 @@ int main(int argc, char** argv)
         else if (arg == "--screenshot")     screenshotPath = next();
         else if (arg == "--no-rivers") noRivers = true;
         else if (arg == "--no-water-shading") noWaterShading = true;
-        else if (arg == "--no-underwater") noUnderwater = true;  // T12.4
+        else if (arg == "--no-underwater") noUnderwater = true;
         else if (arg == "--no-ocean") noOcean = true;
         else if (arg == "--no-clouds")      noClouds = true;  // A/B
-        else if (arg == "--no-navigation")  noNavigation = true;  // T24.1
-        else if (arg == "--no-cluster-lod") noClusterLod = true;  // T10.3 A/B
-        else if (arg == "--no-sw-raster") noSwRaster = true;  // T10.4 A/B
-        else if (arg == "--no-cluster-streaming") noClusterStreaming = true;  // T10.5 A/B
-        else if (arg == "--no-impostors") noImpostors = true;  // T10.6 A/B
+        else if (arg == "--no-navigation")  noNavigation = true;
+        else if (arg == "--no-cluster-lod") noClusterLod = true;  // A/B
+        else if (arg == "--no-sw-raster") noSwRaster = true;  // A/B
+        else if (arg == "--no-cluster-streaming") noClusterStreaming = true;  // A/B
+        else if (arg == "--no-impostors") noImpostors = true;  // A/B
         else if (arg == "--deterministic") deterministic = true;
         else if (arg == "--camera") cameraOverride = next();
         else if (arg == "--texture-budget") textureBudgetMB = static_cast<u32>(std::stoul(next()));
-        else if (arg == "--vram-budget") vramBudgetMB = static_cast<u32>(std::stoul(next()));  // T15.5
+        else if (arg == "--vram-budget") vramBudgetMB = static_cast<u32>(std::stoul(next()));
         else if (arg == "--no-vram-budget") noVramBudget = true;
-        else if (arg == "--no-texture-tiles") noTextureTiles = true;  // T10.7 A/B
-        else if (arg == "--no-large-terrain") noLargeTerrain = true;  // T11.1 A/B
-        else if (arg == "--no-terrain-vt") noTerrainVt = true;  // T11.2 A/B
-        else if (arg == "--no-antitiling") noAntiTiling = true;  // T19.3 A/B
-        else if (arg == "--no-biomes") noBiomes = true;  // T11.3 A/B
-        else if (arg == "--no-grass") noGrass = true;  // T11.4 A/B
-        else if (arg == "--no-tree-wind") noTreeWind = true;  // T11.5 A/B
-        else if (arg == "--no-ground-deform") noGroundDeform = true;  // T11.6 A/B
+        else if (arg == "--no-texture-tiles") noTextureTiles = true;  // A/B
+        else if (arg == "--no-large-terrain") noLargeTerrain = true;  // A/B
+        else if (arg == "--no-terrain-vt") noTerrainVt = true;  // A/B
+        else if (arg == "--no-antitiling") noAntiTiling = true;  // A/B
+        else if (arg == "--no-biomes") noBiomes = true;  // A/B
+        else if (arg == "--no-grass") noGrass = true;  // A/B
+        else if (arg == "--no-tree-wind") noTreeWind = true;  // A/B
+        else if (arg == "--no-ground-deform") noGroundDeform = true;  // A/B
         else if (arg == "--cluster-pool" && i + 1 < argc) clusterPoolMB = static_cast<u32>(std::stoul(argv[++i]));
-        else if (arg == "--no-contact-shadows") noContactShadows = true;  // T9.2 A/B
-        else if (arg == "--no-probe-relocation") noProbeRelocation = true;  // T9.4 A/B
-        else if (arg == "--no-ddgi-cascades") noDdgiCascades = true;  // T9.5 A/B
-        else if (arg == "--no-ssgi") noSsgi = true;  // T9.6 A/B
+        else if (arg == "--no-contact-shadows") noContactShadows = true;  // A/B
+        else if (arg == "--no-probe-relocation") noProbeRelocation = true;  // A/B
+        else if (arg == "--no-ddgi-cascades") noDdgiCascades = true;  // A/B
+        else if (arg == "--no-ssgi") noSsgi = true;  // A/B
         else if (arg == "--no-ssgi-rays") noSsgiRays = true;
-        else if (arg == "--no-restir") noRestir = true;  // T9.7 A/B
+        else if (arg == "--no-restir") noRestir = true;  // A/B
         else if (arg == "--no-emissive-lights") noEmissiveLights = true;
-        else if (arg == "--no-area-lights") noAreaLights = true;  // T9.9 A/B
-        else if (arg == "--no-shadow-cache") noShadowCache = true;  // T9.10 A/B
-        else if (arg == "--no-cascade-cache") noCascadeCache = true;  // T17.3 A/B
-        else if (arg == "--no-camera-relative") noCameraRelative = true;  // T10.1 A/B
-        else if (arg == "--no-hybrid-reflections") noHybridReflections = true;  // T9.8 A/B
+        else if (arg == "--no-area-lights") noAreaLights = true;  // A/B
+        else if (arg == "--no-shadow-cache") noShadowCache = true;  // A/B
+        else if (arg == "--no-cascade-cache") noCascadeCache = true;  // A/B
+        else if (arg == "--no-camera-relative") noCameraRelative = true;  // A/B
+        else if (arg == "--no-hybrid-reflections") noHybridReflections = true;  // A/B
         else if (arg == "--no-screen-reflections") noScreenReflections = true;
-        else if (arg == "--no-forward-binning") noForwardBinning = true;  // T8.6 A/B
-        else if (arg == "--forward-prepass") forwardPrepass = true;        // T17.1 A/B
+        else if (arg == "--no-forward-binning") noForwardBinning = true;  // A/B
+        else if (arg == "--forward-prepass") forwardPrepass = true;        // A/B
         else if (arg == "--no-forward-prepass") noForwardPrepass = true;
-        else if (arg == "--no-specular-aa") noSpecularAa = true;           // T17.2 A/B
+        else if (arg == "--no-specular-aa") noSpecularAa = true;           // A/B
         else if (arg == "--specular-aa") specularAa = true;
         else if (arg == "--vsync") forceVSync = true;
         else if (arg == "--no-adaptive-shading") noAdaptiveShading = true;
-        else if (arg == "--no-incremental-rt") noIncrementalRt = true;  // T18.4 A/B
+        else if (arg == "--no-incremental-rt") noIncrementalRt = true;  // A/B
         else if (arg == "--no-lean-shading") noLeanShading = true;
         else if (arg == "--no-fast-foliage-gi") noFastFoliageGi = true;
         else if (arg == "--low-latency") latencyArg = 2;
-        else if (arg == "--no-frame-pacing") { latencyArg = 0; fpsLimitArg = 0.0f; }  // T15.6 A/B
+        else if (arg == "--no-frame-pacing") { latencyArg = 0; fpsLimitArg = 0.0f; }  // A/B
         else if (arg == "--fps-limit") fpsLimitArg = std::strtof(next().c_str(), nullptr);
-        else if (arg == "--pso-report")     psoReport = true;  // T6.4
-        else if (arg == "--no-pso-warmup")  noPsoWarmUp = true;  // T6.4 A/B
-        else if (arg == "--no-cloud-bilateral") noCloudBilateral = true;  // A/B (T7.2)
-        else if (arg == "--no-cloud-flythrough") noCloudFlyThrough = true;  // A/B (T7.6)
-        else if (arg == "--no-fog-volumes") noFogVolumes = true;      // A/B (T7.9)
-        else if (arg == "--no-local-shadows") noLocalShadows = true;  // A/B (T9.1)
-        else if (arg == "--no-fog-noise-tex") noFogNoiseTex = true;   // A/B (T7.9)
-        else if (arg == "--no-fog-amortize") noFogAmortize = true;    // A/B (T17.4)
-        else if (arg == "--no-god-rays") noGodRays = true;            // A/B (T20.1)
-        else if (arg == "--no-cirrus")      noCirrus = true;  // A/B (T7.3)
-        else if (arg == "--no-cloud-shadow-far") noCloudShadowFar = true;  // A/B (T7.4)
-        else if (arg == "--no-adaptive-clouds") noAdaptiveClouds = true;  // A/B (T7.5)
-        else if (arg == "--no-terrain-shadow") noTerrainShadow = true;  // A/B (T7.4)
+        else if (arg == "--pso-report")     psoReport = true;
+        else if (arg == "--no-pso-warmup")  noPsoWarmUp = true;  // A/B
+        else if (arg == "--no-cloud-bilateral") noCloudBilateral = true;  // A/B
+        else if (arg == "--no-cloud-flythrough") noCloudFlyThrough = true;  // A/B
+        else if (arg == "--no-fog-volumes") noFogVolumes = true;      // A/B
+        else if (arg == "--no-local-shadows") noLocalShadows = true;  // A/B
+        else if (arg == "--no-fog-noise-tex") noFogNoiseTex = true;   // A/B
+        else if (arg == "--no-fog-amortize") noFogAmortize = true;    // A/B
+        else if (arg == "--no-god-rays") noGodRays = true;            // A/B
+        else if (arg == "--no-cirrus")      noCirrus = true;  // A/B
+        else if (arg == "--no-cloud-shadow-far") noCloudShadowFar = true;  // A/B
+        else if (arg == "--no-adaptive-clouds") noAdaptiveClouds = true;  // A/B
+        else if (arg == "--no-terrain-shadow") noTerrainShadow = true;  // A/B
         else if (arg == "--no-extended-brdf") noExtendedBrdf = true;  // A/B
         else if (arg == "--no-time-of-day") noTimeOfDay = true;
         else if (arg == "--time")           timeOverride = std::strtof(next().c_str(), nullptr);
@@ -396,30 +396,30 @@ int main(int argc, char** argv)
         else if (arg == "--no-weather")     noWeather = true;
         else if (arg == "--rain-on-camera") rainOnCamera = true;
         else if (arg == "--no-sss")         noSss = true;  // A/B
-        else if (arg == "--no-translucency") noTranslucency = true;  // T8.3 A/B
-        else if (arg == "--no-decals")      noDecals = true;        // T8.4 A/B
-        else if (arg == "--no-pom")         noPom = true;           // T8.5 A/B
-        else if (arg == "--no-skin")        noSkin = true;          // T13.1 A/B
-        else if (arg == "--no-eyes")        noEyes = true;          // T13.2 A/B
-        else if (arg == "--no-fur")         noFur = true;           // T13.3 A/B
-        else if (arg == "--no-fur-sim")     noFurSim = true;        // T13.4 A/B
-        else if (arg == "--preset")         presetArg = next();      // T15.3: low|medium|high|ultra|cinematic
-        else if (arg == "--menu")           menuAtStart = true;     // T15.3: starts with the settings menu open
-        else if (arg == "--menu-page")      { menuAtStart = true; menuPage = std::atoi(next().c_str()); }  // T21.7: 0 settings, 1 controls, 2 load, 3 save
-        else if (arg == "--no-mt-frame")    noMtFrame = true;       // T15.1 A/B
-        else if (arg == "--no-update-rates") noUpdateRates = true;  // T21.1 A/B
-        else if (arg == "--no-fur-coat")    noFurCoat = true;       // T13.8 A/B
-        else if (arg == "--no-cloth")       noCloth = true;         // T13.5 A/B
-        else if (arg == "--no-dynamic-bones") noDynamicBones = true; // T23.1 A/B
-        else if (arg == "--no-ragdoll") noRagdoll = true;  // T23.4
-        else if (arg == "--no-inertial-blend") noInertialBlend = true; // T22.1 A/B
-        else if (arg == "--no-morphs")      noMorphs = true;        // T13.6 A/B
-        else if (arg == "--no-character-lod") noCharacterLod = true;  // T13.7 A/B
-        else if (arg == "--no-layers")      noLayers = true;        // T8.7 A/B
-        else if (arg == "--particle-oit")   particleOit = true;     // T8.3 option
-        else if (arg == "--no-bent-normals") noBentNormals = true;  // T9.3 A/B
-        else if (arg == "--no-motion-blur") noMotionBlur = true;  // T14.3 A/B
-        else if (arg == "--no-dof") noDof = true;  // T14.4 A/B
+        else if (arg == "--no-translucency") noTranslucency = true;  // A/B
+        else if (arg == "--no-decals")      noDecals = true;        // A/B
+        else if (arg == "--no-pom")         noPom = true;           // A/B
+        else if (arg == "--no-skin")        noSkin = true;          // A/B
+        else if (arg == "--no-eyes")        noEyes = true;          // A/B
+        else if (arg == "--no-fur")         noFur = true;           // A/B
+        else if (arg == "--no-fur-sim")     noFurSim = true;        // A/B
+        else if (arg == "--preset")         presetArg = next();      // low|medium|high|ultra|cinematic
+        else if (arg == "--menu")           menuAtStart = true;     // starts with the settings menu open
+        else if (arg == "--menu-page")      { menuAtStart = true; menuPage = std::atoi(next().c_str()); }  // 0 settings, 1 controls, 2 load, 3 save
+        else if (arg == "--no-mt-frame")    noMtFrame = true;       // A/B
+        else if (arg == "--no-update-rates") noUpdateRates = true;  // A/B
+        else if (arg == "--no-fur-coat")    noFurCoat = true;       // A/B
+        else if (arg == "--no-cloth")       noCloth = true;         // A/B
+        else if (arg == "--no-dynamic-bones") noDynamicBones = true; // A/B
+        else if (arg == "--no-ragdoll") noRagdoll = true;
+        else if (arg == "--no-inertial-blend") noInertialBlend = true; // A/B
+        else if (arg == "--no-morphs")      noMorphs = true;        // A/B
+        else if (arg == "--no-character-lod") noCharacterLod = true;  // A/B
+        else if (arg == "--no-layers")      noLayers = true;        // A/B
+        else if (arg == "--particle-oit")   particleOit = true;     // option
+        else if (arg == "--no-bent-normals") noBentNormals = true;  // A/B
+        else if (arg == "--no-motion-blur") noMotionBlur = true;  // A/B
+        else if (arg == "--no-dof") noDof = true;  // A/B
         else if (arg == "--dof-cinematic") dofCinematic = true;
         else if (arg == "--dof")
         {
@@ -432,19 +432,19 @@ int main(int argc, char** argv)
                 dofOverride = true;
             }
         }
-        else if (arg == "--no-color-grading") noColorGrading = true;  // T14.5 A/B
+        else if (arg == "--no-color-grading") noColorGrading = true;  // A/B
         else if (arg == "--grade") gradePreset = next();
         else if (arg == "--tonemap") tonemapArg = next();
         else if (arg == "--lens") lensEffects = true;
-        else if (arg == "--legacy-taau") legacyTaau = true;  // T14.7 A/B
-        else if (arg == "--no-lit-particles") noLitParticles = true;  // T14.1 A/B
-        else if (arg == "--no-particle-fog") noParticleFog = true;    // T14.1 A/B
-        else if (arg == "--no-particle-features") noParticleFeatures = true;  // T14.2 A/B
-        else if (arg == "--no-combat-vfx") noCombatVfx = true;               // T16.3 A/B
-        else if (arg == "--save-dir") saveDir = next();    // T21.7: the folder of the saved games
+        else if (arg == "--legacy-taau") legacyTaau = true;  // A/B
+        else if (arg == "--no-lit-particles") noLitParticles = true;  // A/B
+        else if (arg == "--no-particle-fog") noParticleFog = true;    // A/B
+        else if (arg == "--no-particle-features") noParticleFeatures = true;  // A/B
+        else if (arg == "--no-combat-vfx") noCombatVfx = true;               // A/B
+        else if (arg == "--save-dir") saveDir = next();    // the folder of the saved games
         else if (arg == "--load-save") loadSave = next();  // begins with this one
         else if (arg == "--save-game") saveAs = next();    // with --frames: saves ten frames before the end
-        else if (arg == "--hero-auto") heroAuto = true;                       // T16.2
+        else if (arg == "--hero-auto") heroAuto = true;
         else if (arg == "--render-scale") renderScaleOverride = std::strtof(next().c_str(), nullptr);
         else if (arg == "--drs")
         {
@@ -490,7 +490,7 @@ int main(int argc, char** argv)
 
         platform::AppWindowDesc wd{};
         wd.title     = widen(title);
-        watchForCrashes({ (maxFrames > 0 ? root / "Saved" : game::defaultSaveFolder(title)) / "Crashes", title, "", 10, maxFrames == 0 });  // T25.10
+        watchForCrashes({ (maxFrames > 0 ? root / "Saved" : game::defaultSaveFolder(title)) / "Crashes", title, "", 10, maxFrames == 0 });
         wd.width     = (std::max)(winW, 640u);
         wd.height    = (std::max)(winH, 360u);
         wd.maximized = false;
@@ -500,7 +500,7 @@ int main(int argc, char** argv)
         GfxDeviceDesc dd{};
         dd.enableDebugLayer    = debugLayer;
         dd.enableGpuValidation = gpuValidation;
-        dd.shaderCacheDirectory = (root / "ShaderCache").string();  // T18.3: the shipped compiled shaders
+        dd.shaderCacheDirectory = (root / "ShaderCache").string();  // the shipped compiled shaders
         dd.pipelineCachePath   = (root / "ShaderCache" / "AcheronPipelines.bin").string();  // shipped pso_cache.bin sits next to it
         dd.psoWarmUp           = !noPsoWarmUp;
         dd.vramBudgetMB        = vramBudgetMB;
@@ -517,7 +517,7 @@ int main(int argc, char** argv)
         SwapChain swapChain(device, sd);
 
         RenderGraph graph(device);
-        // T16.6: the window shows something from the start. Not in deterministic runs: their pictures depend on the number of the frame.
+        // The window shows something from the start. Not in deterministic runs: their pictures depend on the number of the frame.
         ui::UiRenderer uiRenderer(device, swapChain.renderTargetFormat());
         std::optional<StartPicture> startPicture;
         if (!deterministic) startPicture.emplace(window, device, swapChain, graph, uiRenderer, title);
@@ -525,7 +525,7 @@ int main(int argc, char** argv)
         const auto closed = [&device] { device.endsProcess(0); return 0; };
         if (!startWaits("", -1.0f)) return closed();
         content::AssetDatabase assets(device);
-        assets.setContentRoot(root.generic_string() + "/");  // T26.9: loose files lie beside the program, wherever it is started from
+        assets.setContentRoot(root.generic_string() + "/");  // loose files lie beside the program, wherever it is started from
         if (textureBudgetMB) assets.streamer().settings().budgetMB = textureBudgetMB;
         (void)anim::registerBuiltinCharacter(assets);
         (void)world::registerBuiltinFoliage(assets);
@@ -533,7 +533,7 @@ int main(int argc, char** argv)
         (void)script::registerBuiltinScripts(assets);
         (void)world::registerBuiltinPrefabs(assets);
         (void)content::registerBuiltinMaterialGraphs(assets);
-        entity::GameModule gameModule;  // T21.3: the game's own C++ classes, next to the program
+        entity::GameModule gameModule;  // the game's own C++ classes, next to the program
         gameModule.watch(root / "GameModule.dll", {});
         std::vector<std::string> gameLogic;
         (void)gameModule.poll(gameLogic);
@@ -562,10 +562,10 @@ int main(int argc, char** argv)
 
         render::WorldRenderer renderer(device, assets);
         render::RenderSettings settings{};
-        // T15.3: the player's choices, then --preset, then every single switch. Measured runs (--frames) ignore the choices.
+        // The player's choices, then --preset, then every single switch. Measured runs (--frames) ignore the choices.
         std::optional<render::QualityPreset> chosenPreset;
         bool vsync = swapChain.vsync();
-        game::PlayerOptions playerOptions;  // T25.10
+        game::PlayerOptions playerOptions;
         if (maxFrames > 0) playerOptions.language = "-";  // measured runs: the language the game is written in, whatever Windows speaks
         if (maxFrames == 0) (void)game::GameScreens::loadSettings(root / "settings.json", settings, vsync, chosenPreset, &playerOptions);
         swapChain.setVSync(vsync);
@@ -582,15 +582,15 @@ int main(int argc, char** argv)
         if (noWaterShading) settings.waterShading = false;
         if (noUnderwater) settings.underwater = false;
         if (noClouds) settings.volumetricClouds = false;
-        if (noNavigation) settings.navigation = false;  // T24.1
-        if (noMinds) settings.minds = false;  // T24.2
-        if (noStory) settings.stories = false;  // T24.3
+        if (noNavigation) settings.navigation = false;
+        if (noMinds) settings.minds = false;
+        if (noStory) settings.stories = false;
         if (noClusterLod) settings.clusterLod = false;
         if (noSwRaster) settings.swRaster = false;
         if (noCutouts) settings.cutouts = false;
-        if (noDirectStorage) settings.directStorage = false;  // T15.2
+        if (noDirectStorage) settings.directStorage = false;
         if (noClusterStreaming) settings.clusterStreaming = false;
-        settings.impostorBake = false;  // T10.6: the pak brings them
+        settings.impostorBake = false;  // the pak brings them
         if (noImpostors) settings.impostors = false;
         if (noTextureTiles) settings.textureTiles = false;
         if (noLargeTerrain) settings.largeTerrain = false;
@@ -617,30 +617,30 @@ int main(int argc, char** argv)
         if (noShadowPlants) settings.shadowPlantLayer = false;
         if (noShadowSpread) settings.shadowTurnSpread = false;
         if (noClothPages) settings.shadowClothPieces = false;
-        if (noCascadeCache) settings.cascadeCache = false;  // T17.3
+        if (noCascadeCache) settings.cascadeCache = false;
         if (noCameraRelative) settings.cameraRelative = false;
         if (noHybridReflections) settings.hybridReflections = false;
         if (noScreenReflections) settings.screenReflections = false;
         if (noForwardBinning) settings.forwardBinning = false;
         if (forwardPrepass) settings.forwardDepthPrepass = true;
         if (noForwardPrepass) settings.forwardDepthPrepass = false;
-        if (noSpecularAa) settings.specularAA = false;  // T17.2
+        if (noSpecularAa) settings.specularAA = false;
         if (specularAa) settings.specularAA = true;
-        if (latencyArg >= 0) settings.latencyMode = static_cast<u32>(latencyArg);  // T15.6
+        if (latencyArg >= 0) settings.latencyMode = static_cast<u32>(latencyArg);
         if (fpsLimitArg >= 0.0f) settings.fpsLimit = fpsLimitArg;
-        if (noAdaptiveShading) settings.adaptiveShading = false;  // T15.4
-        if (noIncrementalRt) settings.incrementalRt = false;      // T18.4
-        if (noLeanShading) settings.leanShading = false;  // T19.1
-        if (noFastFoliageGi) settings.fastFoliageGi = false;  // T19.1
+        if (noAdaptiveShading) settings.adaptiveShading = false;
+        if (noIncrementalRt) settings.incrementalRt = false;
+        if (noLeanShading) settings.leanShading = false;
+        if (noFastFoliageGi) settings.fastFoliageGi = false;
         if (noCloudBilateral) settings.cloudBilateral = false;
         if (noCloudFlyThrough) settings.cloudFlyThrough = false;
         if (noFogVolumes) settings.fogVolumes = false;
         if (noLocalShadows) settings.localLightShadows = false;
         if (noFogNoiseTex) settings.fogNoiseTexture = false;
-        if (noFogAmortize) settings.fogTemporalAmortize = false;  // T17.4
-        if (noGodRays) settings.godRays = false;                  // T20.1
-        if (noLocalExposure) settings.localExposure = false;      // T20.2
-        if (noNightLight) settings.nightLight = false;            // T20.2
+        if (noFogAmortize) settings.fogTemporalAmortize = false;
+        if (noGodRays) settings.godRays = false;
+        if (noLocalExposure) settings.localExposure = false;
+        if (noNightLight) settings.nightLight = false;
         if (noCirrus) settings.cirrus = false;
         if (noCloudShadowFar) settings.cloudShadowFar = false;
         if (noAdaptiveClouds) settings.adaptiveCloudQueue = false;
@@ -650,7 +650,7 @@ int main(int argc, char** argv)
         settings.timeOverride = timeOverride;
         settings.daySpeed     = daySpeed;
         if (noWeather) settings.weather = false;
-        if (!weatherName.empty())  // T26.1
+        if (!weatherName.empty())
         {
             if (const auto state = render::parseWeatherState(weatherName)) settings.weatherOverride = static_cast<i32>(*state);
             else if (settings.weatherKind = world::findWeather(assets, weatherName); settings.weatherKind == 0) ACH_LOG_WARN("Player", "The package has no weather '{}'", weatherName);
@@ -730,46 +730,46 @@ int main(int argc, char** argv)
         }
 
         physics::SimPhysics physics;
-        physics.setJobs(&jobs);  // T25.1
+        physics.setJobs(&jobs);
         scene.setMeshes([&assets](u64 id) { return assets.mesh(id); });
-        Navigation navigation;  // T24.1
+        Navigation navigation;
         audio::SpatialAudio audio;
         if (maxFrames > 0) audio.setMuted(true);
         audio.window = !noLoudnessWindow;
         if (soundCard) { audio.setMuted(false); audio.setSilent(true); }
-        if (!recordSound.empty()) { audio.setMuted(false); audio.record(recordSound); }  // T25.6
+        if (!recordSound.empty()) { audio.setMuted(false); audio.record(recordSound); }
         script::ScriptRuntime scripts;
 
-        mind::MindSystem minds;          // T24.2
+        mind::MindSystem minds;
         minds.settings.enabled = settings.minds;
         f64 mindMs = 0.0;
         u32 mindFrames = 0, physicsFrames = 0;
         f64 physicsMs = 0.0;
-        entity::EntityRuntime entities;  // T21.1
+        entity::EntityRuntime entities;
         entities.minds = &minds;
         entities.useRates = !noUpdateRates;
-        // T21.7: one run of the game. Measured runs keep their saves next to the program.
+        // One run of the game. Measured runs keep their saves next to the program.
         game::GameSession session({ scene, assets, entities, physics, scripts, audio, jobs });
         session.project.name = title;
         if (const auto project = pak.project()) session.project.fromJson(*project);
         physics::setRules(session.project.physics);
-        game::loadLanguages(assets, session.project.language);  // T25.10
+        game::loadLanguages(assets, session.project.language);
         if (!language.empty()) playerOptions.language = language;
         if (fullscreen) playerOptions.fullscreen = true;
         if (brightness > 0.0f) settings.brightness = std::clamp(brightness, 0.5f, 1.8f);
         if (colorVision >= 0) settings.colorVision = static_cast<u32>((std::min)(colorVision, 3));
         crashDetail("Graphics card", device.caps().adapterName);
         crashDetail("Version of the game", std::to_string(session.project.version));
-        // T24.4: HUD and menu, interfaces of Content/Interface
+        // HUD and menu, interfaces of Content/Interface
         ui::Font uiFont;
         if (!uiFont.build(L"Segoe UI", 18.0f)) throw std::runtime_error("Failed to build the font");
         ui::Context uiContext;
         uiContext.setFont(&uiFont);
-        session.story().enabled = settings.stories;  // T24.3
+        session.story().enabled = settings.stories;
         game::GameScreens& screens = session.ui();
         screens.setUpload([&](ui::Font& f) { uiRenderer.uploadFont(f); });
         screens.showHud      = !noHud;
-        render::LivePictures live(device, assets);  // T26.9
+        render::LivePictures live(device, assets);
         live.audio   = &audio;
         screens.live = &live;
         screens.graphics     = &settings;
@@ -784,11 +784,11 @@ int main(int argc, char** argv)
         session.readLevel = [&](const std::string& level) { return pak.levelDocument(level); };
         for (const content::PackageInfo& p : pak.parts()) if (p.kind == content::PackageKind::AddOn) session.installed.push_back({ p.name, p.levels });
         window.setInputMap(&session.controls);
-        session.stream().readPiece     = session.readLevel;  // T25.4
+        session.stream().readPiece     = session.readLevel;
         session.stream().readOnWorkers = true;
         session.begin(pak.startLevel(), &startDocument);
         startDocument = {};
-        net::NetGame net({ scene, assets, entities, physics, scripts, audio, jobs }, session);  // T25.8
+        net::NetGame net({ scene, assets, entities, physics, scripts, audio, jobs }, session);
         net.defaults = netStart.options;
         net.logFile  = netStart.log;
         if (netStart.host) net.askHost();
@@ -797,12 +797,12 @@ int main(int argc, char** argv)
         platform::AutoPlayer autoPlayer;
         if (!loadSave.empty()) session.requestLoad(loadSave);
         if (menuAtStart) screens.openMenu(menuPage);
-        if (maxFrames == 0 || withFilms) for (const std::string& film : session.project.films) (void)screens.playFilm(film);  // T26.9
-        world::BuildMeshes build;  // T25.3
-        world::Breakables breaks;  // T25.9
+        if (maxFrames == 0 || withFilms) for (const std::string& film : session.project.films) (void)screens.playFilm(film);
+        world::BuildMeshes build;
+        world::Breakables breaks;
         f64 breakMs = 0.0;
         u32 breakFrames = 0;
-        world::SpriteSystem sprites;  // T25.7
+        world::SpriteSystem sprites;
         world::updateSceneTerrains(scene, assets, device);
         build.update(scene, assets, false);
         world::updateLargeTerrains(scene, assets, device, -1.0);  // opens the shipped tiles
@@ -811,7 +811,7 @@ int main(int argc, char** argv)
         world::updateSceneFoliage(scene);
         scene.updateTransforms();
 
-        // T18.3: whatever the package did not bring compiles on worker threads while the window stays alive.
+        // Whatever the package did not bring compiles on worker threads while the window stays alive.
         const auto preparing = Clock::now();
         renderer.prepareGraphMaterials(settings);
         for (u32 done = 0, all = 0; device.pipelines().startupProgress(done, all);)
@@ -823,7 +823,7 @@ int main(int argc, char** argv)
         startPicture.reset();
 
         // Camera state (falls back to Main Camera or third-person follow behind player character)
-        DVec3 camPos{ -8.0, 5.0, -12.0 };  // T10.1: double (large worlds)
+        DVec3 camPos{ -8.0, 5.0, -12.0 };  // double (large worlds)
         f32 camYaw = 0.55f, camPitch = -0.22f;
         bool hasPrimaryCam = false;
         const auto findCamera = [&] {
@@ -861,21 +861,21 @@ int main(int argc, char** argv)
         auto last = Clock::now();
         const auto start = last;
 
-        // T15.6: the waits come first, so the input the frame is made from is as new as possible.
+        // The waits come first, so the input the frame is made from is as new as possible.
         FramePacer pacer(device, swapChain);
         std::vector<entity::Viewer> viewers;
-        std::vector<anim::CrowdView> crowdViews;  // T26.12: of the frame before
-        world::HeroCamera heroCamera;  // T16.2
+        std::vector<anim::CrowdView> crowdViews;  // of the frame before
+        world::HeroCamera heroCamera;
         ecs::EntityId heroSeen = ecs::kNullEntity;
-        world::GameCamera gameCamera;  // T21.5
-        game::Players players;  // T25.7
+        world::GameCamera gameCamera;
+        game::Players players;
         std::array<gfx::TextureHandle, 4> parts{};  // the pictures of several players
         std::array<std::pair<u32, u32>, 4> partSizes{};
         u32 mostPlayers = 0;
         f64 spriteMs = 0.0;
         u32 spriteFrames = 0;
         bool mouseHeld = false;
-        // T25.9: what the longest frame was spent on
+        // What the longest frame was spent on
         struct Steps
         {
             std::array<std::pair<const char*, f32>, 16> all{};
@@ -894,13 +894,13 @@ int main(int argc, char** argv)
             if (!window.update()) break;
             pacer.inputSampled();
             static const platform::InputState kNoInput{};
-            const bool paused = (screens.pausesGame() && !net.active()) || net.waiting();  // T15.3: the game stands still behind its menu, unless others play it, too
+            const bool paused = (screens.pausesGame() && !net.active()) || net.waiting();  // the game stands still behind its menu, unless others play it, too
             const bool playing = !screens.takesInput();
             if (autoPlay) autoPlayer.play(session.controls, handsFree, (std::min)(std::chrono::duration<f32>(Clock::now() - last).count(), 0.1f));
             const platform::InputState& in = autoPlay ? handsFree : playing ? window.input() : kNoInput;
             if (window.minimized()) { std::this_thread::sleep_for(std::chrono::milliseconds(16)); continue; }
             if (crashTest > 0 && frameIdx == 30) crashOnPurpose(crashTest);
-            if (window.input().alt && window.input().pressed(VK_RETURN) && playing) screens.options.fullscreen = !screens.options.fullscreen;  // T25.10
+            if (window.input().alt && window.input().pressed(VK_RETURN) && playing) screens.options.fullscreen = !screens.options.fullscreen;
             window.setFullscreen(screens.options.fullscreen);
             uiRenderer.playerDisplay = settings.playerDisplay();
             if (window.consumeResize())
@@ -936,7 +936,7 @@ int main(int argc, char** argv)
             steps.done("begin");
 
             if (!firstCutscene.empty() && frameIdx == 5) (void)session.story().playCutscene(firstCutscene);
-            // T21.7: between two frames of the game: saves, loads, other levels
+            // Between two frames of the game: saves, loads, other levels
             if (!saveAs.empty() && maxFrames > 0 && frameIdx + 10 == maxFrames) session.requestSave(saveAs, "Test", ecs::kNullEntity);
             const game::GameSession::Result asked = session.update(dt, playing ? &window.input() : nullptr);
             if (asked.quit) quit = true;
@@ -948,10 +948,10 @@ int main(int argc, char** argv)
                 players.reset();
                 cameraCut = true;
             }
-            const platform::InputState* given = players.begin(scene, &in, dt, mouseHeld);  // T25.7
+            const platform::InputState* given = players.begin(scene, &in, dt, mouseHeld);
             mostPlayers = (std::max)(mostPlayers, players.count());
 
-            // T16.2: with a hero in the scene the mouse belongs to its camera; the menu gives it back.
+            // With a hero in the scene the mouse belongs to its camera; the menu gives it back.
             const ecs::EntityId hero = players.active() ? ecs::kNullEntity : world::findPlayerHero(scene);
             const bool holdMouse = (players.active() ? !players.showsMouse() : hero != ecs::kNullEntity) && !paused && playing && !screens.showsMouse() && window.focused() && maxFrames == 0;
             if (holdMouse != mouseHeld) window.setMouseLocked(mouseHeld = holdMouse);
@@ -961,9 +961,9 @@ int main(int argc, char** argv)
                 const f32 turned = session.controls.invertY ? -1.0f : 1.0f;
                 if (mouseHeld) heroCamera.look(in.rawDeltaX * session.controls.mouseSpeed, in.rawDeltaY * session.controls.mouseSpeed * turned);
                 if (in.wheel != 0) heroCamera.zoom(in.wheel);
-                if (const Vec2 stick = in.actions().value(in, "Look"); stick.x != 0 || stick.y != 0) heroCamera.look(stick.x * 3.2f * dt * session.controls.padSpeed, stick.y * -2.2f * dt * session.controls.padSpeed * turned, 1.0f);  // T21.6
+                if (const Vec2 stick = in.actions().value(in, "Look"); stick.x != 0 || stick.y != 0) heroCamera.look(stick.x * 3.2f * dt * session.controls.padSpeed, stick.y * -2.2f * dt * session.controls.padSpeed * turned, 1.0f);
                 camYaw = heroCamera.yaw; camPitch = heroCamera.pitch;
-                if (heroAuto || (maxFrames > 0 && !autoPlay && !net.active())) world::driveHeroDemo(scene, hero, scene.playTime());
+                if (heroAuto || (maxFrames > 0 && !autoPlay && !net.active())) world::driveHero(scene, hero, scene.playTime());
             }
             heroSeen = hero;
 
@@ -981,13 +981,13 @@ int main(int argc, char** argv)
 
             // Simulate world (respecting scene.timeScale() for slow-motion)
             const f32 simDt = dt * scene.timeScale();
-            given = net.begin(simDt, frameDt, given, ahead);  // T25.8
+            given = net.begin(simDt, frameDt, given, ahead);
             scene.tick(simDt);
-            world::updateSplineFollowers(scene, simDt);  // T25.3
+            world::updateSplineFollowers(scene, simDt);
             physics.step(scene, simDt, given, ahead);
             if (physics.stats().rigidBodies > 0) { physicsMs += physics.stats().milliseconds; ++physicsFrames; }
             steps.done("physics");
-            audio.collided(scene, assets, physics.collisions());  // T25.6
+            audio.collided(scene, assets, physics.collisions());
             scripts.tick({ &scene, &assets, &audio, given, scene.playTime(), ahead }, simDt, physics.collisions());
             viewers.clear();
             for (const game::PlayerView& v : players.views()) viewers.push_back(game::viewerOf(v));
@@ -1000,27 +1000,27 @@ int main(int argc, char** argv)
             entities.tick(simDt, viewers, given);
             if (minds.stats().senses + minds.stats().minds > 0) { mindMs += minds.stats().milliseconds; ++mindFrames; }
             world::updateSceneCameraShakes(scene, dt);
-            world::updateFollowCameras(scene, simDt, given);  // T25.2
+            world::updateFollowCameras(scene, simDt, given);
             world::updateSceneTerrains(scene, assets, device);
             build.update(scene, assets, false);
             steps.done("logic");
-            breaks.update(scene, assets, jobs, physics.collisions(), simDt, true, false);  // T25.9
+            breaks.update(scene, assets, jobs, physics.collisions(), simDt, true, false);
             entities.broke(breaks.events());
             if (breaks.stats().things + breaks.stats().loose > 0) { breakMs += breaks.stats().milliseconds; ++breakFrames; }
             steps.done("breaking");
-            sprites.update(scene, assets, players.views().empty() ? world::SpriteEye{ camPos, camFwd, camRight } : game::eyeOf(players.views()[0].camera), simDt, true);  // T25.7
+            sprites.update(scene, assets, players.views().empty() ? world::SpriteEye{ camPos, camFwd, camRight } : game::eyeOf(players.views()[0].camera), simDt, true);
             if (sprites.sprites() + sprites.maps() > 0) { spriteMs += sprites.milliseconds(); ++spriteFrames; }
             world::updateLargeTerrains(scene, assets, device, -1.0);  // opens the shipped tiles
             world::loadReferencedTrees(scene, assets);
             world::loadReferencedCreature(scene, assets);
-            world::updateEquipment(scene, assets, false);  // T23.3
+            world::updateEquipment(scene, assets, false);
             world::updateSceneFoliage(scene);
-            JobSystem* const frameJobs = settings.multithreadedFrame ? &jobs : nullptr;  // T15.1
+            JobSystem* const frameJobs = settings.multithreadedFrame ? &jobs : nullptr;
             world::updateHeroes(scene, assets, simDt, players.active() ? players.forward() : heroCamera.forward);
             anim::updateSceneAnimations(scene, assets, simDt, true, frameJobs, true, crowdViews.empty() ? &camPos : &crowdViews[0].position, &entities.facts, crowdViews);
             scene.updateTransforms(frameJobs);
             steps.done("animation");
-            // T24.1: navigation streams tiles, runs paths and moves agents.
+            // Navigation streams tiles, runs paths and moves agents.
             navigation.enabled = settings.navigation;
             if (settings.navigation)
             {
@@ -1036,7 +1036,7 @@ int main(int argc, char** argv)
                     else entities.send(ev.agent, ev.agent, entities.declareMessage(ev.kind == Navigation::Event::Kind::Arrived ? "onArrived" : "onPathFailed"));
                 navigation.clearEvents();
             }
-            entities.afterAnimation();  // T21.6
+            entities.afterAnimation();
             net.end();
 
             // Follow active player character if present and no explicit primary camera override, else free-fly
@@ -1045,7 +1045,7 @@ int main(int argc, char** argv)
             scene.registry().each<CharacterControllerComponent, TransformComponent>([&](ecs::EntityId, const CharacterControllerComponent& cc, const TransformComponent& tr) {
                 if (cc.enablePlayerInput && (scene.localPlayer() < 0 || cc.player == scene.localPlayer())) { hasPlayer = true; playerPos = tr.worldPosition; }
             });
-            players.update(scene, dt, static_cast<f32>(swapChain.extent().width) / (std::max)(1.0f, static_cast<f32>(swapChain.extent().height)), session.story().shot());  // T25.7
+            players.update(scene, dt, static_cast<f32>(swapChain.extent().width) / (std::max)(1.0f, static_cast<f32>(swapChain.extent().height)), session.story().shot());
             const std::span<const game::PlayerView> seen = players.views();
             if (!seen.empty())
             {
@@ -1081,7 +1081,7 @@ int main(int argc, char** argv)
                 if (mv.lengthSq() > 0) camPos += mv.normalized() * (10.0f * (in.shift ? 3.0f : 1.0f) * dt);
             }
 
-            const world::CameraView shown = !seen.empty() ? seen[0].camera : gameCamera.update(scene, { camPos, camYaw, camPitch, hero != ecs::kNullEntity ? heroCamera.fovDegrees : 60.0f }, dt, session.story().shot());  // T21.5, T24.3
+            const world::CameraView shown = !seen.empty() ? seen[0].camera : gameCamera.update(scene, { camPos, camYaw, camPitch, hero != ecs::kNullEntity ? heroCamera.fovDegrees : 60.0f }, dt, session.story().shot());
             session.story().applyTime(settings);
             if (seen.empty() ? gameCamera.cut() : seen[0].cut) cameraCut = true;
             if (seen.empty() && gameCamera.overridden())
@@ -1091,7 +1091,7 @@ int main(int argc, char** argv)
                 camUp    = Vec3::cross(camFwd, camRight);
             }
             const DVec3 eye = seen.empty() && gameCamera.overridden() ? shown.position : camPos;
-            session.viewer = seen.empty() ? eye : seen[0].focus;  // T25.4
+            session.viewer = seen.empty() ? eye : seen[0].focus;
             crowdViews.clear();
             {
                 const f32 w = static_cast<f32>(window.width()) * settings.renderScale, h = static_cast<f32>(window.height()) * settings.renderScale;
@@ -1099,10 +1099,10 @@ int main(int argc, char** argv)
                 for (const game::PlayerView& v : seen) crowdViews.push_back(anim::crowdView(v.camera.position, v.camera.forward(), v.camera.fovDegrees, w * v.w, h * v.h));
             }
             steps.done("world");
-            vfx::updateEffects(scene, assets, simDt, true, seen.empty() ? std::span(&eye, 1) : players.focuses());  // T25.5
+            vfx::updateEffects(scene, assets, simDt, true, seen.empty() ? std::span(&eye, 1) : players.focuses());
             steps.done("effects");
             game::hearPlayers(audio, seen);
-            {   // T26.13
+            {
                 const std::array<world::Felt, 4> felt = paused ? std::array<world::Felt, 4>{} : players.feel(scene, window.input(), eye, dt);
                 const f32 k = noVibration ? 0.0f : session.ui().options.vibration;
                 for (u32 n = 0; n < 4; ++n) window.vibrate(n, felt[n].low * k, felt[n].high * k);
@@ -1168,7 +1168,7 @@ int main(int argc, char** argv)
                     view.dof.enabled = false;
                 }
             });
-            (void)session.story().depthOfField(view.dof);  // T24.3
+            (void)session.story().depthOfField(view.dof);
             if (dofOverride)
             {
                 view.dof.enabled       = true;
@@ -1188,7 +1188,7 @@ int main(int argc, char** argv)
             const bool everyCut = cameraCut;
             cameraCut = false;
 
-            // T25.7: one picture goes to the screen as it is; several are drawn on their own and put together with the interface.
+            // One picture goes to the screen as it is; several are drawn on their own and put together with the interface.
             std::vector<RGTexture> partTextures;
             const auto pixelsOf = [&](const game::PlayerView& v) {
                 const f32 w = static_cast<f32>(screenSize.width), h = static_cast<f32>(screenSize.height), gap = std::round((std::max)(h / 540.0f, 1.0f));
@@ -1196,7 +1196,7 @@ int main(int argc, char** argv)
                 return ui::Rect{ x0, y0, std::round((v.x + v.w) * w) - (v.x + v.w < 1 ? gap : 0) - x0, std::round((v.y + v.h) * h) - (v.y + v.h < 1 ? gap : 0) - y0 };
             };
             {
-                std::vector<render::LivePictures::Eye> eyes;  // T26.9
+                std::vector<render::LivePictures::Eye> eyes;
                 if (seen.size() <= 1) eyes.push_back({ view.position, view.forward, view.fovY, view.aspect });
                 else for (const game::PlayerView& v : seen) eyes.push_back({ v.camera.position, v.camera.forward(), v.camera.fovDegrees * kDegToRad, view.aspect * v.w / (std::max)(v.h, 0.01f) });
                 std::vector<render::ThingWish> things;
@@ -1231,7 +1231,7 @@ int main(int argc, char** argv)
 
             live.addPasses(graph, renderer, scene, view, settings);
             steps.done("renderer");
-            // T24.4: HUD, menu and what the logic opened
+            // HUD, menu and what the logic opened
             game::GameScreens::Frame screen;
             screen.input = &window.input();
             screen.width = static_cast<f32>(view.width); screen.height = static_cast<f32>(view.height);
@@ -1312,7 +1312,7 @@ int main(int argc, char** argv)
                 for (u32 i = 0; i < stepsBefore.count; ++i) if (stepsBefore.all[i].second >= 0.5f) parts_ += std::format(" {} {:.1f}", stepsBefore.all[i].first, stepsBefore.all[i].second);
                 ACH_LOG_INFO("Player", "Long frame {}: {:.1f} ms:{}", frameIdx, frameDt * 1000.0f, parts_);
             }
-            if (++frameIdx > 120 && frameDt * 1000.0f > longestFrame) { longestFrame = frameDt * 1000.0f; longestAt = frameIdx; stepsOfLongest = stepsBefore; }  // T25.4
+            if (++frameIdx > 120 && frameDt * 1000.0f > longestFrame) { longestFrame = frameDt * 1000.0f; longestAt = frameIdx; stepsOfLongest = stepsBefore; }
             framesOver20 += frameIdx > 120 && frameDt > 0.02f;
             if (quit || (maxFrames && frameIdx >= maxFrames)) break;
         }
@@ -1333,25 +1333,25 @@ int main(int argc, char** argv)
             ACH_LOG_INFO("Player", "Game: level '{}', {} facts, {} saved ({:.1f} KiB, {:.2f} ms of the frame, {:.2f} ms in the background), {} loaded ({:.1f} ms), {:.1f} s played", session.level(), entities.facts.all().size(), session.saved(),
                 session.times().bytes / 1024.0, session.times().collectMs, session.times().writeMs, session.loaded(), session.times().loadMs, session.playTime());
         ACH_LOG_INFO("Player", "{}", screens.report());
-        if (const std::string told = live.report(); !told.empty()) ACH_LOG_INFO("Player", "{}", told);  // T26.9
+        if (const std::string told = live.report(); !told.empty()) ACH_LOG_INFO("Player", "{}", told);
         const f64 secs = std::chrono::duration<f64>(Clock::now() - start).count();
         const f64 n = gpuSamples > 0 ? static_cast<f64>(gpuSamples) : 1.0;
         if (const anim::RagdollStats& doll = anim::lastRagdollStats(); doll.blows + doll.falls > 0)
             ACH_LOG_INFO("Player", "Ragdolls: {} blows, {} falls, {} stood up | CPU {:.3f} ms on average over {} frames with a moving one", doll.blows, doll.falls, doll.stood, doll.cpuMs / static_cast<f64>((std::max<u64>)(doll.frames, 1)), doll.frames);
-        if (const std::string told = session.story().report(); !told.empty()) ACH_LOG_INFO("Player", "{}", told);  // T24.3
-        if (const std::string told = audio.report(); !told.empty()) ACH_LOG_INFO("Game", "{}", told);  // T25.6
-        if (const world::Felt most = players.mostFelt(); most.low + most.high > 0.0f) ACH_LOG_INFO("Game", "Vibration (T26.13): up to {:.2f} heavy, {:.2f} light", most.low, most.high);
-        if (physicsFrames > 0) ACH_LOG_INFO("Player", "Physics: {} bodies, {} colliders, {} joints | CPU {:.3f} ms on average over {} frames", physics.stats().rigidBodies, physics.stats().colliders, physics.stats().joints, physicsMs / physicsFrames, physicsFrames);  // T25.1
-        if (mostPlayers > 0) ACH_LOG_INFO("Player", "Players: {}, {} pictures", mostPlayers, players.views().size());  // T25.7
+        if (const std::string told = session.story().report(); !told.empty()) ACH_LOG_INFO("Player", "{}", told);
+        if (const std::string told = audio.report(); !told.empty()) ACH_LOG_INFO("Game", "{}", told);
+        if (const world::Felt most = players.mostFelt(); most.low + most.high > 0.0f) ACH_LOG_INFO("Game", "Vibration: up to {:.2f} heavy, {:.2f} light", most.low, most.high);
+        if (physicsFrames > 0) ACH_LOG_INFO("Player", "Physics: {} bodies, {} colliders, {} joints | CPU {:.3f} ms on average over {} frames", physics.stats().rigidBodies, physics.stats().colliders, physics.stats().joints, physicsMs / physicsFrames, physicsFrames);
+        if (mostPlayers > 0) ACH_LOG_INFO("Player", "Players: {}, {} pictures", mostPlayers, players.views().size());
         net.report();
         if (breakFrames > 0) ACH_LOG_INFO("Player", "Breaking: {} things, {} broken, {} loose bodies | CPU {:.3f} ms on average, {:.3f} ms at most over {} frames, cut in {:.1f} ms", breaks.stats().things, breaks.stats().broken, breaks.stats().loose, breakMs / breakFrames, breaks.stats().most, breakFrames, breaks.stats().cutMs);
         if (spriteFrames > 0) ACH_LOG_INFO("Player", "2D: {} sprites, {} tile maps | CPU {:.3f} ms on average over {} frames", sprites.sprites(), sprites.maps(), spriteMs / spriteFrames, spriteFrames);
-        if (mindFrames > 0) ACH_LOG_INFO("Player", "AI: {} senses, {} minds | CPU {:.3f} ms on average over {} frames", minds.stats().senses, minds.stats().minds, mindMs / mindFrames, mindFrames);  // T24.2
+        if (mindFrames > 0) ACH_LOG_INFO("Player", "AI: {} senses, {} minds | CPU {:.3f} ms on average over {} frames", minds.stats().senses, minds.stats().minds, mindMs / mindFrames, mindFrames);
         ACH_LOG_INFO("Player", "{}", describeTiming(pacer));
         const auto& ts = assets.streamer().stats();
         ACH_LOG_INFO("Player", "Textures: {}, peak {:.2f} / {:.2f} MiB, full {:.2f} MiB, {} mips and {} tiles loaded",
             ts.textures, ts.peakResidentBytes / 1048576.0, ts.budgetBytes / 1048576.0, ts.fullBytes / 1048576.0, ts.mipsLoaded, ts.tilesLoaded);
-        if (const std::string io = assets.describeStreaming(); !io.empty()) ACH_LOG_INFO("Player", "{}", io);  // T15.2
+        if (const std::string io = assets.describeStreaming(); !io.empty()) ACH_LOG_INFO("Player", "{}", io);
         ACH_LOG_INFO("Player", "Video memory: {:.0f} MiB of {:.0f} MiB, quality step {} of {}", device.vram().state().usage / 1048576.0, device.vram().state().budget / 1048576.0,
             device.vram().pressure(), gfx::VramBudget::kMaxPressure);
         if (const content::ClusterStreamingStats& cs = assets.clusterStreamer().stats(); cs.pages > 0)
@@ -1364,15 +1364,15 @@ int main(int argc, char** argv)
             const auto& rs = renderer.stats();
             const auto& ds = drsController.stats();
             ACH_LOG_INFO("Player", "Upscaler: {} (scale {:.0f}% [{}x{}], reactive {}) | Dynamic resolution: {}{}",
-                !settings.taa ? "off" : (rs.enhancedUpscaler ? "T14.7" : "legacy"),
+                !settings.taa ? "off" : (rs.enhancedUpscaler ? "" : "legacy"),
                 rs.activeRenderScale * 100.0f, rs.renderWidth, rs.renderHeight,
                 rs.reactiveMaskActive ? "on" : "off",
                 ds.active ? "on" : "off",
                 ds.active ? std::format(" (target {:.1f} ms, filtered span {:.2f} ms, range {:.0f}..{:.0f}%, adj {})",
                     ds.targetMs, ds.filteredSpanMs, ds.minScaleSeen * 100.0f, ds.maxScaleSeen * 100.0f, ds.adjustments) : std::string());
         }
-        if (const game::StreamStats& ls = session.stream().stats(); ls.parts > 0)  // T25.4
-            ACH_LOG_INFO("Player", "Levels in pieces (T25.4): {} of {} here, {} topmost entities, {} pictures | {} came, {} went, {} at once | {:.2f} ms last, {:.2f} ms most", ls.here, ls.parts, ls.entities, ls.pictures, ls.arrived, ls.left, ls.atOnce, ls.ms, ls.mostMs);
+        if (const game::StreamStats& ls = session.stream().stats(); ls.parts > 0)
+            ACH_LOG_INFO("Player", "Levels in pieces: {} of {} here, {} topmost entities, {} pictures | {} came, {} went, {} at once | {:.2f} ms last, {:.2f} ms most", ls.here, ls.parts, ls.entities, ls.pictures, ls.arrived, ls.left, ls.atOnce, ls.ms, ls.mostMs);
         if (frameIdx > 120)
         {
             std::string parts_;

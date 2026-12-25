@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T21.6: a staff and the moves that go with it, made in code for the built-in creature. A move is written down as where the staff
+// A staff and the moves that go with it, made in code for the built-in creature. A move is written down as where the staff
 // is (grip and direction) and how the back turns; arms and hands follow by IK and are baked into an ordinary clip with events.
 // =====================================================================================
 #include <Acheron/Content/AssetDatabase.h>

@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// Acheron Interface (T24.4): a widget tree stored as a versioned JSON asset (.achui),
+// Acheron Interface: a widget tree stored as a versioned JSON asset (.achui),
 // styles from a shared style sheet (.achstyle), bindings to entity properties and facts,
 // events, focus, animation, and the editor model behind the "Interface" tab.
 //
@@ -10,7 +10,6 @@
 //   screens.update(&input, dt, fonts);
 //   screens.draw(ui);
 //
-// Docs/Gameplay/Phase24.md, section T24.4.
 // =====================================================================================
 
 #include <Acheron/Core/Json.h>
@@ -45,15 +44,15 @@ namespace acheron::achui
     inline constexpr u32 kMaxNesting    = 256; // brackets in the text, before the JSON parser itself is a risk
 
     // ---- widgets ----------------------------------------------------------------------
-    // T26.15: what a Map widget shows, for the runtime's users and tests
+    // What a Map widget shows, for the runtime's users and tests
     struct MapView { DVec3 middle{}; f32 metres{ 0 }, angle{ 0 }; u32 marks{ 0 }; std::string under; };  // width in m, radians to the east of north; `under`: the mark at the mouse
 
     enum class Kind : u8
     {
         Panel, Row, Column, Grid, Overlay, Scroll,
         Image, Text, Button, Bar, CheckBox, Slider, Choice, List, Spacer, Marker, Nested,
-        Thing,  // T26.9: a mesh, a class or a character of the game in 3D
-        Map,    // T26.15: the level from above (World/WorldMap.h)
+        Thing,  // a mesh, a class or a character of the game in 3D
+        Map,    // the level from above (World/WorldMap.h)
         Count
     };
     [[nodiscard]] const char* kindName(Kind k) noexcept;
@@ -138,7 +137,7 @@ namespace acheron::achui
         Vec2 safeArea{ 0, 0 };
         std::string styleSheet;
         bool pausesGame{ false }, takesInput{ false }, showsMouse{ false };
-        bool subtitle{ false };    // T25.10: what is said; the player chooses how large
+        bool subtitle{ false };    // what is said; the player chooses how large
         bool closeOnBack{ true };  // Escape and B close it, when it takes the input
         std::map<std::string, Style, std::less<>> styles;  // of the document itself, on top of its style sheet
         Widget root;
@@ -173,7 +172,7 @@ namespace acheron::achui
             [[nodiscard]] f32 measure(std::string_view s) const { return font->measure(s) * scale; }
         };
         [[nodiscard]] Sized at(f32 pixels);
-        void need(std::string_view text);  // T25.10: the next at() has its letters, whatever script they are of
+        void need(std::string_view text);  // the next at() has its letters, whatever script they are of
         [[nodiscard]] usize sizes() const noexcept { return m_fonts.size(); }
 
     private:
@@ -198,7 +197,7 @@ namespace acheron::achui
         DVec3 position{};
         Vec3 forward{ 0, 0, 1 }, up{ 0, 1, 0 };
         f32 fovY{ 1.0f };  // radians
-        ui::Rect part{ 0, 0, 1, 1 };  // T25.7: of the screen, that this one fills
+        ui::Rect part{ 0, 0, 1, 1 };  // of the screen, that this one fills
     };
 
     // The world around an interface: what bindings read and where actions go.
@@ -214,13 +213,13 @@ namespace acheron::achui
         f64 time{ 0.0 };
         std::string title;
         Camera camera;
-        std::vector<Camera> more;     // T25.7: of the other players. A mark is shown in the picture its target is seen in best
+        std::vector<Camera> more;     // of the other players. A mark is shown in the picture its target is seen in best
         std::map<std::string, RowList, std::less<>> lists;
-        std::map<std::string, std::vector<std::string>, std::less<>> choices;  // T25.10: "optionsFrom" of a choice
-        f32 textScale{ 1.0f }, subtitleScale{ 1.0f };  // T25.10: the player's; the second one also counts in files with "subtitle": true
+        std::map<std::string, std::vector<std::string>, std::less<>> choices;  // "optionsFrom" of a choice
+        f32 textScale{ 1.0f }, subtitleScale{ 1.0f };  // the player's; the second one also counts in files with "subtitle": true
         std::map<std::string, game::FactValue, std::less<>> pretend;  // of the editor: "Player.health" when there is no such entity
         void setList(std::string_view name, std::vector<Row> rows);
-        // Actions the interface does not do itself (see Docs/Gameplay/Phase24.md). Text in {} is replaced already.
+        // Actions the interface does not do itself Text in {} is replaced already.
         std::function<void(const std::string& action, u32 widgetId)> action;
     };
 
@@ -298,7 +297,7 @@ namespace acheron::achui
         [[nodiscard]] f32 valueNumber(u32 widgetId, u32 row = kNoRow) const;
         [[nodiscard]] bool valueFlag(u32 widgetId, u32 row = kNoRow) const;
         [[nodiscard]] i32 valueIndex(u32 widgetId, u32 row = kNoRow) const;
-        [[nodiscard]] MapView mapView(u32 widgetId) const;                   // T26.15
+        [[nodiscard]] MapView mapView(u32 widgetId) const;
         [[nodiscard]] Vec2 onMap(u32 widgetId, f64 x, f64 z) const;           // where on the screen a place of the world is
 
         // "param.name" of its bindings.
@@ -344,7 +343,7 @@ namespace acheron::achui
         void setOrigin(f32 x, f32 y) { m_x = x; m_y = y; }
         void update(const platform::InputState* input, f32 dt, Fonts& fonts);
         void draw(ui::Context& ui);
-        // T26.9: what they show that has to be drawn first, and the live textures in their pictures.
+        // What they show that has to be drawn first, and the live textures in their pictures.
         void live(std::vector<render::ThingWish>& things, std::vector<u64>& seen) const;
 
     private:

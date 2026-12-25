@@ -1,5 +1,5 @@
 #pragma once
-// Syntax tree of AcheronScript (T21.3). The parser makes it from text, the visual graph (T21.4) makes it from nodes; the
+// Syntax tree of AcheronScript. The parser makes it from text, the visual graph makes it from nodes; the
 // compiler (ScriptCompiler.cpp) turns it into bytecode.
 //
 //   property openAngle : Float = 90 (min 0, max 180, tooltip "How far it opens")
@@ -84,7 +84,7 @@ namespace acheron::script
     };
     using StmtPtr = std::unique_ptr<Stmt>;
 
-    // T24.3: what `say` and `choice` stand for. They ask in every frame whether the line is over and which answer was given, so the
+    // What `say` and `choice` stand for. They ask in every frame whether the line is over and which answer was given, so the
     // conversation goes wherever the script goes: into a saved game, or away with it. Speaker, voice, seconds, question may be null.
     struct Answer { ExprPtr text, open; StmtPtr body; };
     StmtPtr sayStatement(u32 line, ExprPtr speaker, ExprPtr text, ExprPtr voice, ExprPtr seconds);
@@ -109,8 +109,8 @@ namespace acheron::script
         std::vector<Function> functions;
         struct Watch { u32 node{ 0 }; std::string pin; };
         std::vector<Watch> watches;
-        bool graph{ false };          // made from nodes (T21.4)
-        bool lenient{ true };         // component scripts of before T21.3: assigning to an unknown name makes a local variable
+        bool graph{ false };          // made from nodes
+        bool lenient{ true };         // component scripts of before assigning to an unknown name makes a local variable
     };
 
     // False with "Line n: ..." in `error`.

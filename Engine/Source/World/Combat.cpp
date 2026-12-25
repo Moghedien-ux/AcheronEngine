@@ -237,7 +237,7 @@ namespace acheron::world
             if (!scene.isValid(mesh)) return;
             const auto& s = reg.get<SkinnedMeshComponent>(mesh);
             const SkeletonAsset* skel = assets.skeleton(s.skeleton.id);
-            const content::RigPlace place = skel ? content::findPlace(*skel, assets.rig(skel->id), a.bone) : content::RigPlace{};  // T23.3: a socket or a bone
+            const content::RigPlace place = skel ? content::findPlace(*skel, assets.rig(skel->id), a.bone) : content::RigPlace{};  // a socket or a bone
             const i32 bone = place.bone;
             if (bone < 0 || static_cast<usize>(bone) >= s.boneModelMatrices.size()) return;
             // Up from the mesh to the first entity above both, down again to the parent: no big world coordinates.
@@ -282,7 +282,7 @@ namespace acheron::world
             const Vec3 x = tr.world.transformVector({ 1, 0, 0 });
             if (v.run.open && (a - a0).lengthSq() < 100.0) open.push_back({ e, owner, &v, a0, b0, a, b, v.radius * x.length() });  // farther: it was put somewhere else
         });
-        // T16.6: the limbs of a mesh are worked out when somebody with it appears (25 ms for a creature), not at the first swing.
+        // The limbs of a mesh are worked out when somebody with it appears (25 ms for a creature), not at the first swing.
         static thread_local std::vector<u64> known;
         reg.each<HurtBodyComponent, SkinnedMeshComponent>([&](EntityId e, const HurtBodyComponent&, const SkinnedMeshComponent& s) {
             const auto* mr = reg.tryGet<MeshRendererComponent>(e);
@@ -304,7 +304,7 @@ namespace acheron::world
             for (const Open& o : open) if ((p - o.a1).lengthSq() < static_cast<f64>(reach + (o.b1 - o.a1).length() + (o.a1 - o.a0).length()) * (reach + (o.b1 - o.a1).length() + (o.a1 - o.a0).length())) return true;
             return false; };
         reg.each<HurtBodyComponent, SkinnedMeshComponent>([&](EntityId e, const HurtBodyComponent& h, const SkinnedMeshComponent& own) {
-            const SkinnedMeshComponent& s = anim::poseShown(scene, own);  // T26.12
+            const SkinnedMeshComponent& s = anim::poseShown(scene, own);
             const EntityId who = characterOf(scene, e);
             withLimbs.push_back(who);  // also when switched off: then it cannot be hit at all
             const TransformComponent& tr = scene.transform(e);
@@ -480,7 +480,7 @@ namespace acheron::world
     {
         scene.registry().each<AttributesComponent>([&](EntityId entity, AttributesComponent& a) {
             if (const std::string problem = readAttributes(a); !problem.empty()) ACH_LOG_WARN("Attributes", "{}: {}", scene.name(entity), problem);
-            if (scene.localPlayer() > 0 && scene.registry().has<NetworkComponent>(entity)) return;  // T25.8: the server says how much
+            if (scene.localPlayer() > 0 && scene.registry().has<NetworkComponent>(entity)) return;  // the server says how much
             for (auto& x : a.run.attributes)
             {
                 const f32 rest = (std::max)(0.0f, dt - x.rest);  // of this frame, once it has rested

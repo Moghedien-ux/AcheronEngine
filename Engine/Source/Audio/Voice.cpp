@@ -1,4 +1,4 @@
-// T26.7: see Voice.h. Every 20 ms the resonances of the throat are taken from the sound (linear prediction: Atal & Hanauer, "Speech Analysis and
+// See Voice.h. Every 20 ms the resonances of the throat are taken from the sound (linear prediction: Atal & Hanauer, "Speech Analysis and
 // Synthesis by Linear Prediction of the Speech Wave", 1971) and compared with those of ten vowels (Peterson & Barney, "Control Methods Used in a
 // Study of the Vowels", 1952) for throats of several lengths; the length that fits the whole recording best is the speaker's.
 #include <Acheron/Audio/Voice.h>

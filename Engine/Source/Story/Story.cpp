@@ -142,7 +142,7 @@ namespace acheron::story
         updateTalk(dt);
         updateCutscene(dt);
         if (enabled) updateQuests();
-        if (enabled) m_scene->registry().each<world::LookZoneComponent>([&](EntityId, world::LookZoneComponent& z) { z.holds = !z.when.empty() && isTrue(z.when); });  // T26.2
+        if (enabled) m_scene->registry().each<world::LookZoneComponent>([&](EntityId, world::LookZoneComponent& z) { z.holds = !z.when.empty() && isTrue(z.when); });
         m_stats.milliseconds = std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - t0).count();
         if (++m_seen <= 10) return;
         ++m_stats.frames;
@@ -426,7 +426,7 @@ namespace acheron::story
         m_goOn    = m_shown = false;
         m_time    = 0.0f;
         m_seconds = seconds;
-        // T26.7: it comes from the one who speaks, and moves its face; a voice that is only a name has none.
+        // It comes from the one who speaks, and moves its face; a voice that is only a name has none.
         const EntityId from = speaker.kind() == ValueKind::Entity ? speaker.toEntity() : asker;
         const bool embodied = m_scene->isValid(from) && (speaker.isNil() || speaker.kind() == ValueKind::Entity);
         m_speaker = embodied ? from : ecs::kNullEntity;
@@ -592,7 +592,7 @@ namespace acheron::story
                 const Vec3 at = m_scene->isValid(e) ? m_scene->transform(e).worldPosition.toFloat() : cut->sample.position;
                 audio::SoundCall call;
                 call.sound = m_assets->resolve(s.sound, reflect::AssetKind::Audio); call.at = at; call.volume = s.volume;
-                if (m_scene->isValid(e)) call.entity = e;  // T26.7: it goes with this one, and one with a face speaks it if it is a voice
+                if (m_scene->isValid(e)) call.entity = e;  // it goes with this one, and one with a face speaks it if it is a voice
                 (void)m_runtime->audio->play(*m_assets, call);
             }
         for (const CinematicSequence::Message& m : cut->sequence.messages)

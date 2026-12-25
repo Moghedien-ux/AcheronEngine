@@ -1,4 +1,4 @@
-// T26.1: self-test of weather made in data: files, going from kind to kind, a cycle, strikes, covers.
+// self-test of weather made in data: files, going from kind to kind, a cycle, strikes, covers.
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/Core/JsonWriter.h>
 #include <Acheron/Render/WeatherSystem.h>

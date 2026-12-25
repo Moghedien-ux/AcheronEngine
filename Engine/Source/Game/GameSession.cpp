@@ -86,7 +86,7 @@ namespace acheron::game
         if (network) network->levelOpened(true);
     }
 
-    // ---- a game on several computers (T25.8) ------------------------------------------------------------------------------
+    // ---- a game on several computers ------------------------------------------------------------------------------
     void GameSession::requestHost() { if (network) network->askHost(); }
     void GameSession::requestJoin(std::string address) { if (network) network->askJoin(std::move(address)); }
     void GameSession::requestLeave() { if (network) network->askLeave(); }
@@ -106,7 +106,7 @@ namespace acheron::game
             for (const net::NetPlayer& p : network->players()) out.push_back({ { "number", static_cast<f64>(p.number + 1) }, { "name", p.name }, { "ping", std::round(static_cast<f64>(p.pingMs)) } });
         return out;
     }
-    // ---- add-ons (T26.14) -------------------------------------------------------------------------------------------------
+    // ---- add-ons -------------------------------------------------------------------------------------------------
     std::vector<GameSession::ScreenRow> GameSession::addOns() const
     {
         std::vector<ScreenRow> out;
@@ -157,7 +157,7 @@ namespace acheron::game
             m_s.scene.setPlayTime((*state)["time"].asNumber());
             loadComponentState(m_s.scene, (*state)["components"]);
         }
-        m_stream.begin(m_level, *m_base->document, m_base->cells, state ? &(*state)["parts"] : nullptr, whole, viewer ? &*viewer : nullptr);  // T25.4
+        m_stream.begin(m_level, *m_base->document, m_base->cells, state ? &(*state)["parts"] : nullptr, whole, viewer ? &*viewer : nullptr);
         m_s.physics.reset();
         m_s.audio.beginPlay(m_s.scene, m_s.assets);
         m_s.scripts.beginPlay({ &m_s.scene, &m_s.assets, &m_s.audio, nullptr, 0.0 });
@@ -165,7 +165,7 @@ namespace acheron::game
         m_s.entities.audio = &m_s.audio;
         m_s.entities.story = m_story.get();
         m_story->begin(m_s.entities, m_s.scene, m_s.assets, state ? &(*state)["story"] : nullptr);
-        m_s.audio.fact = [this](const std::string& condition) { return m_story->isTrue(condition); };  // T25.6
+        m_s.audio.fact = [this](const std::string& condition) { return m_story->isTrue(condition); };
         if (state)
             if (const JsonValue& music = (*state)["music"]; music.isObject()) m_s.audio.playMusic(m_s.assets, m_s.assets.resolve(music["path"].asString(), reflect::AssetKind::Sound), music["state"].asString());
         m_s.entities.begin(m_s.scene, m_s.assets, state ? &(*state)["logic"] : nullptr);
@@ -211,7 +211,7 @@ namespace acheron::game
             if (m_requests.front().wish == Wish::Save && m_writing.valid()) break;  // the next frame, or later
             const Request r = std::move(m_requests.front());
             m_requests.pop_front();
-            if (guest && r.wish != Wish::Fresh)  // T25.8
+            if (guest && r.wish != Wish::Fresh)
             {
                 ACH_LOG_WARN("Game", "Only the server of a game can save, load and change the level.");
                 if (r.wish == Wish::Save && m_s.scene.isValid(r.asker)) m_s.entities.send(r.asker, r.asker, m_s.entities.declareMessage("gameSaved"), { r.what, false });
@@ -230,7 +230,7 @@ namespace acheron::game
             if (out.levelOpened) { std::erase_if(m_requests, [](const Request& q) { return q.wish != Wish::Load; }); break; }
         }
         m_stream.update(viewer ? &*viewer : nullptr);
-        if (dt > 0.0f) world::updateMaps(m_s.scene);  // T26.15
+        if (dt > 0.0f) world::updateMaps(m_s.scene);
         out.quit = m_quit && !m_writing.valid() && m_requests.empty();
         return out;
     }
@@ -264,14 +264,14 @@ namespace acheron::game
         }
         if (state && !keep["scene"].isNull()) (void)m_s.scene.deserializeDocument(jsonApply(*base->document, keep["scene"]), resolver), whole = false;
         else if (!document) (void)m_s.scene.deserializeDocument(*base->document, resolver);
-        content::syncSceneGarments(m_s.scene, m_s.assets);  // T23.2: restore split bodies & recipe truth on play/load save
+        content::syncSceneGarments(m_s.scene, m_s.assets);  // restore split bodies & recipe truth on play/load save
         world::giveTerrainStores(m_s.scene, terrains);
         m_level = path;
         m_base  = std::move(base);
         m_left.erase(path);
         if (opened) opened(path, !terrains.empty());
         startPlaying(state ? &keep : nullptr, whole);
-        if (network) network->levelOpened(!state);  // T25.8
+        if (network) network->levelOpened(!state);
         return true;
     }
 
@@ -377,7 +377,7 @@ namespace acheron::game
             return false;
         }
         const std::string level = body["level"].asString();
-        if (const std::string need = missing(info); !need.empty())  // T26.14
+        if (const std::string need = missing(info); !need.empty())
         {
             ACH_LOG_WARN("Game", "'{}' needs the add-on '{}', which is not there.", slot, need);
             trouble = { "This saved game needs the add-on \"{}\". Put it back, or load another one.", need };

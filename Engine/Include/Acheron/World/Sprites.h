@@ -1,6 +1,6 @@
 #pragma once
-// 2D in the world (T25.7): sprites, flipbooks and tile maps. An image is cut along what is opaque in it and becomes ordinary geometry, so light,
-// shadows, culling and rays work on it as on everything else. Docs/Gameplay/Phase25.md, section T25.7.
+// 2D in the world: sprites, flipbooks and tile maps. An image is cut along what is opaque in it and becomes ordinary geometry, so light,
+// shadows, culling and rays work on it as on everything else.
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/World/Scene.h>
 #include <memory>
@@ -59,7 +59,7 @@ namespace acheron::world
     // ---- outlines ----
     struct FlatMesh { std::vector<Vec2> points; std::vector<u32> indices; };  // y goes down, triangles clockwise as seen
     struct FlatImage { const u8* rgba{ nullptr }; u32 width{ 0 }, height{ 0 }; };
-    // Polygons with holes into triangles; corners are numbers of `points`. The outside turns so that its area is above 0 (T25.9: for cuts through solids).
+    // Polygons with holes into triangles; corners are numbers of `points`. The outside turns so that its area is above 0 (for cuts through solids).
     // Every corner is used, if need be by a triangle without area: neighbours that share the outline stay without gaps.
     void triangulatePolygon(std::span<const Vec2> points, std::vector<u32> outside, std::vector<std::vector<u32>> holes, std::vector<u32>& triangles);
     [[nodiscard]] FlatMesh cutOut(const FlatImage& image, u32 x, u32 y, u32 width, u32 height, f32 cutoff, bool pixels);  // in pixels, from the corner of the part

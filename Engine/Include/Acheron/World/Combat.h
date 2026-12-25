@@ -1,6 +1,6 @@
 #pragma once
 // =====================================================================================
-// T21.6: what fighting is made of, for scripts, graphs and C++ alike. Docs/Gameplay/Phase21.md, section T21.6.
+// What fighting is made of, for scripts, graphs and C++ alike.
 //   * Layers: a stance and actions on top of whatever pose a character has (AnimLayer).
 //   * Attack windows: events "<name>_start" and "<name>_end" of the action's clip. They are worked out from the time of the
 //     action, so an attack that is cut short closes its window by itself.
@@ -42,7 +42,7 @@ namespace acheron::world
     // `direction` in the world: where the blow goes. `degrees`: how far the bone gives way at most, about.
     void joltBone(Scene& scene, const content::AssetDatabase& assets, EntityId character, std::string_view bone, const Vec3& direction, f32 degrees);
 
-    // ---- T23.3: what characters wear hides the body below it (EquipmentComponent), once a frame ----
+    // ---- What characters wear hides the body below it (EquipmentComponent), once a frame ----
     inline constexpr u64 kNothingShown = ~0ull;
     void updateEquipment(Scene& scene, content::AssetDatabase& assets, bool wait);  // wait: for pictures that must be the same every time
     [[nodiscard]] u64 bodyOfCovered(std::string_view path);  // the mesh that a mesh without its covered parts was made from, 0 = it is none

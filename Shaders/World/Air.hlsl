@@ -1,4 +1,4 @@
-// T26.3: the wind map of the next frame (Air.hlsli). 1024 m around the camera, 4 m a texel; a texel keeps its place in the world, so
+// The wind map of the next frame (Air.hlsli). 1024 m around the camera, 4 m a texel; a texel keeps its place in the world, so
 // the map of the last frame can be read for motion. xy: what pushes the air (m/s, seen from above), z: gust 0..1, w: swirl.
 #include "WorldShared.hlsli"
 

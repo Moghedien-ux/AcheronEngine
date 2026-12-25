@@ -1,7 +1,0 @@
-1
-00:00:00,300 --> 00:00:03,200
-A film the engine made of itself.
-
-2
-00:00:03,400 --> 00:00:06,600
-Its lines lie beside it, one file for each language.

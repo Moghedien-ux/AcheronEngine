@@ -1,4 +1,4 @@
-// T24.2: tests of senses, plans and groups.
+// Tests of senses, plans and groups.
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/Core/Logger.h>
 #include <Acheron/Entity/EntityRuntime.h>
@@ -68,7 +68,7 @@ namespace acheron::mind
                 usable += q != nullptr;
                 if (!q && error.empty()) ++wrong;
             }
-            check(fine && wrong == 0 && usable > 50 && usable < 1450, "T24.2: plans are read; what is wrong with a file is said with its line; 1,500 damaged ones");
+            check(fine && wrong == 0 && usable > 50 && usable < 1450, "plans are read; what is wrong with a file is said with its line; 1,500 damaged ones");
         }
 
         // ---- thinking -----------------------------------------------------------------------------------------------------
@@ -214,7 +214,7 @@ namespace acheron::mind
             if (loop) think(*loop, state, [](u32) { return true; }, [](const PlanExpr&, std::span<const Value>, Value& out) { out = Value(true); return true; }, t, false);
             if (differ) ACH_LOG_WARN("Mind", "{} of {} plans differ from the slow planner", differ, thoughts);
             ACH_LOG_INFO("Mind", "{} random plans, {} with a solution, {} of them not at the first try: {:.2f} us on average", thoughts, solved, back, us / (std::max)(thoughts, 1u));
-            check(differ == 0 && solved > 400 && back > 100 && loop && t.tooLong && t.steps.empty(), "T24.2: 2,000 random plans as a slow planner finds them; an endless one is given up");
+            check(differ == 0 && solved > 400 && back > 100 && loop && t.tooLong && t.steps.empty(), "2,000 random plans as a slow planner finds them; an endless one is given up");
         }
 
         // ---- a little world -------------------------------------------------------------------------------------------------
@@ -286,7 +286,7 @@ namespace acheron::mind
                 const bool seen = w.count("noticed front") == 1 && w.count("noticed low wall") == 1 && w.count("noticed bear hunter") == 1;
                 const bool unseen = !w.count("noticed behind") && !w.count("noticed walled") && !w.count("noticed too far") && !w.count("noticed other team");
                 if (!early || !seen || !unseen) for (const std::string& s : w.told) ACH_LOG_WARN("Mind", "senses: {}", s);
-                check(early && seen && unseen, "T24.2: sight: in front, not behind, not through a wall but over a low one, not too far, only enemies, after a moment");
+                check(early && seen && unseen, "sight: in front, not behind, not through a wall but over a low one, not too far, only enemies, after a moment");
                 w.rt.end();
             }
             {
@@ -329,7 +329,7 @@ namespace acheron::mind
                 w.run(2.0f);
                 const bool deadOnes = w.scene.registry().get<SensesComponent>(e).known.empty() && w.count("noticed guard") == 1;
                 if (!first || !lost || !believes || !gone || !told || !friends || !deadOnes) ACH_LOG_WARN("Mind", "memory: {} {} {} {} {} {} {}", first, lost, believes, gone, told, friends, deadOnes);
-                check(first && lost && believes && gone && told && friends && deadOnes, "T24.2: memory: lost from sight, the last place, forgotten; alert, forget, teammates, the dead");
+                check(first && lost && believes && gone && told && friends && deadOnes, "memory: lost from sight, the last place, forgotten; alert, forget, teammates, the dead");
                 w.rt.end();
             }
             {
@@ -355,11 +355,11 @@ namespace acheron::mind
                 const bool heard = w.count("heardNoise open") == 1 && w.count("heardNoise wall near") == 1 && w.count("heardNoise steps") >= 1;
                 const bool quiet = !w.count("heardNoise wall") && !w.count("heardNoise deaf") && !w.count("heardNoise creeps");
                 if (!heard || !quiet) for (const std::string& s : w.told) ACH_LOG_WARN("Mind", "hearing: {}", s);
-                check(heard && quiet, "T24.2: hearing: noises and steps, half as far through walls");
+                check(heard && quiet, "hearing: noises and steps, half as far through walls");
                 w.rt.end();
             }
             {
-                // T24.2: raycasts leave out colliders whose ball the ray does not touch. A child of an entity at 0 takes the long way.
+                // Raycasts leave out colliders whose ball the ray does not touch. A child of an entity at 0 takes the long way.
                 Scene plain, parts;
                 const EntityId root = parts.createEntity("Root");
                 std::mt19937 rng(5);
@@ -399,7 +399,7 @@ namespace acheron::mind
                 }
                 ACH_LOG_INFO("Mind", "{} of 4000 rays hit something", hits);
                 if (differ) ACH_LOG_WARN("Mind", "{} of 4000 rays differ", differ);
-                check(differ == 0 && hits > 600, "T24.2: rays find the same with and without the quick look at each collider");
+                check(differ == 0 && hits > 600, "rays find the same with and without the quick look at each collider");
             }
         }
     }

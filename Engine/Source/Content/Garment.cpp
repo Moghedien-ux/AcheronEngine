@@ -1,5 +1,5 @@
-// T23.2: Clothing tool — recipe asset, selection, seamless mesh splitting, bone-weight initial paint,
-// WeightSurface/brushWeights reuse, and entity application. See Garment.h and Docs/Gameplay/Phase23.md.
+// Clothing tool — recipe asset, selection, seamless mesh splitting, bone-weight initial paint,
+// WeightSurface/brushWeights reuse, and entity application. See Garment.h and
 #include <Acheron/Content/Garment.h>
 #include <Acheron/Anim/DynamicBones.h>
 #include <Acheron/Anim/Retarget.h>
@@ -582,7 +582,7 @@ namespace acheron::content
             }
         }
 
-        // Language-agnostic detection via T22.5 humanoid retargeting roles (works on unnamed "b01".."b95" skeletons).
+        // Language-agnostic detection via humanoid retargeting roles (works on unnamed "b01".."b95" skeletons).
         // Names are only used as a secondary hint (or fallback for non-humanoid skeletons).
         const anim::BoneMap map = anim::suggestBoneMap(skeleton);
         if (map.mappedCount() >= 6)
@@ -726,7 +726,7 @@ namespace acheron::content
             }
         }
 
-        // If no cut seam and no trunk-bound vertices pinned anything, pin the upper 4% of height (like T13.5 default).
+        // If no cut seam and no trunk-bound vertices pinned anything, pin the upper 4% of height (like default).
         if (pinnedCount == 0)
         {
             const f32 topEdge = maxY - spanY * 0.04f;

@@ -1,4 +1,4 @@
-// T26.3: one air for everything. Shaders/World/Air.hlsli is the same, line for line.
+// One air for everything. Shaders/World/Air.hlsli is the same, line for line.
 #include <Acheron/World/Air.h>
 #include <Acheron/World/Scene.h>
 #include <algorithm>

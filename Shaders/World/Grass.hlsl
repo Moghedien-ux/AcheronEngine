@@ -1,5 +1,5 @@
 // =====================================================================================
-// T11.4 grass (see Grass.hlsli)
+// Grass (see Grass.hlsli)
 //   GrassMapCS    ground height, normal and density around the camera, one texel per terrain sample
 //   GrassBendCS   pushes blades away from moving objects, and lets them rise again
 //   GrassWindCS   wind velocity and gusts over 256 m (after Acheron v15's WindField.hlsl)
@@ -64,7 +64,7 @@ void GrassMapCS(uint2 id : SV_DispatchThreadID)
         const float k = saturate(dot(ap, ab) / max(dot(ab, ab), 1e-6));
         density *= smoothstep(-0.2, 0.7, length(ap - ab * k) - lerp(b.halfA, b.halfB, k));
     }
-    if (any(local < 0.0) || any(local > float(1u << (t.levels - 1u)) * float(kTerrainQuads) * 0.5) || !found || open > 0.0) density = 0.0;  // T26.10: none at the edge of a hole
+    if (any(local < 0.0) || any(local > float(1u << (t.levels - 1u)) * float(kTerrainQuads) * 0.5) || !found || open > 0.0) density = 0.0;  // none at the edge of a hole
     outHeight[at] = h;
     outGround[at] = float4(s.normal.xz * 0.5 + 0.5, density, saturate(0.5 + 0.6 * GroundNoise(w, 64.0, float2(1, 1), 73u).x + 0.35 * s.splat.z));
 }
@@ -120,7 +120,7 @@ void GrassWindCS(uint2 id : SV_DispatchThreadID)
     RWTexture2D<float4> wind = ResourceDescriptorHeap[PushU(2)];
     const float2 dir = float2(PushF(3), PushF(4)), p = g.windCorner + (float2(id) + 0.5) * kGrassWindTexel + g_View.worldTile.xz;
     const float t = g.time, strength = PushF(5);
-    if (AirShared())  // T26.3: finer than the map of the air, so that small pushes are seen
+    if (AirShared())  // finer than the map of the air, so that small pushes are seen
     {
         const float2 rel = p - g_View.worldTile.xz;
         float2 v = AirWindOf(AirMapAt(rel, false)).xz * (strength > 0.0 ? 1.0 : 0.0);

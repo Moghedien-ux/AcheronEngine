@@ -52,7 +52,7 @@ bool TraceRtShadow(RaytracingAccelerationStructure tlas, float3 origin, float3 d
 bool ReconstructVisSurface(uint2 xy, uint2 visVal, out float3 worldPos, out float3 normal, out uint materialIdx)
 {
     worldPos = 0; normal = float3(0, 1, 0); materialIdx = 0;
-    if (visVal.x == 0 || (visVal.y >> 31) != 0) return false;  // sky, T10.6 impostor
+    if (visVal.x == 0 || (visVal.y >> 31) != 0) return false;  // sky, impostor
 
     StructuredBuffer<Instance> instances = ResourceDescriptorHeap[g_View.instanceSrv];
     StructuredBuffer<Meshlet> meshlets   = ResourceDescriptorHeap[g_View.meshletSrv];
@@ -199,7 +199,7 @@ void RtReflectTraceCS(uint3 id : SV_DispatchThreadID)
         if (g_View.weatherParams.x > 0.0)
             ApplyWetnessDarkening(hitPos, hn, (hm.flags & 1u) != 0u ? 0.72 : hm.porosity, hAlbedo);
         color = hm.emissive;
-        if ((hInst.flags & kInstanceAreaSource) != 0u) color *= EmitterReflection(roughness).y;  // T9.9: the area light adds the rest (triangles: `weight` fades alike)
+        if ((hInst.flags & kInstanceAreaSource) != 0u) color *= EmitterReflection(roughness).y;  // the area light adds the rest (triangles: `weight` fades alike)
         if (g_View.sunDirection.w > 0.0)
         {
             const float nl = saturate(dot(hn, g_View.sunDirection.xyz));
@@ -208,7 +208,7 @@ void RtReflectTraceCS(uint3 id : SV_DispatchThreadID)
                 color += hAlbedo * (1.0 - hm.metallic * 0.5) / kPi * g_View.sunColor.rgb * nl * CloudShadow(hitPos);
             }
         }
-        if (g_View.lightGridSrv != kInvalidIndex)  // T9.7: reflected surfaces are lit by the local lights too
+        if (g_View.lightGridSrv != kInvalidIndex)  // reflected surfaces are lit by the local lights too
             color += hAlbedo * (1.0 - hm.metallic * 0.5) / kPi * GridLightAtHit(tlas, hitPos, hn, HitSeed(q.CommittedPrimitiveIndex(), bary, q.CommittedRayT()));
         const float3 amb = DiffuseAmbient(hitPos, hn, -reflDir);
         color += amb * hAlbedo;
@@ -223,7 +223,7 @@ void RtReflectTraceCS(uint3 id : SV_DispatchThreadID)
 }
 
 // ---- Pass 2: Edge-Stopping Bilateral Spatial Denoise -----------------------------------
-// push: [1] raw reflection SRV  [2] depth SRV  [3] denoised UAV  [4] 1 = suppress fireflies (T9.7: hits lit by one resampled light)
+// push: [1] raw reflection SRV  [2] depth SRV  [3] denoised UAV  [4] 1 = suppress fireflies (hits lit by one resampled light)
 [numthreads(8, 8, 1)]
 void RtReflectDenoiseCS(uint3 id : SV_DispatchThreadID)
 {

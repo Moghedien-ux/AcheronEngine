@@ -1,5 +1,5 @@
 #pragma once
-// T26.9: what a menu wants to see turned (Render/LivePictures.h draws it).
+// What a menu wants to see turned (Render/LivePictures.h draws it).
 #include <Acheron/Core/Types.h>
 #include <string>
 

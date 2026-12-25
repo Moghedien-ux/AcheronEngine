@@ -58,7 +58,7 @@ namespace acheron::editor
 
         if (what == "wait") { if (++m_frame >= static_cast<u32>((std::max)(std::atoi(rest.c_str()), 1))) done(); }
         else if (what == "down" || what == "up") { button(0, what == "down"); done(); }
-        else if (what == "hands")  // hands ctrl+shift: held until the next such step (T25.3)
+        else if (what == "hands")  // hands ctrl+shift: held until the next such step
         {
             in.ctrl  = rest.find("ctrl") != std::string::npos;
             in.shift = rest.find("shift") != std::string::npos;
@@ -78,7 +78,7 @@ namespace acheron::editor
             in.keyDown[vk]    = m_frame < static_cast<u32>((std::max)(std::atoi(rest.c_str() + 1), 1));
             if (!in.keyDown[vk]) { in.keyReleased[vk] = true; done(); } else ++m_frame;
         }
-        else if (what == "press")  // press PadX 3, press MouseLeft: a named button for some frames (T21.6)
+        else if (what == "press")  // press PadX 3, press MouseLeft: a named button for some frames
         {
             const usize gap = rest.find(' ');
             const i32 code = platform::inputCode(rest.substr(0, gap));
@@ -138,7 +138,7 @@ namespace acheron::editor
         {
             constexpr u32 kSteps = 8;
             std::optional<Vec2> p;
-            if (rest.starts_with("by "))  // T22.3: drag by 0 60 = from where the mouse is
+            if (rest.starts_with("by "))  // drag by 0 60 = from where the mouse is
             {
                 char* next = nullptr;
                 const f32 x = std::strtof(rest.c_str() + 3, &next), y = std::strtof(next, nullptr);

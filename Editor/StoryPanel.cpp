@@ -1,6 +1,5 @@
-// The "Story" tab (T24.3): the quests and cutscenes of Content/Stories. A quest is shown as its stages with the ways between them, and
+// The "Story" tab: the quests and cutscenes of Content/Stories. A quest is shown as its stages with the ways between them, and
 // while playing where the player is. A cutscene is a timeline: keys, the way the entities take, a preview in the viewport.
-// Docs/Gameplay/Phase24.md, section T24.3.
 #include "EditorApp.h"
 #include "GraphCanvas.h"
 #include <Acheron/Core/JsonWriter.h>

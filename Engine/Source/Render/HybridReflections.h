@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T9.8 hybrid reflections (Reflections.hlsl). Screen-space hierarchical march first, a DXR ray for
+// Internal to the world renderer: hybrid reflections (Reflections.hlsl). Screen-space hierarchical march first, a DXR ray for
 // what the screen cannot answer, then a roughness-aware temporal + spatial denoiser. Runs after the material resolve, so normal maps,
 // roughness maps, layers and decals are in the reflecting surface.
 #include "WorldViewConstants.h"

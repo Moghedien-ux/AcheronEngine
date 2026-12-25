@@ -1,5 +1,5 @@
 // =====================================================================================
-// T24.1: building the tiles of the navigation mesh, and questions about it.
+// Building the tiles of the navigation mesh, and questions about it.
 //
 // Rasterising into columns of spans, the clearance above and around them and tiles that
 // are built apart follow the published idea of Recast (Mononen, "Recast: Navigation Mesh
@@ -37,7 +37,7 @@ namespace acheron::world::nav
                 Span& below = c.s[n - 1];
                 if (s.top > below.top + 0.02f)
                 {
-                    below.walk  = s.walk || (below.walk && s.top - below.top <= s.riser);  // T25.1: the front of a step
+                    below.walk  = s.walk || (below.walk && s.top - below.top <= s.riser);  // the front of a step
                     below.riser = s.riser;
                 }
                 else if (s.top > below.top - (std::max)(0.02f, below.riser)) below.walk |= s.walk;
@@ -49,7 +49,7 @@ namespace acheron::world::nav
         {
             if (c.count == kSpansPerColumn) tidy(c);
             if (c.count < kSpansPerColumn) c.s[c.count++] = { bottom, (std::max)(top, bottom + 0.02f), walk, riser };
-            else if (c.all)  // T26.6: the two with the smallest gap between them become one
+            else if (c.all)  // the two with the smallest gap between them become one
             {
                 u32 near1 = 1;
                 for (u32 i = 2; i < c.count; ++i) if (c.s[i].bottom - c.s[i - 1].top < c.s[near1].bottom - c.s[near1 - 1].top) near1 = i;
@@ -93,7 +93,7 @@ namespace acheron::world::nav
             constexpr f32 kNoGround = std::numeric_limits<f32>::quiet_NaN();
             const f32 before = -static_cast<f32>(g.border) * g.cs, after = static_cast<f32>(static_cast<i32>(g.side) - g.border) * g.cs;
             const bool holes = in.store && in.store->holesIn(in.origin.x + before - in.storeCorner.x, in.origin.z + before - in.storeCorner.z,
-                                                             in.origin.x + after - in.storeCorner.x, in.origin.z + after - in.storeCorner.z);  // T26.10
+                                                             in.origin.x + after - in.storeCorner.x, in.origin.z + after - in.storeCorner.z);
             for (u32 z = 0; z < n; ++z)
                 for (u32 x = 0; x < n; ++x)
                 {
@@ -130,7 +130,7 @@ namespace acheron::world::nav
                 }
         }
 
-        // T25.1: a hull, column by column between its faces
+        // A hull, column by column between its faces
         void rasterHull(Grid& g, const TileInput& in, const NavShape& c)
         {
             const physics::ConvexHull& hull = *c.hull;
@@ -229,7 +229,7 @@ namespace acheron::world::nav
                 if (std::abs(ax.y) < 0.9f) half.x = (std::max)(half.x, thin);
                 if (std::abs(ay.y) < 0.9f) half.y = (std::max)(half.y, thin);
                 if (std::abs(az.y) < 0.9f) half.z = (std::max)(half.z, thin);
-                if (in.air) half = c.half + Vec3{ std::abs(ax.x) + std::abs(ax.z), std::abs(ay.x) + std::abs(ay.z), std::abs(az.x) + std::abs(az.z) } * thin;  // T26.6: whatever of a cell it touches
+                if (in.air) half = c.half + Vec3{ std::abs(ax.x) + std::abs(ax.z), std::abs(ay.x) + std::abs(ay.z), std::abs(az.x) + std::abs(az.z) } * thin;  // whatever of a cell it touches
                 reach = { std::abs(ax.x) * half.x + std::abs(ay.x) * half.y + std::abs(az.x) * half.z, 0, std::abs(ax.z) * half.x + std::abs(ay.z) * half.y + std::abs(az.z) * half.z };
             }
             else reach = { radius + (c.shape == 2 ? std::abs(ay.x) * shaft : 0.0f), 0, radius + (c.shape == 2 ? std::abs(ay.z) * shaft : 0.0f) };
@@ -308,7 +308,7 @@ namespace acheron::world::nav
                         {
                             const f32 dx = (std::max)(static_cast<f32>(std::abs(qx - bx)) - 0.5f, 0.0f), dz = (std::max)(static_cast<f32>(std::abs(qz - bz)) - 0.5f, 0.0f);
                             if (dx * dx + dz * dz >= cells * cells) continue;
-                            // As far up or down as steps lead on this short way, but never to another floor (T25.1: the hollow inside of a mesh).
+                            // As far up or down as steps lead on this short way, but never to another floor (the hollow inside of a mesh).
                             const f32 near_ = (std::min)(in.maxClimb * static_cast<f32>(std::abs(qx - x) + std::abs(qz - z)), in.agentHeight * 0.5f) + 0.02f;
                             const u32 c = static_cast<u32>(qz) * g.side + static_cast<u32>(qx);
                             for (u32 i = g.first[c]; i < g.first[c + 1]; ++i)

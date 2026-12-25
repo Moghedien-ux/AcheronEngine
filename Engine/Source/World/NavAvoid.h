@@ -1,5 +1,5 @@
 #pragma once
-// T24.1: which way to walk in a crowd (internal to Navigation).
+// Which way to walk in a crowd (internal to Navigation).
 //
 // Optimal reciprocal collision avoidance (van den Berg, Guy, Lin, Manocha: "Reciprocal n-Body Collision Avoidance", 2011),
 // written from the paper. Everything another body forbids is a half-plane of velocities; the answer is the velocity nearest

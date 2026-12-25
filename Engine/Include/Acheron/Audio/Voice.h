@@ -1,6 +1,6 @@
 #pragma once
-// T26.7: what a mouth does while a voice is heard, read from the sound itself (any language, any speaker), or from written text when nobody
-// has recorded it. Docs/Gameplay/Phase26.md.
+// What a mouth does while a voice is heard, read from the sound itself (any language, any speaker), or from written text when nobody
+// has recorded it.
 #include <Acheron/Core/Types.h>
 #include <string>
 #include <string_view>

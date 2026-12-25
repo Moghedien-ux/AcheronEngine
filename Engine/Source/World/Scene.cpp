@@ -41,7 +41,7 @@ namespace acheron::world
             .field("material", &MeshRendererComponent::material, "Material").asset(AssetKind::Material)
             .field("castShadows", &MeshRendererComponent::castShadows, "Cast Shadows")
             .field("visible", &MeshRendererComponent::visible, "Visible")
-            .field("impostor", &MeshRendererComponent::impostor, "Impostor").tooltip("T10.6: past the swap distance an octahedral impostor (baked by the editor) stands in for the mesh. Needs a uniform scale; moving objects keep their mesh.")
+            .field("impostor", &MeshRendererComponent::impostor, "Impostor").tooltip("Past the swap distance an octahedral impostor (baked by the editor) stands in for the mesh. Needs a uniform scale; moving objects keep their mesh.")
             .field("impostorDetail", &MeshRendererComponent::impostorDetail, "Impostor Detail").range(0.25f, 4.0f).speed(0.01f).tooltip("Scales the distance where the mesh hands over to its impostor. 1 = where an atlas texel covers a render pixel.")
             .component();
 
@@ -99,7 +99,7 @@ namespace acheron::world
             .field("flat", &CameraComponent::flat, "Flat").tooltip("No perspective, as in drawn 2D: things keep their size however far they are.")
             .field("flatHeight", &CameraComponent::flatHeight, "Flat: Height Seen (m)").range(0.1f, 1000.0f).speed(0.05f)
             .field("blendSeconds", &CameraComponent::blendSeconds, "Blend (s)").range(0.0f, 10.0f).speed(0.02f).tooltip("How long the view takes to get to this camera and back; 0 = a cut")
-            .field("dofEnabled", &CameraComponent::dofEnabled, "Depth of Field").tooltip("T14.4: physical thin-lens bokeh depth of field (off by default)")
+            .field("dofEnabled", &CameraComponent::dofEnabled, "Depth of Field").tooltip("Physical thin-lens bokeh depth of field (off by default)")
             .field("dofFocusDistance", &CameraComponent::dofFocusDistance, "Focus Distance (m)").range(0.1f, 500.0f).speed(0.1f).tooltip("Distance to the plane in sharpest focus (metres)")
             .field("dofFStop", &CameraComponent::dofFStop, "Aperture (f-stop)").range(1.0f, 22.0f).speed(0.05f).tooltip("Lower f-stop gives shallower depth of field and larger bokeh discs")
             .field("dofFocalLengthMm", &CameraComponent::dofFocalLengthMm, "Focal Length (mm)").range(12.0f, 300.0f).speed(0.5f).tooltip("Physical lens focal length in millimetres")
@@ -114,7 +114,7 @@ namespace acheron::world
 
         TypeBuilder<CameraShakeComponent>("CameraShake", "Camera Shake")
             .field("trauma", &CameraShakeComponent::trauma, "Trauma").range(0.0f, 1.0f).speed(0.02f)
-                .tooltip("T16.3: current shake energy [0..1]; decays linearly and drives rotation/offset quadratically (trauma^2)")
+                .tooltip("Current shake energy [0..1]; decays linearly and drives rotation/offset quadratically (trauma^2)")
             .field("decayRate", &CameraShakeComponent::decayRate, "Decay Rate (1/s)").range(0.05f, 10.0f).speed(0.05f)
             .field("maxPitchDeg", &CameraShakeComponent::maxPitchDeg, "Max Pitch (deg)").range(0.0f, 15.0f).speed(0.05f)
             .field("maxYawDeg", &CameraShakeComponent::maxYawDeg, "Max Yaw (deg)").range(0.0f, 15.0f).speed(0.05f)
@@ -189,10 +189,10 @@ namespace acheron::world
             .field("nightSkyGlow", &EnvironmentComponent::nightSkyGlow, "Night Sky Glow").range(0.0f, 20.0f).speed(0.01f)
             .field("colorGradePreset", &EnvironmentComponent::colorGradePreset, "Grade Preset")
                 .enumNames({ "Neutral", "Warm Sunset", "Cold Storm", "Custom" })
-                .tooltip("T14.5: live color-grading look preset (Neutral bypasses the 32^3 3D LUT completely)")
+                .tooltip("Live color-grading look preset (Neutral bypasses the 32^3 3D LUT completely)")
             .field("tonemapCurve", &EnvironmentComponent::tonemapCurve, "Tone Curve")
                 .enumNames({ "ACES", "Filmic" })
-                .tooltip("T14.5: ACES Fitted (default) or tunable hue-preserving inset Filmic curve")
+                .tooltip("ACES Fitted (default) or tunable hue-preserving inset Filmic curve")
             .field("filmicContrast", &EnvironmentComponent::filmicContrast, "Filmic Contrast").range(0.7f, 2.2f).speed(0.01f)
             .field("filmicShoulder", &EnvironmentComponent::filmicShoulder, "Filmic Shoulder").range(0.5f, 2.0f).speed(0.01f)
             .field("filmicHighlightDesat", &EnvironmentComponent::filmicHighlightDesat, "Filmic Highlight Desat").range(0.0f, 1.0f).speed(0.01f)
@@ -209,7 +209,7 @@ namespace acheron::world
             .field("gradeCurveHighlight", &EnvironmentComponent::gradeCurveHighlight, "Curve Highlight (0.75)").range(0.0f, 1.0f).speed(0.005f)
             .field("gradeCurveWhite", &EnvironmentComponent::gradeCurveWhite, "Curve White (1.00)").range(0.0f, 1.0f).speed(0.005f)
             .field("physicalExposure", &EnvironmentComponent::physicalExposure, "Physical Exposure")
-                .tooltip("T14.5: EV100 = log2(N^2 / t * 100 / ISO) replaces auto exposure; shares f-stop with Camera DoF and shutter with Motion Blur")
+                .tooltip("EV100 = log2(N^2 / t * 100 / ISO) replaces auto exposure; shares f-stop with Camera DoF and shutter with Motion Blur")
             .field("cameraApertureFStop", &EnvironmentComponent::cameraApertureFStop, "Aperture (f-stop)").range(1.0f, 22.0f).speed(0.05f)
                 .tooltip("Fallback f-stop when no primary Camera component is present")
             .field("cameraShutterSpeed", &EnvironmentComponent::cameraShutterSpeed, "Shutter (1/s)").range(1.0f, 4000.0f).speed(2.0f)
@@ -227,10 +227,10 @@ namespace acheron::world
             .field("vignetteSmoothness", &EnvironmentComponent::vignetteSmoothness, "Vignette Smoothness").range(0.1f, 1.0f).speed(0.01f)
             .field("filmGrainIntensity", &EnvironmentComponent::filmGrainIntensity, "Film Grain").range(0.0f, 1.0f).speed(0.01f)
             .field("weatherEnabled", &EnvironmentComponent::weatherEnabled, "Weather Enabled")
-                .tooltip("T7.7: drive clouds, fog, sun intensity, wind, wetness and rain from Weather State (off = use authored fields)")
+                .tooltip("Drive clouds, fog, sun intensity, wind, wetness and rain from Weather State (off = use authored fields)")
             .field("weatherState", &EnvironmentComponent::weatherState, "Weather State")
                 .enumNames({ "Clear", "Cloudy", "Overcast", "Rain", "Storm" })
-                .tooltip("T7.7: target weather state blended smoothly over Transition Seconds")
+                .tooltip("Target weather state blended smoothly over Transition Seconds")
             .field("weatherTransitionSeconds", &EnvironmentComponent::weatherTransitionSeconds, "Weather Transition (s)").range(0.5f, 120.0f).speed(0.25f)
                 .tooltip("Seconds to transition across the full Clear -> Storm range, or to the Weather Kind")
             .field("weatherKind", &EnvironmentComponent::weatherKind, "Weather Kind").asset(AssetKind::Weather)
@@ -271,7 +271,7 @@ namespace acheron::world
             .field("skeleton", &SkinnedMeshComponent::skeleton, "Skeleton").asset(AssetKind::Skeleton)
             .field("clip", &SkinnedMeshComponent::clip, "Clip Override").asset(AssetKind::AnimClip)
             .field("animGraph", &SkinnedMeshComponent::animGraph, "Anim Graph").asset(AssetKind::AnimGraph)
-                .tooltip("T22.4: .achanimgraph asset driving states, blend spaces, layers, and transitions when Use Anim Graph is enabled.")
+                .tooltip(".achanimgraph asset driving states, blend spaces, layers, and transitions when Use Anim Graph is enabled.")
             .field("useAnimGraph", &SkinnedMeshComponent::useAnimGraph, "Use Anim Graph")
             .field("speed", &SkinnedMeshComponent::speedParam, "Blend Speed").range(0.0f, 1.5f).speed(0.01f)
             .field("direction", &SkinnedMeshComponent::directionParam, "Blend Direction").range(-1.0f, 1.0f).speed(0.01f)
@@ -286,18 +286,18 @@ namespace acheron::world
             .field("ikTipBone", &SkinnedMeshComponent::ikTipBone, "IK Tip Bone")
             .field("ikChainLength", &SkinnedMeshComponent::ikChainLength, "FABRIK Chain").range(2.0f, 12.0f)
             .field("lookAtEnabled", &SkinnedMeshComponent::lookAtEnabled, "Look At")
-                .tooltip("T13.6: chest, neck, head and eyes turn towards a place. Needs bones called Head, and if possible Chest, Neck, EyeL and EyeR.")
+                .tooltip("chest, neck, head and eyes turn towards a place. Needs bones called Head, and if possible Chest, Neck, EyeL and EyeR.")
             .field("lookAtTarget", &SkinnedMeshComponent::lookAtTarget, "Look At Target").speed(0.02f)
                 .tooltip("In the space of the entity.")
             .field("lookAtWeight", &SkinnedMeshComponent::lookAtWeight, "Look At Weight").range(0.0f, 1.0f).speed(0.01f)
             .field("inertialBlend", &SkinnedMeshComponent::inertialBlend, "Inertial Blend")
-                .tooltip("T22.1: use Bollo GDC 2018 inertialization on animation state transitions instead of cross-fading (also gated by Settings > Inertial Blending).")
+                .tooltip("Use Bollo GDC 2018 inertialization on animation state transitions instead of cross-fading (also gated by Settings > Inertial Blending).")
             .field("showSkeleton", &SkinnedMeshComponent::showSkeleton, "Show Skeleton")
             .component();
 
         TypeBuilder<LargeTerrainComponent>("LargeTerrain", "Large Terrain (Streamed)")
             .field("size", &LargeTerrainComponent::size, "Size").enumNames({ "2 km", "4 km", "8 km", "16 km" })
-                .tooltip("T11.1: side length. Heights are 0.5 m apart at every size. Changes to the fields down to Snow Line take effect with the Generate button.")
+                .tooltip("Side length. Heights are 0.5 m apart at every size. Changes to the fields down to Snow Line take effect with the Generate button.")
             .field("seed", &LargeTerrainComponent::seed, "Seed").speed(1.0f)
             .field("maxHeight", &LargeTerrainComponent::maxHeight, "Max Height (m)").range(10.0f, 4000.0f).speed(5.0f)
             .field("featureSize", &LargeTerrainComponent::featureSize, "Mountain Spacing (m)").range(200.0f, 20000.0f).speed(20.0f)
@@ -306,16 +306,16 @@ namespace acheron::world
             .field("detail", &LargeTerrainComponent::detail, "Fine Relief").range(0.0f, 3.0f).speed(0.01f)
             .field("snowLine", &LargeTerrainComponent::snowLine, "Snow Line (m)").range(1.0f, 10000.0f).speed(5.0f)
             .field("heightmap", &LargeTerrainComponent::heightmap, "Height Map")
-                .tooltip("Optional: a square grey picture (16 bit PNG) or .r16 file, for example Content/Terrain/Valley.png. White is Max Height, the picture covers the whole terrain. Erosion and Fine Relief still work on it; 0 keeps it as it is.")
+                .tooltip("Optional: a square grey picture (16 bit PNG) or .r16 file, for example Content/Terrain/Land.png. White is Max Height, the picture covers the whole terrain. Erosion and Fine Relief still work on it; 0 keeps it as it is.")
             .field("layerMap", &LargeTerrainComponent::layerMap, "Layer Map")
                 .tooltip("Optional, with a height map: red = rock, green = dirt, blue = snow, the rest grass. Alpha: how much the picture decides, against slope and height.")
             .field("roughness", &LargeTerrainComponent::roughness, "Roughness").range(0.05f, 1.0f).speed(0.01f)
             .field("snowDepth", &LargeTerrainComponent::snowDepth, "Snow Depth (m)").range(0.0f, 0.5f).speed(0.005f)
-                .tooltip("T11.6: near the camera, snow lies on the ground this deep. Feet, moving bodies and Grass Pushers press it down. 0 = flat.")
+                .tooltip("Near the camera, snow lies on the ground this deep. Feet, moving bodies and Grass Pushers press it down. 0 = flat.")
             .field("mudDepth", &LargeTerrainComponent::mudDepth, "Mud Depth (m)").range(0.0f, 0.5f).speed(0.005f)
-                .tooltip("T11.6: the same for the dirt layer.")
+                .tooltip("The same for the dirt layer.")
             .field("trailLifetime", &LargeTerrainComponent::trailLifetime, "Trail Lifetime (s)").range(0.0f, 36000.0f).speed(5.0f)
-                .tooltip("T11.6: time until a print has filled up again; with Snow Amount at 1 it goes ten times as fast. 0 = prints stay.")
+                .tooltip("Time until a print has filled up again; with Snow Amount at 1 it goes ten times as fast. 0 = prints stay.")
             .field("castShadows", &LargeTerrainComponent::castShadows, "Cast Shadows")
             .field("sculptMode", &LargeTerrainComponent::sculptMode, "Sculpt / Paint Mode").tooltip("Hold LMB in viewport to sculpt or paint terrain")
             .field("brushMode", &LargeTerrainComponent::brushMode, "Brush Mode")
@@ -330,7 +330,7 @@ namespace acheron::world
             .field("depth", &RiverComponent::depth, "Depth (m)").range(0.1f,20)
             .field("speed", &RiverComponent::speed, "Speed (m/s)").range(0,10)
             .field("absorption", &RiverComponent::absorption, "Absorption RGB (1/m)").range(0.f, 4.f).speed(0.001f)
-                .tooltip("T16.8: what a metre of water swallows of red, green and blue: more of it, and more even, for brown or murky water. "
+                .tooltip("What a metre of water swallows of red, green and blue: more of it, and more even, for brown or murky water. "
                          "The first river colours all water of the scene; with an ocean, the ocean does.")
             .field("crestGlow", &RiverComponent::crestGlow, "Glow of Crests").range(0.f, 4.f).speed(0.01f).tooltip("Sunlight through waves, turquoise.").component();
         TypeBuilder<LakeComponent>("Lake", "Lake")
@@ -342,7 +342,7 @@ namespace acheron::world
 
         TypeBuilder<RoadComponent>("Road", "Road (Large Terrain)")
             .field("surface", &RoadComponent::surface, "Surface").enumNames({ "Track", "Gravel", "Cobbles", "Asphalt" })
-                .tooltip("T11.2: the road runs through this entity's children in order; a child's X scale widens it there. It is painted into the large terrain's virtual texture and does not change the ground's shape.")
+                .tooltip("The road runs through this entity's children in order; a child's X scale widens it there. It is painted into the large terrain's virtual texture and does not change the ground's shape.")
             .field("width", &RoadComponent::width, "Width (m)").range(0.3f, 40.0f).speed(0.05f)
             .field("edge", &RoadComponent::edge, "Ragged Border (m)").range(0.02f, 4.0f).speed(0.01f)
             .field("opacity", &RoadComponent::opacity, "Opacity").range(0.0f, 1.0f).speed(0.01f)
@@ -354,7 +354,7 @@ namespace acheron::world
             .field("mesh", &BiomeSpeciesComponent::mesh, "Mesh").asset(AssetKind::Mesh)
             .field("material", &BiomeSpeciesComponent::material, "Material").asset(AssetKind::Material)
             .field("layer", &BiomeSpeciesComponent::layer, "Layer").enumNames({ "Large (Trees)", "Medium (Bushes, Rocks)", "Small (Ground Plants)" })
-                .tooltip("T11.3: species of one layer share its places, so they never stand inside each other. A layer uses the smallest spacing of its species.")
+                .tooltip("Species of one layer share its places, so they never stand inside each other. A layer uses the smallest spacing of its species.")
             .field("spacing", &BiomeSpeciesComponent::spacing, "Spacing (m)").range(0.8f, 60.0f).speed(0.05f)
             .field("density", &BiomeSpeciesComponent::density, "Density").range(0.0f, 1.0f).speed(0.01f)
             .field("minScale", &BiomeSpeciesComponent::minScale, "Min Scale").range(0.05f, 10.0f).speed(0.01f)
@@ -378,7 +378,7 @@ namespace acheron::world
             .field("impostorDetail", &BiomeSpeciesComponent::impostorDetail, "Impostor Detail").range(0.25f, 8.0f).speed(0.01f)
             .field("castShadows", &BiomeSpeciesComponent::castShadows, "Cast Shadows")
             .field("enabled", &BiomeSpeciesComponent::enabled, "Enabled")
-            .field("inWater", &BiomeSpeciesComponent::inWater, "In Water").tooltip("T16.8: may stand in rivers and lakes, as boulders do. Off: they keep it away, as roads do.")
+            .field("inWater", &BiomeSpeciesComponent::inWater, "In Water").tooltip("May stand in rivers and lakes, as boulders do. Off: they keep it away, as roads do.")
             .field("mesh2", &BiomeSpeciesComponent::mesh2, "Second Part").asset(AssetKind::Mesh).tooltip("Plants from other programs often have a mesh for the bark and one for the leaves. The first mesh is the one with the trunk.")
             .field("material2", &BiomeSpeciesComponent::material2, "Its Material").asset(AssetKind::Material)
             .field("mesh3", &BiomeSpeciesComponent::mesh3, "Third Part").asset(AssetKind::Mesh)
@@ -390,7 +390,7 @@ namespace acheron::world
 
         TypeBuilder<BiomeClearingComponent>("BiomeClearing", "Biome Clearing")
             .field("radius", &BiomeClearingComponent::radius, "Radius (m)").range(0.5f, 500.0f).speed(0.1f)
-                .tooltip("T11.3: no biome species grow this close to the entity.")
+                .tooltip("No biome species grow this close to the entity.")
             .component();
 
         TypeBuilder<GroundTexturesComponent>("GroundTextures", "Ground Textures (Large Terrain)")
@@ -419,7 +419,7 @@ namespace acheron::world
 
         TypeBuilder<GrassComponent>("Grass", "Grass (Large Terrain)")
             .field("material", &GrassComponent::material, "Material").asset(AssetKind::Material)
-                .tooltip("T11.4: its shading model and translucency are used, not its textures.")
+                .tooltip("Its shading model and translucency are used, not its textures.")
             .field("density", &GrassComponent::density, "Density").range(0.0f, 1.0f).speed(0.01f)
                 .tooltip("Share of 800 blades per square metre.")
             .field("height", &GrassComponent::height, "Height (m)").range(0.05f, 3.0f).speed(0.01f)
@@ -439,12 +439,12 @@ namespace acheron::world
 
         TypeBuilder<GrassPusherComponent>("GrassPusher", "Grass Pusher")
             .field("radius", &GrassPusherComponent::radius, "Radius (m)").range(0.05f, 10.0f).speed(0.01f)
-                .tooltip("T11.4: pushes grass aside. Characters and moving rigid bodies do so without it.")
+                .tooltip("Pushes grass aside. Characters and moving rigid bodies do so without it.")
             .component();
 
         TypeBuilder<FurComponent>("Fur", "Fur")
             .field("strands", &FurComponent::strands, "Strands (thousands)").range(1.0f, 4000.0f).speed(10.0f)
-                .tooltip("T13.3: hair strands grown on the mesh of this entity. Changing the number grows them anew in the background.")
+                .tooltip("Hair strands grown on the mesh of this entity. Changing the number grows them anew in the background.")
             .field("density", &FurComponent::density, "Density").range(0.01f, 1.0f).speed(0.01f)
                 .tooltip("Share of the strands that are there.")
             .field("length", &FurComponent::length, "Length").range(0.05f, 4.0f).speed(0.01f)
@@ -455,7 +455,7 @@ namespace acheron::world
             .field("curl", &FurComponent::curl, "Unruly Tips").range(0.0f, 1.5f).speed(0.01f)
             .field("windStrength", &FurComponent::windStrength, "Wind Strength").range(0.0f, 4.0f).speed(0.01f)
             .field("simulate", &FurComponent::simulate, "Simulate")
-                .tooltip("T13.4: strands lag behind the body, swing back and blow in the wind. Off: they stand still on the skin.")
+                .tooltip("Strands lag behind the body, swing back and blow in the wind. Off: they stand still on the skin.")
             .field("stiffness", &FurComponent::stiffness, "Stiffness").range(2.0f, 200.0f).speed(0.5f)
                 .tooltip("How fast a strand of 3 cm swings back (per second). Longer strands are softer.")
             .field("damping", &FurComponent::damping, "Damping").range(0.02f, 2.0f).speed(0.01f)
@@ -471,12 +471,12 @@ namespace acheron::world
         TypeBuilder<MorphComponent>("Morph", "Morph Targets")
             .field("weights", &MorphComponent::weights, "Weights").hidden()
             .field("enabled", &MorphComponent::enabled, "Enabled")
-                .tooltip("T13.6: weights below and those of scripts (setMorph) are added to what the animation asks for. Off: only the animation.")
+                .tooltip("Weights below and those of scripts (setMorph) are added to what the animation asks for. Off: only the animation.")
             .component();
 
         TypeBuilder<ClothComponent>("Cloth", "Cloth")
             .field("pinned", &ClothComponent::pinned, "Pinned Top").range(0.0f, 1.0f).speed(0.005f)
-                .tooltip("T13.5: without paint this share of the mesh's height, from the top, keeps its place. The rest hangs from it.")
+                .tooltip("Without paint this share of the mesh's height, from the top, keeps its place. The rest hangs from it.")
             .field("paint", &ClothComponent::paint, "Paint").hidden()
             .field("maxDistance", &ClothComponent::maxDistance, "Leash (m)").range(0.0f, 5.0f).speed(0.01f)
                 .tooltip("How far half painted places may leave their pose, times their paint. Fully painted places are free.")
@@ -502,7 +502,7 @@ namespace acheron::world
             .field("stiffnessPaint", &ClothComponent::stiffnessPaint, "Stiffness Paint").hidden()
             .field("distancePaint", &ClothComponent::distancePaint, "Distance Paint").hidden()
             .field("layer", &ClothComponent::layer, "Layer").range(0.0f, 4.0f).speed(0.1f)
-                .tooltip("T23.2: 0 = inner (shirt), 1 = mid (coat), 2 = outer (cape). Outer layers never pass through inner ones.")
+                .tooltip("0 = inner (shirt), 1 = mid (coat), 2 = outer (cape). Outer layers never pass through inner ones.")
             .field("layerGap", &ClothComponent::layerGap, "Layer Gap (m)").range(0.002f, 0.08f).speed(0.001f)
                 .tooltip("Minimum clearance kept above inner cloth layers.")
             .field("lodDistance", &ClothComponent::lodDistance, "Far LOD Distance (m)").range(0.0f, 200.0f).speed(0.5f)
@@ -514,7 +514,7 @@ namespace acheron::world
             .field("proxyMaxParticles", &ClothComponent::proxyMaxParticles, "Proxy Particles").range(128.0f, 2048.0f).speed(16.0f)
             .component();
 
-        TypeBuilder<FeetComponent>("Feet", "Feet On The Ground")  // T26.4
+        TypeBuilder<FeetComponent>("Feet", "Feet On The Ground")
             .field("enabled", &FeetComponent::enabled, "Enabled").tooltip("The feet of the animation find the ground: stairs, slopes, rocks. For any skeleton with any number of legs.")
             .field("feet", &FeetComponent::feet, "Foot Bones").tooltip("None: they are found by the shape of the skeleton.")
             .field("up", &FeetComponent::up, "Reach Up (m)").range(0.0f, 20.0f).speed(0.01f)
@@ -524,7 +524,7 @@ namespace acheron::world
             .field("weight", &FeetComponent::weight, "Weight").range(0.0f, 1.0f).speed(0.01f)
             .field("distance", &FeetComponent::distance, "Up To (m)").range(1.0f, 1000.0f).speed(0.5f).tooltip("From the camera. Farther away the animation stays as it is.")
             .component();
-        TypeBuilder<FaceComponent>("Face", "Face")  // T26.7
+        TypeBuilder<FaceComponent>("Face", "Face")
             .field("enabled", &FaceComponent::enabled, "Moves").tooltip("The mouth follows recorded voices and the lines of conversations; eyes blink, glance and look at who speaks. For meshes with named shapes (jawOpen, blink, viseme_aa ...) and for heads with bones in their faces.")
             .field("mood", &FaceComponent::mood, "Mood").enumNames({ "Neutral", "Happy", "Sad", "Angry", "Afraid", "Surprised", "Disgusted" })
             .field("moodStrength", &FaceComponent::moodStrength, "How Much").range(0.0f, 1.3f).speed(0.01f)
@@ -553,7 +553,7 @@ namespace acheron::world
 
         TypeBuilder<RagdollComponent>("Ragdoll", "Ragdoll")
             .field("enabled", &RagdollComponent::enabled, "Enabled")
-                .tooltip("T23.4: the body gives way to blows, falls as things fall and stands up again. Scripts: pushBody, fallDown, standUp, isDown; messages cameToRest and stoodUp. Bodies and joints are in the Rig tab.")
+                .tooltip("The body gives way to blows, falls as things fall and stands up again. Scripts: pushBody, fallDown, standUp, isDown; messages cameToRest and stoodUp. Bodies and joints are in the Rig tab.")
             .field("mass", &RagdollComponent::mass, "Mass (kg)").range(0.0f, 100000.0f).speed(0.5f)
                 .tooltip("0: as heavy as water of the size of its bodies.")
             .field("strength", &RagdollComponent::strength, "Strength (Hz)").range(0.5f, 12.0f).speed(0.05f)
@@ -571,7 +571,7 @@ namespace acheron::world
         TypeBuilder<DynamicBonesComponent>("DynamicBones", "Dynamic Bones")
             .field("groups", &DynamicBonesComponent::groups, "Groups").hidden()
             .field("enabled", &DynamicBonesComponent::enabled, "Enabled")
-                .tooltip("T23.1: simulates bone chains (garments, tails, hair, straps) after the animated pose. Off: exact animated pose.")
+                .tooltip("Simulates bone chains (garments, tails, hair, straps) after the animated pose. Off: exact animated pose.")
             .field("previewInEdit", &DynamicBonesComponent::previewInEdit, "Preview in Edit Mode")
                 .tooltip("Run dynamic bones live in edit mode without pressing Play.")
             .field("debugDraw", &DynamicBonesComponent::debugDraw, "Draw Chains & Colliders")
@@ -601,7 +601,7 @@ namespace acheron::world
             .field("brushStrength", &TerrainComponent::brushStrength, "Brush Strength").range(0.1f, 30.0f).speed(0.1f)
             .field("castShadows", &TerrainComponent::castShadows, "Cast Shadows")
             .field("megatexture", &TerrainComponent::megatexture, "Megatexture").enumNames({ "Off", "8192", "16384" })
-                .tooltip("T10.7: one baked colour and normal map over the whole terrain instead of the live layer blend. Only the 64 KiB tiles in view are loaded. Bake it with the button below; painting shows the live layers again until the next bake.")
+                .tooltip("One baked colour and normal map over the whole terrain instead of the live layer blend. Only the 64 KiB tiles in view are loaded. Bake it with the button below; painting shows the live layers again until the next bake.")
             .component();
 
         TypeBuilder<FoliageComponent>("Foliage", "Foliage (GPU Instanced)")
@@ -619,9 +619,9 @@ namespace acheron::world
             .field("cullDistance", &FoliageComponent::cullDistance, "Cull Distance").range(5.0f, 20000.0f).speed(1.0f)
             .field("seed", &FoliageComponent::seed, "Seed").speed(1.0f)
             .field("castShadows", &FoliageComponent::castShadows, "Cast Shadows")
-            .field("impostor", &FoliageComponent::impostor, "Impostors").tooltip("T10.6: past the swap distance an octahedral impostor (baked by the editor) stands in for the mesh. For trees and rocks seen from afar; allows tens of thousands of instances.")
+            .field("impostor", &FoliageComponent::impostor, "Impostors").tooltip("Past the swap distance an octahedral impostor (baked by the editor) stands in for the mesh. For trees and rocks seen from afar; allows tens of thousands of instances.")
             .field("impostorDetail", &FoliageComponent::impostorDetail, "Impostor Detail").range(0.25f, 4.0f).speed(0.01f).tooltip("Scales the distance where the mesh hands over to its impostor. 1 = where an atlas texel covers a render pixel.")
-            .field("painted", &FoliageComponent::painted, "Painted").tooltip("T25.3: the plants stand where the brush of the Build tab put them. Off: scattered by count and radius.")
+            .field("painted", &FoliageComponent::painted, "Painted").tooltip("The plants stand where the brush of the Build tab put them. Off: scattered by count and radius.")
             .field("places", &FoliageComponent::places, "Places").hidden()
             .field("trunkRadius", &FoliageComponent::trunkRadius, "Trunk Radius (m)").range(0.0f, 10.0f).speed(0.01f).tooltip("At size 1. More than 0: characters do not walk through them.")
             .field("trunkHeight", &FoliageComponent::trunkHeight, "Trunk Height (m)").range(0.1f, 50.0f).speed(0.05f)
@@ -641,13 +641,13 @@ namespace acheron::world
             .field("edgeFade", &DecalComponent::edgeFade, "Edge Fade").range(0.0f, 1.0f).speed(0.01f)
             .field("affectDynamic", &DecalComponent::affectDynamic, "Affect Dynamic Objects")
             .field("bakeIntoTerrain", &DecalComponent::bakeIntoTerrain, "Bake Into Large Terrain")
-                .tooltip("T11.2: while the decal stays still and does not glow it is part of the large terrain's virtual texture and costs nothing there. Other surfaces still get it live.")
+                .tooltip("While the decal stays still and does not glow it is part of the large terrain's virtual texture and costs nothing there. Other surfaces still get it live.")
             .field("enabled", &DecalComponent::enabled, "Enabled")
             .field("pattern", &DecalComponent::pattern, "Pattern").enumNames({ "Round", "Radial Cracks" })
-                .tooltip("T16.3: Round splat (default) or Radial Cracks charred scorch crater with cooling glowing fissures")
+                .tooltip("Round splat (default) or Radial Cracks charred scorch crater with cooling glowing fissures")
             .component();
         TypeBuilder<EffectComponent>("Effect", "Effect")
-            .field("effect", &EffectComponent::effect, "Effect").asset(AssetKind::Effect).tooltip("T25.5: a particle effect, made in the Effect tab.")
+            .field("effect", &EffectComponent::effect, "Effect").asset(AssetKind::Effect).tooltip("A particle effect, made in the Effect tab.")
             .field("playing", &EffectComponent::playing, "Playing").tooltip("Off: nothing new appears, what is there ends its life.")
             .field("scale", &EffectComponent::scale, "Scale").range(0.01f, 100.0f).speed(0.01f)
             .field("rate", &EffectComponent::rate, "Amount").range(0.0f, 20.0f).speed(0.01f).tooltip("Times the particles that the effect makes.")
@@ -676,18 +676,18 @@ namespace acheron::world
             .field("shape", &ParticleEmitterComponent::shape, "Shape").enumNames({ "Point", "Sphere", "Box", "Cone" })
             .field("shapeRadius", &ParticleEmitterComponent::shapeRadius, "Shape Radius").range(0.01f, 50.0f).speed(0.05f)
             .field("lit", &ParticleEmitterComponent::lit, "Lit Particles")
-                .tooltip("T14.1: non-additive particles receive sun (VSM/CSM), clustered lights with local shadows, DDGI ambient, forward scattering and self-shadow.")
+                .tooltip("non-additive particles receive sun (VSM/CSM), clustered lights with local shadows, DDGI ambient, forward scattering and self-shadow.")
             .field("phaseG", &ParticleEmitterComponent::phaseG, "Phase Anisotropy (g)").range(-0.8f, 0.9f).speed(0.02f)
                 .tooltip("Henyey-Greenstein scattering anisotropy: positive = forward backlit glow (smoke/mist).")
             .field("selfShadow", &ParticleEmitterComponent::selfShadow, "Self-Shadow").range(0.0f, 4.0f).speed(0.05f)
                 .tooltip("Optical-depth self-shadowing across the emitter bounds toward the sun (bright sunlit side, dark shadowed side).")
             .field("opacity", &ParticleEmitterComponent::opacity, "Opacity").range(0.0f, 1.0f).speed(0.02f)
             .field("injectFog", &ParticleEmitterComponent::injectFog, "Inject Into Fog")
-                .tooltip("T14.1: splat smoke density or fire emission into the volumetric fog froxels without double counting.")
+                .tooltip("Splat smoke density or fire emission into the volumetric fog froxels without double counting.")
             .field("fogDensity", &ParticleEmitterComponent::fogDensity, "Fog Density / Emission").range(0.0f, 4.0f).speed(0.05f)
             .field("prewarmSeconds", &ParticleEmitterComponent::prewarmSeconds, "Prewarm (s)").range(0.0f, 20.0f).speed(0.1f)
             .field("ribbonMode", &ParticleEmitterComponent::ribbonMode, "Ribbon Mode").enumNames({ "None", "Emitter Strip", "Particle Trail" })
-                .tooltip("T14.2: Emitter Strip draws a smooth arc-length ribbon behind a moving emitter (or sword edge); Particle Trail gives each particle its own trail.")
+                .tooltip("Emitter Strip draws a smooth arc-length ribbon behind a moving emitter (or sword edge); Particle Trail gives each particle its own trail.")
             .field("ribbonBladeLength", &ParticleEmitterComponent::ribbonBladeLength, "Ribbon Blade Length").range(0.0f, 10.0f).speed(0.05f)
                 .tooltip("In Emitter Strip mode, length > 0 traces a two-point blade ribbon along local +Y; 0 draws a camera-facing strip.")
             .field("ribbonUvScale", &ParticleEmitterComponent::ribbonUvScale, "Ribbon UV Scale").range(0.05f, 10.0f).speed(0.05f)
@@ -695,32 +695,32 @@ namespace acheron::world
             .field("ribbonSegmentLength", &ParticleEmitterComponent::ribbonSegmentLength, "Ribbon Substep (m)").range(0.01f, 1.0f).speed(0.01f)
                 .tooltip("Target spacing for sub-frame arc interpolation so fast swings stay smooth at low FPS.")
             .field("collisionEnabled", &ParticleEmitterComponent::collisionEnabled, "Depth Collisions")
-                .tooltip("T14.2: bounce particles off the previous frame's reversed-Z depth buffer with a thickness test (off-screen particles fall through).")
+                .tooltip("Bounce particles off the previous frame's reversed-Z depth buffer with a thickness test (off-screen particles fall through).")
             .field("collisionBounce", &ParticleEmitterComponent::collisionBounce, "Bounce").range(0.0f, 1.0f).speed(0.02f)
             .field("collisionFriction", &ParticleEmitterComponent::collisionFriction, "Friction").range(0.0f, 1.0f).speed(0.02f)
             .field("collisionKillChance", &ParticleEmitterComponent::collisionKillChance, "Kill Chance").range(0.0f, 1.0f).speed(0.02f)
             .field("collisionThickness", &ParticleEmitterComponent::collisionThickness, "Thickness (m)").range(0.05f, 5.0f).speed(0.05f)
             .field("curlFrequency", &ParticleEmitterComponent::curlFrequency, "3D Curl Frequency").range(0.0f, 5.0f).speed(0.05f)
-                .tooltip("T14.2: > 0 samples the 32^3 tiled divergence-free curl-noise volume at this spatial frequency; 0 keeps the legacy analytic curl.")
+                .tooltip("> 0 samples the 32^3 tiled divergence-free curl-noise volume at this spatial frequency; 0 keeps the legacy analytic curl.")
             .field("vortexStrength", &ParticleEmitterComponent::vortexStrength, "Vortex Strength").range(-50.0f, 50.0f).speed(0.1f)
-                .tooltip("T14.2: tangential swirl acceleration around Vortex Axis.")
+                .tooltip("Tangential swirl acceleration around Vortex Axis.")
             .field("vortexPull", &ParticleEmitterComponent::vortexPull, "Vortex Pull").range(-50.0f, 50.0f).speed(0.1f)
                 .tooltip("Inward radial pull toward the vortex axis.")
             .field("vortexAxis", &ParticleEmitterComponent::vortexAxis, "Vortex Axis").speed(0.05f)
             .field("vortexRadius", &ParticleEmitterComponent::vortexRadius, "Vortex Radius").range(0.1f, 100.0f).speed(0.1f)
             .field("vortexFalloff", &ParticleEmitterComponent::vortexFalloff, "Vortex Falloff").range(0.1f, 6.0f).speed(0.05f)
             .field("emitLights", &ParticleEmitterComponent::emitLights, "Emit Particle Lights")
-                .tooltip("T14.2: GPU picks the brightest/nearest alive particles (up to 64 total, faded by rank) and appends them to clustered lights.")
+                .tooltip("GPU picks the brightest/nearest alive particles (up to 64 total, faded by rank) and appends them to clustered lights.")
             .field("lightRange", &ParticleEmitterComponent::lightRange, "Light Range").range(0.2f, 50.0f).speed(0.1f)
             .field("lightIntensity", &ParticleEmitterComponent::lightIntensity, "Light Intensity").range(0.0f, 50.0f).speed(0.1f)
             .field("eventTrigger", &ParticleEmitterComponent::eventTrigger, "Event Trigger").enumNames({ "None", "On Death", "On Collision", "Over Lifetime" })
-                .tooltip("T14.2: append GPU spawn events to Event Target Entity via a fixed-capacity buffer.")
+                .tooltip("Append GPU spawn events to Event Target Entity via a fixed-capacity buffer.")
             .field("eventTargetEntity", &ParticleEmitterComponent::eventTargetEntity, "Event Target Entity")
             .field("eventSpawnCount", &ParticleEmitterComponent::eventSpawnCount, "Event Spawn Count").range(1.0f, 16.0f).speed(1.0f)
             .field("eventInterval", &ParticleEmitterComponent::eventInterval, "Event Interval (s)").range(0.02f, 5.0f).speed(0.02f)
             .field("eventInheritVelocity", &ParticleEmitterComponent::eventInheritVelocity, "Event Inherit Vel").range(0.0f, 2.0f).speed(0.05f)
             .field("flipbookCols", &ParticleEmitterComponent::flipbookCols, "Flipbook Cols").range(1.0f, 16.0f).speed(1.0f)
-                .tooltip("T14.2: columns x rows > 1 enables flipbook animation (defaults to procedural 8x8 billowing smoke + motion vectors).")
+                .tooltip("Columns x rows > 1 enables flipbook animation (defaults to procedural 8x8 billowing smoke + motion vectors).")
             .field("flipbookRows", &ParticleEmitterComponent::flipbookRows, "Flipbook Rows").range(1.0f, 16.0f).speed(1.0f)
             .field("flipbookFps", &ParticleEmitterComponent::flipbookFps, "Flipbook FPS").range(0.0f, 120.0f).speed(1.0f)
                 .tooltip("0 = play once over particle lifetime; > 0 = loop at this framerate.")
@@ -729,7 +729,7 @@ namespace acheron::world
             .field("flipbookTexture", &ParticleEmitterComponent::flipbookTexture, "Flipbook Atlas").asset(AssetKind::Texture)
             .field("flipbookMotionTexture", &ParticleEmitterComponent::flipbookMotionTexture, "Flipbook Motion Vectors").asset(AssetKind::Texture)
             .field("mesh", &ParticleEmitterComponent::mesh, "Particle Mesh").asset(AssetKind::Mesh)
-                .tooltip("T14.2: optional MeshAsset drawn via GPU ExecuteIndirect with per-particle transform, spin and unified lighting.")
+                .tooltip("Optional MeshAsset drawn via GPU ExecuteIndirect with per-particle transform, spin and unified lighting.")
             .field("material", &ParticleEmitterComponent::material, "Particle Material").asset(AssetKind::Material)
             .field("spinSpeed", &ParticleEmitterComponent::spinSpeed, "Mesh Spin (rad/s)").range(0.0f, 20.0f).speed(0.1f)
             .component();
@@ -803,7 +803,7 @@ namespace acheron::world
             .field("enabled", &ForceZoneComponent::enabled, "Enabled")
             .component();
 
-        // ---- T25.2 ----
+        // ---- ----
         const std::vector<std::string> levers{ "None", "Throttle", "Brake", "Hand Brake", "Steer", "Pitch", "Roll" };
         TypeBuilder<VehicleComponent>("Vehicle", "Vehicle (Physics)")
             .field("player", &VehicleComponent::player, "Player Drives").tooltip("Move gives throttle and steering, Jump is the hand brake. Scripts use drive() instead.")
@@ -891,7 +891,6 @@ namespace acheron::world
             .field("output", &ThrusterComponent::output).hidden()
             .component();
 
-        // T25.3
         TypeBuilder<SplineComponent>("Spline", "Spline")
             .field("closed", &SplineComponent::closed, "Closed").tooltip("A smooth curve through its children with a Spline Point. Roads, fences and rails are children with a Spline Mesh; things move along it with a Spline Follower.")
             .field("color", &SplineComponent::color, "Color in the Editor").color()
@@ -1050,7 +1049,7 @@ namespace acheron::world
             .field("enablePlayerInput", &CharacterControllerComponent::enablePlayerInput, "Player Input (WASD+Space)")
             .component();
 
-        TypeBuilder<NavAgentComponent>("NavAgent", "Nav Agent (Navigation)")  // T24.1
+        TypeBuilder<NavAgentComponent>("NavAgent", "Nav Agent (Navigation)")
             .field("speed", &NavAgentComponent::speed, "Speed (m/s)").range(0.1f, 20.0f).speed(0.05f)
             .field("radius", &NavAgentComponent::radius, "Radius (m)").range(0.1f, 2.0f).speed(0.02f)
                 .tooltip("How much room it takes among other agents. How near it comes to walls is the same for all (0.4 m).")
@@ -1063,12 +1062,11 @@ namespace acheron::world
             .field("avoidance", &NavAgentComponent::avoidance, "Avoidance")
                 .tooltip("Keeps out of the way of other agents, moving bodies and trees.")
             .component();
-        TypeBuilder<FlyerComponent>("Flyer", "Flies Or Swims")  // T26.6
+        TypeBuilder<FlyerComponent>("Flyer", "Flies Or Swims")
             .field("medium", &FlyerComponent::medium, "In").enumNames({ "Air", "Water" }).tooltip("With a Nav Agent: it finds its way through the air or below the surface, not over the ground. It must not have a Character Controller.")
             .field("turn", &FlyerComponent::turn, "Turns (deg/s)").range(5.0f, 1440.0f).speed(1.0f)
             .field("tilt", &FlyerComponent::tilt, "Leans (deg)").range(0.0f, 80.0f).speed(0.2f).tooltip("How far it leans into curves and points up and down.")
             .component();
-        // T26.5
         TypeBuilder<UsePlaceComponent>("UsePlace", "Place To Use")
             .field("enabled", &UsePlaceComponent::enabled, "Enabled")
             .field("kind", &UsePlaceComponent::kind, "What For").tooltip("sit, work, lean, eat ... Who looks for a place asks for this word.")
@@ -1126,7 +1124,7 @@ namespace acheron::world
             .field("blocked", &NavAreaComponent::blocked, "Closed").tooltip("No agent walks in here.")
             .component();
 
-        TypeBuilder<SensesComponent>("Senses", "Senses (Sight, Hearing, Memory)")  // T24.2
+        TypeBuilder<SensesComponent>("Senses", "Senses (Sight, Hearing, Memory)")
             .field("enabled", &SensesComponent::enabled, "Enabled")
             .field("sight", &SensesComponent::sight, "Sight (m)").range(0.0f, 300.0f).speed(0.1f)
             .field("sightAngle", &SensesComponent::sightAngle, "Sight Angle (deg)").range(1.0f, 360.0f).speed(1.0f)
@@ -1159,13 +1157,13 @@ namespace acheron::world
             .field("thinkInterval", &MindComponent::thinkInterval, "Thinks Every (s)").range(0.02f, 5.0f).speed(0.01f)
             .component();
 
-        TypeBuilder<HeroComponent>("Hero", "Hero (gait, foot IK)")  // T16.2
+        TypeBuilder<HeroComponent>("Hero", "Hero (gait, foot IK)")
             .field("footIk", &HeroComponent::footIk, "Feet Find the Ground")
             .field("lean", &HeroComponent::lean, "Body Lean").range(0.0f, 2.0f).speed(0.01f)
-            .field("demoHeading", &HeroComponent::demoHeading, "Demo Heading (deg)").range(-180.0f, 180.0f).speed(1.0f)
+            .field("routeHeading", &HeroComponent::routeHeading, "Route Heading (deg)").range(-180.0f, 180.0f).speed(1.0f)
             .component();
 
-        TypeBuilder<AttachToBoneComponent>("AttachToBone", "Attach to Bone")  // T21.6
+        TypeBuilder<AttachToBoneComponent>("AttachToBone", "Attach to Bone")
             .field("bone", &AttachToBoneComponent::bone, "Bone")
                 .tooltip("The entity follows this bone of the character it belongs to: the nearest skinned mesh above it or next to it.")
             .field("offset", &AttachToBoneComponent::offset, "Offset (m)").speed(0.002f)
@@ -1181,7 +1179,7 @@ namespace acheron::world
             .field("gripWeight", &AttachToBoneComponent::gripWeight, "Grip Weight").range(0.0f, 1.0f).speed(0.01f)
             .component();
 
-        TypeBuilder<HandleGoalComponent>("HandleGoal", "Handle Goal")  // T22.3
+        TypeBuilder<HandleGoalComponent>("HandleGoal", "Handle Goal")
             .field("handle", &HandleGoalComponent::handle, "Handle")
                 .tooltip("The bone that comes here: a hand or a foot, with its whole limb. The head looks here instead.")
             .field("character", &HandleGoalComponent::character, "Character")
@@ -1193,7 +1191,7 @@ namespace acheron::world
             .field("blend", &HandleGoalComponent::blend, "Time to Get There (s)").range(0.0f, 5.0f).speed(0.01f)
             .component();
 
-        TypeBuilder<HitVolumeComponent>("HitVolume", "Hit Volume")  // T21.6
+        TypeBuilder<HitVolumeComponent>("HitVolume", "Hit Volume")
             .field("from", &HitVolumeComponent::from, "From (m)").speed(0.01f)
             .field("to", &HitVolumeComponent::to, "To (m)").speed(0.01f)
             .field("radius", &HitVolumeComponent::radius, "Radius (m)").range(0.005f, 10.0f).speed(0.005f)
@@ -1203,7 +1201,7 @@ namespace acheron::world
             .field("hitsGround", &HitVolumeComponent::hitsGround, "Hits the Ground").tooltip("Also tells when it touches the ground: hit(nil, point, \"\", direction).")
             .component();
 
-        TypeBuilder<EquipmentComponent>("Equipment", "Equipment")  // T23.3
+        TypeBuilder<EquipmentComponent>("Equipment", "Equipment")
             .field("hideCovered", &EquipmentComponent::hideCovered, "Hide Covered Skin")
                 .tooltip("What this piece covers of the character's body is not drawn: it costs nothing and cannot come through.")
             .field("depth", &EquipmentComponent::depth, "Depth (m)").range(0.0f, 0.5f).speed(0.002f)
@@ -1212,19 +1210,19 @@ namespace acheron::world
                 .tooltip("A bone group of the skeleton's rig that is hidden as a whole, like the hand in a gauntlet.")
             .component();
 
-        TypeBuilder<HurtBodyComponent>("HurtBody", "Hurt Body")  // T21.6
+        TypeBuilder<HurtBodyComponent>("HurtBody", "Hurt Body")
             .field("enabled", &HurtBodyComponent::enabled, "Enabled")
                 .tooltip("Next to a skinned mesh: hits find the limbs, and the message says which bone. Without it a character is one capsule.")
             .field("inflate", &HurtBodyComponent::inflate, "Inflate (m)").range(0.0f, 0.5f).speed(0.002f)
             .component();
 
-        TypeBuilder<AttributesComponent>("Attributes", "Attributes")  // T21.6
+        TypeBuilder<AttributesComponent>("Attributes", "Attributes")
             .field("list", &AttributesComponent::list, "List")
                 .tooltip("health 100; stamina 60 +20 after 0.8 - name, most, what comes back per second, seconds of rest before it does. Scripts: attribute, changeAttribute, addEffect.")
             .component();
 
         TypeBuilder<AudioSourceComponent>("AudioSource", "Audio Source (3D Spatial)")
-            .field("sound", &AudioSourceComponent::sound, "Sound").asset(AssetKind::Sound).tooltip("T25.6: made in the Sound tab. It says by itself how far it is heard, what loops and where it goes in the mixer. Without one, the clip and the fields below count.")
+            .field("sound", &AudioSourceComponent::sound, "Sound").asset(AssetKind::Sound).tooltip("Made in the Sound tab. It says by itself how far it is heard, what loops and where it goes in the mixer. Without one, the clip and the fields below count.")
             .field("clip", &AudioSourceComponent::clip, "Audio Clip").asset(AssetKind::Audio)
             .field("volume", &AudioSourceComponent::volume, "Volume").range(0.0f, 2.0f).speed(0.01f)
             .field("pitch", &AudioSourceComponent::pitch, "Pitch").range(0.25f, 4.0f).speed(0.01f)
@@ -1258,7 +1256,7 @@ namespace acheron::world
             .field("snapshot", &SoundZoneComponent::snapshot, "Mixer Snapshot").tooltip("Is on while the listener is inside.")
             .component();
 
-        TypeBuilder<WorldMapComponent>("WorldMap", "World Map")  // T26.15
+        TypeBuilder<WorldMapComponent>("WorldMap", "World Map")
             .field("picture", &WorldMapComponent::picture, "Picture").asset(AssetKind::Texture).tooltip("The level from above, north (+z) up. The button below takes it; a drawn one works too.")
             .field("size", &WorldMapComponent::size, "Size (m)").speed(1.0f).tooltip("Around the entity. A height of 0: it is the map at any height; else only within it, for a storey, a house or a cave.")
             .field("enabled", &WorldMapComponent::enabled, "Enabled")
@@ -1269,7 +1267,7 @@ namespace acheron::world
             .field("heightLines", &WorldMapComponent::heightLines, "Picture: Height Lines (m)").range(0.0f, 1000.0f).speed(0.5f).tooltip("One every so many metres is drawn over the ground, every fifth one stronger. 0: none.")
             .component();
 
-        TypeBuilder<MapMarkComponent>("MapMark", "Map Mark")  // T26.15
+        TypeBuilder<MapMarkComponent>("MapMark", "Map Mark")
             .field("label", &MapMarkComponent::label, "Label")
             .field("kind", &MapMarkComponent::kind, "Kind").tooltip("A word such as Goal or Shop: a map can show some kinds only.")
             .field("icon", &MapMarkComponent::icon, "Icon").asset(AssetKind::Texture).tooltip("Without one it is a dot.")
@@ -1331,7 +1329,7 @@ namespace acheron::world
             .field("alwaysLoaded", &WorldPartitionTagComponent::alwaysLoaded, "Always Loaded")
             .component();
 
-        TypeBuilder<WorldCellsComponent>("WorldCells", "World Cells (Large World)")  // T25.4
+        TypeBuilder<WorldCellsComponent>("WorldCells", "World Cells (Large World)")
             .field("cellSize", &WorldCellsComponent::cellSize, "Cell Size (m)").range(8.0f, 1024.0f).speed(1.0f)
             .field("distance", &WorldCellsComponent::distance, "Load Distance (m)").range(8.0f, 4000.0f).speed(1.0f).tooltip("From the player or the camera to the edge of a cell")
             .field("farDistance", &WorldCellsComponent::farDistance, "Far Distance (m)").range(0.0f, 20000.0f).speed(5.0f).tooltip("Up to here the large things of cells that are not loaded are still seen")
@@ -1339,7 +1337,7 @@ namespace acheron::world
             .field("showGrid", &WorldCellsComponent::showGrid, "Show Grid")
             .component();
 
-        TypeBuilder<LevelPartComponent>("LevelPart", "Level Part (Another Level Here)")  // T25.4
+        TypeBuilder<LevelPartComponent>("LevelPart", "Level Part (Another Level Here)")
             .field("level", &LevelPartComponent::level, "Level").tooltip("A level file, like Content/Levels/House.achscene")
             .field("load", &LevelPartComponent::load, "Load").enumNames({ "Near", "Always", "Logic" }).tooltip("Logic: a script says loadLevelPart(part) and unloadLevelPart(part)")
             .field("distance", &LevelPartComponent::distance, "Load Distance (m)").range(0.0f, 4000.0f).speed(1.0f)
@@ -1452,7 +1450,7 @@ namespace acheron::world
         if (!isValid(child) || child == parent) return;
         if (parent && (!isValid(parent) || isAncestor(child, parent))) return;  // no cycles
 
-        if (keepWorld) updateTransforms();  // T25.9: only then; it goes through the whole scene
+        if (keepWorld) updateTransforms();  // only then; it goes through the whole scene
         const Mat4 world = m_registry.get<TransformComponent>(child).world;
 
         auto& h = m_registry.get<HierarchyComponent>(child);
@@ -1497,7 +1495,7 @@ namespace acheron::world
     {
         auto& t = m_registry.get<TransformComponent>(e);
         t.world = t.local() * parentWorld;  // row-vector convention: child first
-        t.worldPosition = parentPosition + parentWorld.transformVectorD(t.position);  // T10.1: exact, in double
+        t.worldPosition = parentPosition + parentWorld.transformVectorD(t.position);  // exact, in double
         t.world = t.world.withTranslation(t.worldPosition.toFloat());
     }
 
@@ -1532,7 +1530,7 @@ namespace acheron::world
             return;
         }
 
-        // T15.1: parts of the tree that don't depend on each other. Long lists of children (a folder of props) are cut into
+        // Parts of the tree that don't depend on each other. Long lists of children (a folder of props) are cut into
         // pieces once their parent is up to date; whatever is small stays whole.
         constexpr usize kPiece = 32;
         constexpr usize kMaxExpanded = 256;     // entities looked at here, before the threads start
@@ -1600,7 +1598,7 @@ namespace acheron::world
     void Scene::tick(f32 dt)
     {
         m_playTime += dt;
-        const bool network = m_localPlayer > 0;  // T25.8: what another computer moves is not turned here as well
+        const bool network = m_localPlayer > 0;  // what another computer moves is not turned here as well
         const auto elsewhere = [&](EntityId e) { return network && m_registry.has<NetworkComponent>(e); };
         m_registry.each<RotatorComponent, TransformComponent>([&](EntityId e, RotatorComponent& r, TransformComponent& t) {
             if (elsewhere(e)) return;
@@ -1622,10 +1620,10 @@ namespace acheron::world
         if (assets && assets->classes)
         {
             const auto* i = m_registry.tryGet<entity::ClassInstanceComponent>(e);
-            if (i && (i->resolved || !i->missing.isNull())) return assets->classes->save(*this, e);  // T21.1
+            if (i && (i->resolved || !i->missing.isNull())) return assets->classes->save(*this, e);
         }
         JsonValue::Object obj;
-        if (const auto* i = m_registry.tryGet<entity::ClassInstanceComponent>(e); i && !i->node.empty()) obj["id"] = i->node;  // T21.2: a new part of a class being edited
+        if (const auto* i = m_registry.tryGet<entity::ClassInstanceComponent>(e); i && !i->node.empty()) obj["id"] = i->node;  // a new part of a class being edited
         obj["uuid"] = uuidToString(m_registry.get<IdComponent>(e).uuid);
         obj["name"] = m_registry.get<NameComponent>(e).name;
 
@@ -1649,7 +1647,7 @@ namespace acheron::world
     EntityId Scene::deserializeEntity(const JsonValue& json, EntityId parent, const AssetResolver* assets, bool freshUuids)
     {
         if (!freshUuids || m_renamed) return deserializeTree(json, parent, assets, freshUuids);
-        // T21.1: a copy: references inside of the tree point to the copies.
+        // A copy: references inside of the tree point to the copies.
         std::unordered_map<u64, u64> renamed;
         m_renamed = &renamed;
         const EntityId e = deserializeTree(json, parent, assets, true);
@@ -1694,7 +1692,7 @@ namespace acheron::world
     JsonValue::Object Scene::serializeDocument(const AssetResolver* assets, JobSystem* jobs) const
     {
         std::vector<EntityId> all;
-        for (EntityId r : m_rootOrder) if (isValid(r) && !m_registry.has<StreamedComponent>(r) && !m_registry.has<PieceComponent>(r)) all.push_back(r);  // T25.4: pieces are saved by LevelStream, T25.9: broken ones are made again
+        for (EntityId r : m_rootOrder) if (isValid(r) && !m_registry.has<StreamedComponent>(r) && !m_registry.has<PieceComponent>(r)) all.push_back(r);  // pieces are saved by LevelStream, broken ones are made again
         JsonValue::Array roots(all.size());
         const auto some = [&](usize begin, usize end) { for (usize i = begin; i < end; ++i) roots[i] = serializeEntity(all[i], assets); };
         if (jobs) jobs->parallelFor(all.size(), 64, some);

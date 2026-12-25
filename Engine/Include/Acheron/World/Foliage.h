@@ -31,7 +31,7 @@ namespace acheron::world
     // Rebuilds scatter transforms for any dirty FoliageComponent in `scene`.
     void updateSceneFoliage(Scene& scene);
 
-    // T25.3: plants and props placed by hand. A stroke of the brush puts new ones within `radius` of `at`, at least `spacing` from
+    // Plants and props placed by hand. A stroke of the brush puts new ones within `radius` of `at`, at least `spacing` from
     // each other, on the surfaces of `rays`; or takes away those within. storePlants() writes them into the component for saving.
     struct PlantBrush { DVec3 at{}; Vec3 normal{ 0, 1, 0 }; f32 radius{ 3.0f }, spacing{ 1.5f }; u32 tries{ 12 }; bool erase{ false }; };
     u32 paintPlants(FoliageComponent& fc, const SurfaceRays* rays, const PlantBrush& brush, u32& chance);  // how many came or went

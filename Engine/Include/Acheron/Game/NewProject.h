@@ -1,5 +1,5 @@
 #pragma once
-// Making a project of its own (T25.10): a folder that holds the content of one game. The Studio opens it with --project <folder>.
+// Making a project of its own: a folder that holds the content of one game. The Studio opens it with --project <folder>.
 // A starting point is a folder of Templates/ with a Template.json, so a studio can add its own:
 //   { "format": "AcheronTemplate", "name": "Third Person", "description": "...", "order": 1, "start": "Content/Scenes/Start.achscene",
 //     "hud": "Hud", "takes": [ "Content/Interface", "Content/Classes/Library", { "from": "Content/Scenes/SideView.achscene", "to": "Content/Scenes/Start.achscene" } ] }

@@ -14,7 +14,7 @@
 
 static const float kPi = 3.14159265;
 
-static const uint kRtMaskShadow = 2u;  // T26.8: things that cast no shadow are not in it
+static const uint kRtMaskShadow = 2u;  // things that cast no shadow are not in it
 
 bool TraceShadowRay(RaytracingAccelerationStructure tlas, float3 origin, float3 dir, float tMax)
 {
@@ -29,7 +29,7 @@ bool TraceShadowRay(RaytracingAccelerationStructure tlas, float3 origin, float3 
     return q.CommittedStatus() == COMMITTED_NOTHING;
 }
 
-// T9.7: irradiance from the light grid at a ray hit: 8 stratified candidates resampled to one light, one shadow
+// Irradiance from the light grid at a ray hit: 8 stratified candidates resampled to one light, one shadow
 // ray. Unbiased over frames, and the cost does not depend on the number of lights.
 float3 GridLightAtHit(RaytracingAccelerationStructure tlas, float3 P, float3 n, uint rng)
 {
@@ -192,7 +192,7 @@ float3 ShadeRayHit(RaytracingAccelerationStructure tlas, uint instanceId, uint p
     return ShadeHit(tlas, instanceId, primIdx, bary, frontFace, rayOrigin, rayDir, hitT, 0.0, false, 0.72, 0.0);
 }
 
-// T9.8: a surface seen in a reflection. Metals there get a diffuse stand-in for what they reflect themselves.
+// A surface seen in a reflection. Metals there get a diffuse stand-in for what they reflect themselves.
 float3 ShadeReflectionHit(RaytracingAccelerationStructure tlas, uint instanceId, uint primIdx, float2 bary, bool frontFace, float3 rayOrigin, float3 rayDir, float hitT, float2 emitterScale)
 {
     return ShadeHit(tlas, instanceId, primIdx, bary, frontFace, rayOrigin, rayDir, hitT, 0.5, true, 1.0, emitterScale);

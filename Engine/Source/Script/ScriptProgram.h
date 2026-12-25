@@ -1,5 +1,5 @@
 #pragma once
-// Bytecode of AcheronScript (T21.3): a register machine, 8 bytes per instruction.
+// Bytecode of AcheronScript: a register machine, 8 bytes per instruction.
 //
 // A program belongs to one entity class (or to one script of a ScriptComponent). The scripts of the class and of its parent
 // classes are its layers, compiled together: one set of variables, functions of a later layer replace those of an earlier one,
@@ -92,7 +92,7 @@ namespace acheron::script
         mutable std::set<u64> told;  // errors are logged once per line
     };
 
-    // T21.7: the same for programs in which a saved handler can go on.
+    // The same for programs in which a saved handler can go on.
     [[nodiscard]] u64 programHash(const Program& p);
 
     struct ScriptSource { std::string path; const std::string* text{ nullptr }; };

@@ -1,5 +1,5 @@
-// The "Interface" tab (T24.4): the widgets as a tree, the interface as it will look with handles to move and resize, and the
-// properties of what is selected. "Try It" gives it the mouse and the keyboard. Docs/Gameplay/Phase24.md, section T24.4.
+// The "Interface" tab: the widgets as a tree, the interface as it will look with handles to move and resize, and the
+// properties of what is selected. "Try It" gives it the mouse and the keyboard.
 #include "EditorApp.h"
 #include "GraphCanvas.h"
 #include <Acheron/Core/JsonWriter.h>
@@ -211,7 +211,7 @@ namespace acheron::editor
     bool EditorApp::interfaceHasKeys() const { return m_bottomTab == kInterfaceTab && m_interfaceEdit && m_interfaceEdit->hasKeys; }
     bool EditorApp::interfaceIsLarge() const { return m_bottomTab == kInterfaceTab && m_interfaceEdit && m_interfaceEdit->large && !m_interfaceEdit->open.empty(); }
 
-    // T26.9: what the preview shows is drawn like in the game.
+    // What the preview shows is drawn like in the game.
     void EditorApp::interfaceWishes(std::vector<render::ThingWish>& things, std::vector<u64>& seen)
     {
         if (m_bottomTab != kInterfaceTab || !m_interfaceEdit) return;
@@ -272,7 +272,7 @@ namespace acheron::editor
         });
         std::sort(e.entities.begin(), e.entities.end());
         e.textures.clear();
-        e.things.clear();  // T26.9
+        e.things.clear();
         for (const u64 id : m_assets->entityClasses()) e.things.push_back(m_assets->pathOf(id));
         for (const u64 id : m_assets->meshes()) if (const std::string p = m_assets->pathOf(id); !p.starts_with("generated://")) e.things.push_back(p);
         for (const std::string& n : e.entities) e.things.push_back("entity:" + n);
@@ -1024,7 +1024,7 @@ namespace acheron::editor
                 m_ui.tooltip("Of the style sheet. Without one: the style with the name of its kind.");
                 f32 opacity = w.opacity;
                 if (m_ui.sliderFloat("Opacity", opacity, 0, 1, 2)) set("opacity", JsonValue(opacity));
-                if (w.kind == Kind::Map) { u32 c = achui::parseColor(w.raw["unseen"], ui::rgba(18, 20, 24, 255)); if (editUiColor("The Unknown", c)) set("unseen", achui::colorJson(c)); }  // T26.15
+                if (w.kind == Kind::Map) { u32 c = achui::parseColor(w.raw["unseen"], ui::rgba(18, 20, 24, 255)); if (editUiColor("The Unknown", c)) set("unseen", achui::colorJson(c)); }
                 if (w.kind == Kind::Image) { u32 tint = achui::parseColor(w.raw["tint"], 0xFFFFFFFFu); if (editUiColor("Tint", tint)) set("tint", achui::colorJson(tint)); }
                 if (const achui::Style* now = f.preview.styleOf(id))
                 {

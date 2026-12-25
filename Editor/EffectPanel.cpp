@@ -1,5 +1,5 @@
-// The "Effect" tab (T25.5): particle effects made of layers, layers made of blocks. What is changed is seen at once on every entity
-// of the scene that plays the effect. Docs/Gameplay/Phase25.md, section T25.5.
+// The "Effect" tab: particle effects made of layers, layers made of blocks. What is changed is seen at once on every entity
+// of the scene that plays the effect.
 #include "EditorApp.h"
 #include "GraphCanvas.h"
 #include <Acheron/VFX/Effect.h>
@@ -113,74 +113,6 @@ namespace acheron::editor
         m_scene.updateTransforms();
         select(e);
         return e;
-    }
-
-    // The four samples, each `count` times, without files. By hand: the same with GPU Particle Emitters, to compare what they cost.
-    void EditorApp::createEffectsDemoScene(u32 count, bool byHand)
-    {
-        using namespace world;
-        m_scene.clear();
-        m_selected = ecs::kNullEntity;
-        ecs::Registry& reg = m_scene.registry();
-        reg.emplace<EnvironmentComponent>(m_scene.createEntity("Environment"));
-        const ecs::EntityId sun = createLight(LightType::Directional);
-        m_scene.transform(sun).rotation = Quat::fromEulerDegrees({ 12.0f, -50.0f, 0.0f });
-        const ecs::EntityId floor = createPrimitive("Floor", m_assets->cube, 0, ecs::kNullEntity);
-        m_scene.transform(floor).position = { 0, -0.5, 0 };
-        m_scene.transform(floor).scale = { 60.0f, 1.0f, 60.0f };
-        reg.emplace<ColliderComponent>(floor);
-        for (u32 i = 0; i < 4; ++i)
-        {
-            Effect fx = sampleEffect(kSamples[i]);
-            if (!fx.loops) { fx.loops = true; fx.duration = 1.4f; }
-            const std::string path = std::format("demo://{}", kSamples[i]);
-            const u64 id = m_assets->addEffect(path, {});
-            std::string error;
-            if (!updateEffectAsset(*m_assets, id, writeEffect(fx), error)) ACH_LOG_WARN("Effects", "{}", error);
-            for (u32 n = 0; n < count; ++n)
-            {
-                const DVec3 at{ -4.5 + 3.0 * i, i >= 2 ? 0.9 : 0.0, 3.0 * n };
-                const ecs::EntityId e = m_scene.createEntity(kSamples[i]);
-                m_scene.transform(e).position = at;
-                if (!byHand) { reg.emplace<EffectComponent>(e).effect.id = id; continue; }
-                const ParameterOf usual = [&](const std::string& name) { const Parameter* p = fx.parameter(name); return p ? p->value : same(1); };
-                for (const Layer& l : fx.layers)
-                {
-                    const ecs::EntityId part = m_scene.createEntity(std::format("{}{} {}", kSamples[i], n, l.name), e);
-                    i32 next = -1;
-                    ParticleEmitterComponent p = lowerLayer(fx, l, m_assets.get(), next);
-                    if (next >= 0) p.eventTargetEntity = std::format("{}{} {}", kSamples[i], n, fx.layers[static_cast<usize>(next)].name);
-                    const auto of = [&](const char* block, const char* field, f32 t, f32 otherwise) {
-                        const Block* b = l.find(block);
-                        if (!b) return Vec4(otherwise);
-                        const Value& v = (*b)[field];
-                        const Vec4 k = v.kind == ValueKind::Parameter ? usual(v.text) : same(1);
-                        const Vec4 x = v.kind == ValueKind::Curve ? v.at(t) : v.kind == ValueKind::Random ? (t < 0.5f ? v.a : v.b) : v.a;
-                        return Vec4(x.x * k.x, x.y * k.y, x.z * k.z, 1.0f); };
-                    p.emissionRate = of("rate", "perSecond", 0, 0).x + of("burst", "count", 0, 0).x / fx.duration;
-                    p.lifetimeMin = of("life", "seconds", 0, 1).x; p.lifetimeMax = of("life", "seconds", 1, 1).x;
-                    p.speedMin = of("cone", "speed", 0, 0).x + of("outward", "speed", 0, 0).x; p.speedMax = of("cone", "speed", 1, 0).x + of("outward", "speed", 1, 0).x;
-                    p.spreadDegrees = l.find("outward") ? 180.0f : of("cone", "angle", 0, 0).x;
-                    p.gravity = of("gravity", "pull", 0, 0).xyz() + of("force", "push", 0, 0).xyz();
-                    p.drag = of("drag", "amount", 0, 0).x;
-                    p.curlNoiseStrength = of("noise", "strength", 0, 0).x; p.curlFrequency = of("noise", "detail", 0, 0).x;
-                    const f32 size = 0.5f * (of("size", "metres", 0, 0.1f).x + of("size", "metres", 1, 0.1f).x);
-                    p.sizeStart = size * of("grow", "times", 0, 1).x; p.sizeEnd = size * of("grow", "times", 1, 1).x;
-                    p.colorStart = of("colour", "is", 0, 1).xyz(); p.colorEnd = of("colour", "is", 1, 1).xyz();
-                    p.emissiveIntensity = of("brightness", "is", 0.5f, 1).x;
-                    p.opacity = std::clamp(of("opacity", "is", 0.4f, 1).x, 0.0f, 1.0f);
-                    p.shapeRadius = (std::max)(of("disc", "radius", 0, 0.01f).x, of("sphere", "radius", 0, 0.01f).x);
-                    p.vortexStrength = of("vortex", "swirl", 0, 0).x; p.vortexPull = of("vortex", "pull", 0, 0).x;
-                    p.prewarmSeconds = fx.prewarm;
-                    reg.emplace<ParticleEmitterComponent>(part) = p;
-                }
-            }
-        }
-        EditorCamera& c = m_viewports[0].camera;
-        c.position = { 0, 1.8, -7.5 };
-        c.yaw = 0.0f;
-        c.pitch = -0.04f;
-        m_scene.updateTransforms();
     }
 
     // The effect of an entity: its parameters, as this one has them.
@@ -337,7 +269,7 @@ namespace acheron::editor
         m_ui.tooltip("Farther from the camera nothing new appears. 0: everywhere.");
         m_ui.spacing();
         m_ui.textDim("Gamepads Feel It");
-        m_ui.tooltip("T26.13: when it begins, and at each round of one that loops. Scripts can do it too: vibrate(low, high, seconds, radius).");
+        m_ui.tooltip("When it begins, and at each round of one that loops. Scripts can do it too: vibrate(low, high, seconds, radius).");
         changed = m_ui.dragFloat("Heavy Motor", f.doc.feltLow, 0.01f, 0, 1, "{:.2f}") || changed;
         changed = m_ui.dragFloat("Light Motor", f.doc.feltHigh, 0.01f, 0, 1, "{:.2f}") || changed;
         if (f.doc.feltLow > 0.0f || f.doc.feltHigh > 0.0f)

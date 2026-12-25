@@ -1,5 +1,5 @@
-// T26.1: kinds of weather in the Inspector. They lie in Content/Weather; what is changed is seen at once in the scene that has the
-// kind. Docs/Gameplay/Phase26.md.
+// Kinds of weather in the Inspector. They lie in Content/Weather; what is changed is seen at once in the scene that has the
+// kind.
 #include "EditorApp.h"
 #include "GraphCanvas.h"
 #include <Acheron/World/Scene.h>

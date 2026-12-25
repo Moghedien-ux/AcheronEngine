@@ -1,9 +1,9 @@
 #ifndef ACHERON_WORLD_FUR_SHADING_HLSLI
 #define ACHERON_WORLD_FUR_SHADING_HLSLI
-// T13.3: light on one pixel of fur, in the material resolve (Meshlet.hlsl). Every light is shadowed by the scene (virtual
+// Light on one pixel of fur, in the material resolve (Meshlet.hlsl). Every light is shadowed by the scene (virtual
 // shadow maps, which hold the skin) and by the fur itself (FurBetween). Needs Shading.hlsli, Fur.hlsli and Hair.hlsli.
 
-static float s_CoatDepth = -1.0;     // T13.8: a coat has no density volume; hair above this place, straight up
+static float s_CoatDepth = -1.0;     // a coat has no density volume; hair above this place, straight up
 
 float FurOnWay(FurView f, float3 p, float3 l, float3 n, float reach, uint steps, float noise)
 {
@@ -87,7 +87,7 @@ float3 ShadeFur(FurView f, FurCurve c, float t, float3 p, float2 pixel, float3 c
     return light;
 }
 
-// T13.8: one pixel of a coat. v: the corners in the mesh, rest: the same in the pool, l: weights. False: skin shows here.
+// One pixel of a coat. v: the corners in the mesh, rest: the same in the pool, l: weights. False: skin shows here.
 bool ShadeCoat(FurView f, uint3 v, uint3 rest, float3 l, float3 p, float3 n, float3 tangent, float2 pixel, uint seed,
                out float3 lit, out float3 color, out FurCurve curve, out float t)
 {

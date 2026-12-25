@@ -19,7 +19,7 @@ namespace acheron::content
         u32 uploadMBPerFrame{ 48 };    // copy-queue upload limit per frame
         i32 mipBias{ 0 };              // > 0 requests coarser mips
         u32 keepFrames{ 90 };          // a finer mip stays wanted this many frames after its last request
-        bool tiles{ true };            // T10.7: very large textures stream single 64 KiB tiles instead of whole mips
+        bool tiles{ true };            // very large textures stream single 64 KiB tiles instead of whole mips
     };
 
     struct StreamingStats
@@ -30,14 +30,14 @@ namespace acheron::content
         u64 mipsLoaded{ 0 }, mipsEvicted{ 0 }, bytesUploaded{ 0 };
         u64 lastActivityFrame{ 0 };    // last frame a mip or tile finished loading or was evicted
         u64 peakResidentBytes{ 0 };    // tiles still being unmapped included
-        // T10.7: textures that stream tiles
+        // Textures that stream tiles
         u32 tiledTextures{ 0 }, tiles{ 0 }, tilesResident{ 0 };
         u32 tilesWanted{ 0 };          // named by the latest feedback, coarser tiles above them included
         u32 tilesMissing{ 0 };         // of those, not resident yet
         u32 tilesInFlight{ 0 };
         u64 tilesLoaded{ 0 }, tilesEvicted{ 0 };
         f32 tileCpuMs{ 0.0f }, tileCpuMaxMs{ 0.0f };  // CPU time per frame: average, worst
-        LatencyHistogram tileLatency;  // T15.2: from the first frame that asks for a tile until it can be sampled
+        LatencyHistogram tileLatency;  // from the first frame that asks for a tile until it can be sampled
     };
 
     // ---------------------------------------------------------------------------------
@@ -55,7 +55,7 @@ namespace acheron::content
     //  * A VRAM budget is enforced by evicting the finest mips that are no longer wanted,
     //    least recently requested first. Eviction raises the clamp first and unmaps the
     //    tiles once every frame that could still sample them has finished.
-    //  * T10.7, very large textures (cooked as tiles, see wantsTiledLayout): the same tail stays resident, but every
+    //  *, very large textures (cooked as tiles, see wantsTiledLayout): the same tail stays resident, but every
     //    finer 64 KiB tile streams on its own. Feedback is one entry per mip-0 tile ("cell") holding the finest mip
     //    seen there; the clamp is one byte per cell. A tile wants every coarser tile above it, so the clamp of a cell
     //    says that it is resident down to that mip. Shaders look the clamp up over the whole filter footprint.
@@ -78,7 +78,7 @@ namespace acheron::content
         [[nodiscard]] u32 width(u32 slot) const noexcept { return slot < m_textures.size() ? m_textures[slot].header.width : 0; }
         [[nodiscard]] u32 height(u32 slot) const noexcept { return slot < m_textures.size() ? m_textures[slot].header.height : 0; }
         [[nodiscard]] i32 residentMip(u32 slot) const noexcept;  // -1 while nothing is resident
-        // Keeps `mip` and coarser wanted without feedback (T10.6 impostor bakes); kCookedMaxMips releases it.
+        // Keeps `mip` and coarser wanted without feedback (impostor bakes); kCookedMaxMips releases it.
         void pinMip(u32 slot, u32 mip) noexcept { if (slot < m_textures.size()) m_textures[slot].pinned = mip; }
         [[nodiscard]] u32 slotCount() const noexcept { return static_cast<u32>(m_textures.size()); }
 
@@ -151,7 +151,7 @@ namespace acheron::content
             u32 slot{ 0 }, mip{ 0 };
             std::vector<TileRef> tiles;
         };
-        // ---- T10.7: tiles --------------------------------------------------------------
+        // ---- Tiles --------------------------------------------------------------
         enum class TileState : u8 { Absent, Loading, Uploading, Resident, Evicting };
         struct Tile
         {
@@ -229,9 +229,9 @@ namespace acheron::content
         void updateWanted();
         void processEvictions(bool force);
         bool evictOne(u32 exceptSlot);
-        bool evictFinest();                       // T15.5: the largest mip in the pool, wanted or not
+        bool evictFinest();                       // the largest mip in the pool, wanted or not
         void evictTile(u32 set, u32 tile);
-        // T15.5: bytes the resident mips may use: the setting, or less when the pool's share of the video memory is smaller.
+        // Bytes the resident mips may use: the setting, or less when the pool's share of the video memory is smaller.
         [[nodiscard]] u64 budgetBytes() const;
         [[nodiscard]] u64 maxPoolHeaps() const;
         void reportMemory();

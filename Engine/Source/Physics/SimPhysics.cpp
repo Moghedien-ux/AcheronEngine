@@ -37,13 +37,13 @@ namespace acheron::physics
         if (scene.physicsWorld() != m_world) scene.physicsWorld() = m_world;
         World& w = *m_world;
         w.sync(scene, all);
-        w.water.update(scene, scene.playTime());  // T25.2
+        w.water.update(scene, scene.playTime());
         applyZones(scene, all);
-        if (input)  // T25.2: the player at the wheel
+        if (input)  // the player at the wheel
             scene.registry().each<VehicleComponent>([&](ecs::EntityId e, VehicleComponent& v) {
                 if (!v.player) return;
                 const platform::InputState* mine = input;
-                if (input->players)  // T25.7: of the one who sits in it
+                if (input->players)  // of the one who sits in it
                     scene.registry().each<CharacterControllerComponent>([&](ecs::EntityId who, const CharacterControllerComponent& cc) { if (cc.seated && scene.isAncestor(e, who)) mine = input->of(cc.player); });
                 if (!mine) return;
                 const Vec2 way = mine->actions().value(*mine, "Move");
@@ -54,8 +54,8 @@ namespace acheron::physics
                 v.handBrake = mine->named("Jump", false) ? 1.0f : 0.0f;
             });
 
-        // T25.1: a step for every frame, two or more when a frame is longer than 1/48 s. In fixed steps bodies stood still in more than half
-        // of the frames at 144 fps, as characters did (T16.2). What a frame costs stays the same: the solver takes small steps of 1/240 s.
+        // A step for every frame, two or more when a frame is longer than 1/48 s. In fixed steps bodies stood still in more than half
+        // of the frames at 144 fps, as characters did. What a frame costs stays the same: the solver takes small steps of 1/240 s.
         const u32 steps = all > 1e-5f ? (std::max)(static_cast<u32>(std::ceil(all * 60.0f - 0.25f)), 1u) : 0;
         for (u32 i = 0; i < steps; ++i) w.step(scene, all / static_cast<f32>(steps), gravity, m_jobs, m_events, m_broken, m_stats);
         if (steps)
@@ -70,7 +70,7 @@ namespace acheron::physics
         m_stats.rigidBodies = static_cast<u32>(std::count_if(w.bodies.begin(), w.bodies.end(), [](const Body& b) { return static_cast<bool>(b.entity); }));
         m_stats.joints      = w.joints();
 
-        // T16.2: characters move every frame, in steps of 1/60 s at most.
+        // Characters move every frame, in steps of 1/60 s at most.
         const u32 n = static_cast<u32>(std::ceil(all * 60.0f - 1e-3f));
         for (u32 i = 0; i < n; ++i) stepCharacters(scene, all / static_cast<f32>(n), input, cameraForward);
         separateCharacters(scene);
@@ -78,7 +78,7 @@ namespace acheron::physics
         m_stats.milliseconds = std::chrono::duration<f32, std::milli>(std::chrono::steady_clock::now() - began).count();
     }
 
-    // T25.1: wind, pull and whirl in trigger volumes.
+    // Wind, pull and whirl in trigger volumes.
     void SimPhysics::applyZones(Scene& scene, f32 dt)
     {
         if (dt <= 0.0f) return;
@@ -160,9 +160,9 @@ namespace acheron::physics
 
         if (!only) m_stats.characterControllers = 0;
         const auto stepOne = [&](ecs::EntityId e, CharacterControllerComponent& cc, TransformComponent& tr) {
-            if (!only && scene.localPlayer() >= 0 && reg.has<NetworkComponent>(e)) return;  // T25.8: moveCharacter() or the network moves it
+            if (!only && scene.localPlayer() >= 0 && reg.has<NetworkComponent>(e)) return;  // moveCharacter() or the network moves it
             ++m_stats.characterControllers;
-            if (cc.down > 0.0f || cc.carried > 0.0f)  // T23.4: its body falls or lies; T26.4: a bent move. Asked for anew every frame
+            if (cc.down > 0.0f || cc.carried > 0.0f)  // its body falls or lies; a bent move. Asked for anew every frame
             {
                 cc.down    -= fixedDt;
                 cc.carried -= fixedDt;
@@ -171,19 +171,19 @@ namespace acheron::physics
                 return;
             }
 
-            if (cc.seated)  // T25.2
+            if (cc.seated)
             {
                 cc.velocity = cc.aiMove = {}; cc.rootMotionMove = {}; cc.rootMotionYaw = 0.0f; cc.dashLeft = 0.0f; cc.aiJump = cc.grounded = cc.swimming = false;
                 cc.ground = ecs::kNullEntity;
                 return;
             }
 
-            const platform::InputState* input = everybody ? everybody->of(cc.player) : nullptr;  // T25.7
+            const platform::InputState* input = everybody ? everybody->of(cc.player) : nullptr;
             const Vec3 cameraForward = everybody ? everybody->forwardOf(cc.player, firstForward) : firstForward;
             const DVec3 began = tr.position;
             cc.through = (std::max)(cc.through - fixedDt, 0.0f);
 
-            // T21.5: what it stands on takes it along: platforms, lifts, turntables.
+            // What it stands on takes it along: platforms, lifts, turntables.
             if (scene.isValid(cc.ground) && cc.ground != e && reg.has<ColliderComponent>(cc.ground))
             {
                 DVec3 at{}; Quat turned{}; Vec3 scale{};
@@ -201,7 +201,7 @@ namespace acheron::physics
             const f32 minGroundY = std::cos(std::clamp(cc.slopeLimitDegrees, 5.0f, 85.0f) * kDegToRad);
 
             // Player WASD + Sprint + Space jump input
-            if (cc.hold > 0.0f) { cc.hold -= fixedDt; return; }  // T21.6: hit stop
+            if (cc.hold > 0.0f) { cc.hold -= fixedDt; return; }  // hit stop
             Vec3 wishDir{ 0, 0, 0 };
             f32 speed = cc.moveSpeed;
             if (cc.enablePlayerInput && input && !cc.rooted)
@@ -210,9 +210,9 @@ namespace acheron::physics
                 if (fwd.lengthSq() < 1e-4f) fwd = { 0, 0, 1 };
                 fwd = fwd.normalized();
                 const Vec3 right = Vec3::cross({ 0, 1, 0 }, fwd).normalized();
-                const Vec2 way = input->actions().value(*input, "Move");  // T21.7: keys, or the stick as far as it is pushed
+                const Vec2 way = input->actions().value(*input, "Move");  // keys, or the stick as far as it is pushed
                 wishDir = fwd * way.y + right * way.x;
-                if (cc.plane == MotionPlane::AcrossX) wishDir.z = 0.0f;  // T25.7
+                if (cc.plane == MotionPlane::AcrossX) wishDir.z = 0.0f;
                 if (cc.plane == MotionPlane::AcrossZ) wishDir.x = 0.0f;
                 speed  *= (std::min)(wishDir.length(), 1.0f);
                 if (input->named("Sprint", false)) speed *= cc.sprintMultiplier;
@@ -224,7 +224,7 @@ namespace acheron::physics
                     if (cc.turnSpeedDegrees <= 0.0f && !cc.facing && cc.led <= 0.0f) tr.rotation = Quat::fromAxisAngle({ 0, 1, 0 }, cc.yaw);
                 }
                 const bool jumps = (cc.grounded || cc.coyoteTimer > 0.0f) && input->named("Jump", true);
-                if (jumps && cc.onPlatform && way.y < -0.5f) { cc.through = 0.25f; cc.grounded = false; }  // T25.7: down through it
+                if (jumps && cc.onPlatform && way.y < -0.5f) { cc.through = 0.25f; cc.grounded = false; }  // down through it
                 else if (jumps)
                 {
                     cc.velocity.y  = cc.jumpSpeed;
@@ -233,7 +233,7 @@ namespace acheron::physics
                 }
             }
 
-            // T16.2: movement asked for by code
+            // Movement asked for by code
             if (wishDir.lengthSq() < 1e-4f && cc.aiMove.lengthSq() > 1e-4f && !cc.rooted)
             {
                 speed   = cc.aiMove.length();
@@ -248,14 +248,14 @@ namespace acheron::physics
             }
             cc.aiJump = false;
 
-            // T25.2: swimming: carried with its chest at the surface, and along with the current.
+            // swimming: carried with its chest at the surface, and along with the current.
             WaterPoint sea{};
             if (w.water.any() && tr.position.y < w.water.highest() + 0.5) sea = w.water.sample(tr.position + DVec3{ 0, cc.height * 0.7, 0 });
             cc.inWater  = sea.wet ? std::clamp(sea.level - static_cast<f32>(tr.position.y), 0.0f, cc.height) : 0.0f;
             cc.swimming = cc.swims && cc.inWater > cc.height * (cc.swimming ? 0.62f : 0.75f) && (!cc.grounded || cc.inWater > cc.height * 0.75f);
             if (cc.swimming) speed *= cc.swimSpeed;
 
-            // T26.11: clips that follow or lead it ask for this
+            // Clips that follow or lead it ask for this
             {
                 const Vec3 ahead = tr.rotation.rotate({ 0, 0, 1 });
                 const f32 now = std::atan2(ahead.x, ahead.z);
@@ -266,9 +266,9 @@ namespace acheron::physics
             const bool led = cc.led > 0.0f && !cc.swimming && cc.dashLeft <= 0.0f;
             cc.led -= fixedDt;
 
-            // T16.2: a body that has to turn first runs the way it faces, and slower while it faces away. Fast ones turn slower.
+            // A body that has to turn first runs the way it faces, and slower while it faces away. Fast ones turn slower.
             if (led) {}
-            else if (cc.facing)  // T21.6: it keeps looking at something and walks where it likes
+            else if (cc.facing)  // it keeps looking at something and walks where it likes
             {
                 const Vec3 ahead = tr.rotation.rotate({ 0, 0, 1 });
                 const f32 now = std::atan2(ahead.x, ahead.z), most = (cc.turnSpeedDegrees > 0.0f ? cc.turnSpeedDegrees : 720.0f) * kDegToRad * fixedDt;
@@ -301,7 +301,7 @@ namespace acheron::physics
                 tr.position += DVec3(Vec3{ sea.flow.x, 0.0f, sea.flow.z } * fixedDt);
             }
             else cc.velocity.y += cc.gravity * fixedDt;
-            if (cc.dashLeft > 0.0f)  // T21.6: twice the average speed at first, none at the end
+            if (cc.dashLeft > 0.0f)  // twice the average speed at first, none at the end
             {
                 const f32 share = (std::min)(cc.dashLeft, fixedDt), mean = (cc.dashLeft - 0.5f * share) / (std::max)(cc.dashSeconds, 1e-3f);
                 const Vec3 pace = cc.dash * (2.0f * mean * share / ((std::max)(cc.dashSeconds, 1e-3f) * fixedDt));
@@ -322,7 +322,7 @@ namespace acheron::physics
             const f32 capHalfH = (std::max)(0.05f, cc.height * 0.5f - cc.radius);
             cc.grounded = cc.onPlatform = false;
             cc.groundNormal = { 0, 1, 0 };
-            if (cc.plane != MotionPlane::Free)  // T25.7
+            if (cc.plane != MotionPlane::Free)
             {
                 const bool x = cc.plane == MotionPlane::AcrossX;
                 (x ? tr.position.z : tr.position.x) = x ? began.z : began.x;
@@ -431,7 +431,7 @@ namespace acheron::physics
                 }
             }
 
-            for (const world::Scene::Trunk& k : scene.trunks())  // T16.2: trees
+            for (const world::Scene::Trunk& k : scene.trunks())  // trees
             {
                 const Vec3 d = (tr.position - k.base).toFloat();
                 const f32 away = std::sqrt(d.x * d.x + d.z * d.z), touch = k.radius + cc.radius;
@@ -443,7 +443,7 @@ namespace acheron::physics
 
             if (cc.plane != MotionPlane::Free) (cc.plane == MotionPlane::AcrossX ? tr.position.z : tr.position.x) = cc.plane == MotionPlane::AcrossX ? began.z : began.x;
 
-            // T16.2: downhill and down steps the feet stay on the ground instead of falling from edge to edge.
+            // Downhill and down steps the feet stay on the ground instead of falling from edge to edge.
             if (stood && !cc.grounded && cc.velocity.y <= 0.0f && cc.through <= 0.0f)
             {
                 f32 below = -1e9f;
@@ -487,11 +487,11 @@ namespace acheron::physics
         else reg.each<CharacterControllerComponent, TransformComponent>(stepOne);
     }
 
-    // T21.6: characters do not walk through each other. Each gives way by half; who hangs on something (a rider) does not count.
+    // Characters do not walk through each other. Each gives way by half; who hangs on something (a rider) does not count.
     void SimPhysics::separateCharacters(Scene& scene)
     {
         struct Body { CharacterControllerComponent* cc; TransformComponent* tr; bool stays; };
-        const bool network = scene.localPlayer() > 0;  // T25.8: somebody else says where these are
+        const bool network = scene.localPlayer() > 0;  // somebody else says where these are
         static thread_local std::vector<Body> bodies;
         bodies.clear();
         scene.registry().each<CharacterControllerComponent, TransformComponent>([&](ecs::EntityId e, CharacterControllerComponent& cc, TransformComponent& tr) {
@@ -509,7 +509,7 @@ namespace acheron::physics
                 if (away >= touch || d.y > a.cc->height || -d.y > b.cc->height) continue;
                 const Vec3 n = away > 1e-4f ? Vec3{ d.x / away, 0.0f, d.z / away } : Vec3{ 1, 0, 0 };
                 const Vec3 half = n * ((touch - away) * 0.5f);
-                const auto kept = [&](MotionPlane p) { return DVec3(p == MotionPlane::AcrossX ? Vec3{ half.x, 0, 0 } : p == MotionPlane::AcrossZ ? Vec3{ 0, 0, half.z } : half); };  // T25.7
+                const auto kept = [&](MotionPlane p) { return DVec3(p == MotionPlane::AcrossX ? Vec3{ half.x, 0, 0 } : p == MotionPlane::AcrossZ ? Vec3{ 0, 0, half.z } : half); };
                 if (!a.stays) a.tr->position -= kept(a.cc->plane);
                 if (!b.stays) b.tr->position += kept(b.cc->plane);
             }
@@ -584,9 +584,9 @@ namespace acheron::physics
             {
                 m_scene.registry().each<ColliderComponent, TransformComponent>([&](ecs::EntityId e, const ColliderComponent& c, const TransformComponent& tr) {
                     if (!wanted(e, c.layer, c.isTrigger)) return;
-                    if (const auto* b = m_scene.registry().tryGet<BreakableComponent>(e); b && b->opened) return;  // T25.9
+                    if (const auto* b = m_scene.registry().tryGet<BreakableComponent>(e); b && b->opened) return;
                     const bool plain = c.shape != ColliderShape::Hull && c.shape != ColliderShape::Mesh, child = static_cast<bool>(m_scene.parentOf(e));
-                    if (!child && plain)  // T24.2: a ball around the whole of a root collider, before its shape is worked out
+                    if (!child && plain)  // a ball around the whole of a root collider, before its shape is worked out
                     {
                         const Vec3 s{ (std::max)(std::abs(tr.scale.x), 0.01f), (std::max)(std::abs(tr.scale.y), 0.01f), (std::max)(std::abs(tr.scale.z), 0.01f) };
                         const f32 round = c.radius * (std::max)({ s.x, s.y, s.z });
@@ -651,7 +651,7 @@ namespace acheron::physics
         std::sort(out.begin() + static_cast<std::ptrdiff_t>(first), out.end(), [](const RayHit& a, const RayHit& b) { return a.entity.index < b.entity.index; });
     }
 
-    // T21.5: who is inside which trigger volume; differences to the last step become events.
+    // Who is inside which trigger volume; differences to the last step become events.
     void SimPhysics::findOverlaps(Scene& scene)
     {
         m_overlaps.clear();
@@ -715,7 +715,7 @@ namespace acheron::physics
         outHit.distance = maxDistance;
         const Vec3 rd = dir.normalized();
         const Look look(scene, DVec3(origin), filter);
-        const Vec3 o = (DVec3(origin) - look.anchor).toFloat();  // T10.1: shapes relative to the anchor
+        const Vec3 o = (DVec3(origin) - look.anchor).toFloat();  // shapes relative to the anchor
         look.along(o, rd, outHit.distance, 0.0f, [&](ecs::EntityId e, const Shape& s, f32& reach) {
             Vec3 n{};
             if (!cast(s, o, rd, 0.0f, reach, n)) return;
@@ -725,7 +725,7 @@ namespace acheron::physics
         });
         if (outHit.hit) outHit.point = (look.anchor + DVec3(o + rd * outHit.distance)).toFloat();
 
-        // T16.2: trunks of the biome's trees
+        // Trunks of the biome's trees
         const f32 flat2 = rd.x * rd.x + rd.z * rd.z;
         for (const world::Scene::Trunk& k : scene.trunks())
         {
@@ -913,10 +913,10 @@ namespace acheron::physics
             }
             ++count;
         }
-        // T26.3: the wave of air goes farther than the blow.
+        // The wave of air goes farther than the blow.
         if (AirNow& air = scene.air(); air.shared && air.blasts.size() < 16)
             air.blasts.push_back({ centre, radius * 2.5f, std::clamp(6.0f + 1.5f * std::sqrt((std::max)(impulse, 0.0f)), 8.0f, 35.0f) });
-        reg.each<BreakableComponent>([&](ecs::EntityId e, const BreakableComponent& b) {  // T25.9
+        reg.each<BreakableComponent>([&](ecs::EntityId e, const BreakableComponent& b) {
             if (e != ignore && b.fromImpact > 0.0f) (void)breakAt(scene, { centre, impulse * b.fromImpact, radius, { 0, upward * 2.0f, 0 }, impulse * 0.5f }, e); });
         return count;
     }

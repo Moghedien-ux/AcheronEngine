@@ -1,5 +1,5 @@
-// T16.4 — spline camera sequencer: JSON loading, centripetal Catmull-Rom sampling,
-// built-in 60 s fly-over. T24.3: tracks for entities, fields, clips. See Sequence.h for the file format.
+// Spline camera sequencer: JSON loading, centripetal Catmull-Rom sampling,
+// built-in 60 s fly-over. tracks for entities, fields, clips. See Sequence.h for the file format.
 #include <Acheron/Story/Sequence.h>
 
 #include <Acheron/Content/AssetDatabase.h>
@@ -412,9 +412,9 @@ namespace acheron::story
 
     CinematicSequence CinematicSequence::defaultFlyover()
     {
-        // 60 s over the Phase 3 demo scene (terrain 140x140 m around the origin, hero
+        // 60 s over a small scene (terrain 140x140 m around the origin, hero
         // objects at (0,0), pine forest within r=55 m): wide establishing shot in,
-        // low pass over the showcase, pull up over the pines, out to a dusk wide as a
+        // low pass over the middle, pull up over the pines, out to a dusk wide as a
         // weather front rolls in (coverage + fog up, sun down to sunset).
         CinematicSequence s{};
         s.duration = 60.0f;

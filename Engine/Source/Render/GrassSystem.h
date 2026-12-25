@@ -1,5 +1,5 @@
 #pragma once
-// Internal to the world renderer: T11.4 grass on the large terrain (Shaders/World/Grass.hlsl*).
+// Internal to the world renderer: grass on the large terrain (Shaders/World/Grass.hlsl*).
 //   * per view: a map of the ground around the camera, a map of blades pushed aside, and the wind
 //   * GPU culling of blocks of 1 to 16 m, then blades from a mesh shader into the visibility buffer
 #include "TerrainSystem.h"
@@ -28,7 +28,7 @@ namespace acheron::render::detail
     public:
         GrassSystem(gfx::GfxDevice& device, content::AssetDatabase& assets);
         ~GrassSystem();
-        void setQuality(f32 density, f32 distance) noexcept { m_densityScale = density; m_distanceScale = distance; }  // T15.3
+        void setQuality(f32 density, f32 distance) noexcept { m_densityScale = density; m_distanceScale = distance; }
         [[nodiscard]] bool ready() const;
 
         struct Frame

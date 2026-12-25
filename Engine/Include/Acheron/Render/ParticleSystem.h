@@ -4,9 +4,9 @@
 // tiled divergence-free curl noise & vortex forces, previous-frame depth-buffer
 // collisions, GPU event append queues, alive-list compaction, live GPU AABB bounds),
 // GPU top-N particle light selection (no readback, rank-faded), order-independent
-// froxel volumetric fog splatting (T14.1), and ExecuteIndirect lit/soft-depth
+// froxel volumetric fog splatting, and ExecuteIndirect lit/soft-depth
 // billboard, flipbook (motion-vector blended), ribbon/trail, and mesh rendering
-// into HDR SceneColor (T14.1 + T14.2).
+// into HDR SceneColor.
 // =====================================================================================
 
 #include <Acheron/Gfx/GfxDevice.h>
@@ -35,7 +35,7 @@ namespace acheron::render
         u32 ribbonEmitters{ 0 };
         u32 meshEmitters{ 0 };
         u32 lightSlots{ 0 };
-        u32 effectLayers{ 0 };  // T25.5
+        u32 effectLayers{ 0 };
     };
 
     // Lighting & scene resources read by the lit particle / ribbon / mesh render passes.
@@ -58,9 +58,9 @@ namespace acheron::render
         gfx::RGBuffer  skyShPrev{};
         gfx::RGTexture cloudShadow{};
         gfx::RGTexture cloudShadowFar{};
-        gfx::RGTexture wetMask{};  // T12.4 underwater wet-pixel mask
-        gfx::RGBuffer  vertices{}; // T14.2 mesh particles
-        gfx::RGBuffer  indices{};  // T14.2 mesh particles
+        gfx::RGTexture wetMask{};  // underwater wet-pixel mask
+        gfx::RGBuffer  vertices{}; // mesh particles
+        gfx::RGBuffer  indices{};  // mesh particles
     };
 
     // Inputs for Stage 1 simulation (runs before LightGrid, Light Clusters, and FogMedia).
@@ -91,8 +91,8 @@ namespace acheron::render
         struct JobRef
         {
             gfx::RGBuffer particles{}, aliveList{}, drawArgs{};
-            gfx::RGBuffer trailBuf{};        // T14.2: ParticleTrail ring samples
-            gfx::RGBuffer look{};            // T25.5: how each particle of an effect is drawn
+            gfx::RGBuffer trailBuf{};        // ParticleTrail ring samples
+            gfx::RGBuffer look{};            // how each particle of an effect is drawn
             u32 cbData[116]{};               // opaque copy of ParticleCB (464 B)
             bool needInit{ false };
             bool additive{ true };
@@ -115,7 +115,7 @@ namespace acheron::render
         std::vector<RibbonJobRef> ribbonJobs;
         gfx::RGBuffer fogGrid{};             // 80x45x32 x 32 B fixed-point particle froxel accumulation buffer
         gfx::RGBuffer emitterBounds{};       // 64 x 32 B live GPU bounds per emitter (indices 0..smokeShadowCount-1 = smoke casters)
-        gfx::RGBuffer combinedLights{};      // T14.2: scene lights + GPU-selected top-N particle lights (valid when lightSlots > 0)
+        gfx::RGBuffer combinedLights{};      // scene lights + GPU-selected top-N particle lights (valid when lightSlots > 0)
         u32 smokeShadowCount{ 0 };
         u32 particleLightSlots{ 0 };
         bool litParticles{ false };
@@ -165,7 +165,7 @@ namespace acheron::render
 
         [[nodiscard]] const ParticleStats& stats() const noexcept { return m_stats; }
 
-        // T25.5: what is wrong with the shader of an effect layer, if it does not compile (its own code). Compiles again: for the editor.
+        // What is wrong with the shader of an effect layer, if it does not compile (its own code). Compiles again: for the editor.
         [[nodiscard]] std::string effectError(const vfx::Program& program);
         [[nodiscard]] std::string compileNow(const vfx::Program& program);  // waits; the error, or nothing
         [[nodiscard]] bool effectReady(const vfx::Program& program);
@@ -189,7 +189,7 @@ namespace acheron::render
             bool hasEvents{ false };
             bool initialized{ false };
             u64 lastFrame{ 0 };
-            DVec3 origin{};  // T10.1: render origin the stored positions are relative to
+            DVec3 origin{};  // render origin the stored positions are relative to
         };
 
         struct RibbonSampleCpu
@@ -232,7 +232,7 @@ namespace acheron::render
         gfx::TextureHandle m_flipbookSmokeMvTex{};
         std::unordered_map<u64, EmitterGpu> m_emitters;
         std::unordered_map<u64, RibbonState> m_ribbons;
-        std::unordered_map<u64, gfx::PipelineHandle> m_programs;  // T25.5: by the hash of their code
+        std::unordered_map<u64, gfx::PipelineHandle> m_programs;  // by the hash of their code
         u64 m_preparedEffects{ 0 };
         std::vector<Vec4> m_values;  // kept: no allocation per frame
         ParticleStats m_stats{};

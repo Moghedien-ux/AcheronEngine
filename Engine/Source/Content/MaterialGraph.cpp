@@ -254,7 +254,7 @@ namespace acheron::content
                     ss << "    float " << v0 << " = time * " << std::format("{:.6f}", n.scalar != 0.0f ? n.scalar : 1.0f) << ";\n";
                     break;
                 case MatNodeKind::WorldPos:
-                    // T10.1: shaders see positions relative to the render origin; graphs get the absolute one
+                    // Shaders see positions relative to the render origin; graphs get the absolute one
                     ss << "    float3 " << v0 << " = worldPos + float3(g_View.originXZ.z, 0.0, g_View.originXZ.w);\n";
                     break;
                 case MatNodeKind::WorldNormal:

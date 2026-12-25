@@ -1,6 +1,6 @@
 #pragma once
-// T26.13: what the hands feel. Scripts, effects and the shaking of cameras ask for it; each player gets what concerns them, by where they are.
-// Two motors, as gamepads have them: a heavy one for blows, a light one for what trembles. Docs/Gameplay/Phase26.md, section T26.13.
+// What the hands feel. Scripts, effects and the shaking of cameras ask for it; each player gets what concerns them, by where they are.
+// Two motors, as gamepads have them: a heavy one for blows, a light one for what trembles.
 #include <Acheron/ECS/Registry.h>
 #include <Acheron/Math/Math.h>
 #include <span>

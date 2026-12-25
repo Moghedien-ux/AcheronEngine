@@ -1,4 +1,4 @@
-// T23.2 CPU self-tests & ablations for the Clothing tool (Garment.h / Garment.cpp).
+// CPU self-tests & ablations for the Clothing tool (Garment.h / Garment.cpp).
 // Tests:
 //   1. Recipe JSON round-trip + damaged/malformed recipe rejection (error, zero crash).
 //   2. Selection by WholeMesh, Material, Bones (+ descendants), BoneGroup, and Brush.
@@ -438,7 +438,7 @@ namespace acheron::content
                 return "revertGarmentOnEntity did not restore entity cleanly";
         }
 
-        // ---- 7. Equipment (T23.3) + Split Garment coexistence in BOTH orders (Item 9) ----
+        // ---- 7. Equipment + Split Garment coexistence in BOTH orders (Item 9) ----
         {
             // Build an armour vest covering the upper chest of the tunic (y = 1.0..1.3, radius 0.165)
             MeshData armour = makeCombinedTunicTestMesh(*skel, 24, 8);

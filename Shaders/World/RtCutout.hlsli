@@ -1,4 +1,4 @@
-// T16.7: inline rays through cut-out materials. Their instances are not opaque (RaytracingWorld): the ray stops at each
+// Inline rays through cut-out materials. Their instances are not opaque (RaytracingWorld): the ray stops at each
 // triangle and goes on where the leaf has a hole. Everything else is opaque and never enters the loop.
 #ifndef ACHERON_RT_CUTOUT_HLSLI
 #define ACHERON_RT_CUTOUT_HLSLI

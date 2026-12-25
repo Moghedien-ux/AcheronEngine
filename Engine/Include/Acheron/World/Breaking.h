@@ -1,6 +1,5 @@
 #pragma once
-// Things that break (T25.9): a mesh cut into pieces in advance, and what holds them together while it is played.
-// Docs/Gameplay/Phase25.md, section T25.9.
+// Things that break: a mesh cut into pieces in advance, and what holds them together while it is played.
 #include <Acheron/Content/AssetDatabase.h>
 #include <Acheron/Physics/SimPhysics.h>
 #include <Acheron/World/Scene.h>

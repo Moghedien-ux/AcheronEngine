@@ -1,4 +1,4 @@
-// Projects (T25.10): the window for a new one with its starting points, opening another one, and what is kept of a scene that was
+// Projects: the window for a new one with its starting points, opening another one, and what is kept of a scene that was
 // not saved when the Studio ends by a fault. Game/NewProject.h.
 #include "EditorApp.h"
 #include "GraphCanvas.h"
